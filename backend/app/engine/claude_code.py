@@ -6,7 +6,6 @@ import time
 from pathlib import Path
 
 from app import providers
-from app.core import config
 from app.engine import agent_lookup, claude_code_sandbox, events, projects, skills, tools, uploads
 from app.engine.cmd_account import account
 from app.engine.cmd_message import messages_of, update
@@ -401,7 +400,7 @@ def run(conversation_id: str, mid: str, model: dict, settings: dict, cancel: thr
     try:
         if not found["installed"]:
             raise providers.ProviderError(found.get("said") or "Claude Code is not installed: install it from https://claude.com/claude-code and sign in once with `claude`")
-        launch = claude_code_sandbox.write_launch(claude_code_sandbox.settings_for(Path(folder), list(settings.get("claudeCodeDomains") or []), [uploads.root(), skills.root()], boxed, [config.data_dir()]))
+        launch = claude_code_sandbox.write_launch(claude_code_sandbox.settings_for(Path(folder), list(settings.get("claudeCodeDomains") or []), [uploads.root(), skills.root()], boxed, claude_code_sandbox.hidden_paths()))
         args = launch_args(found["path"] or "claude", model["id"], settings, _system(conversation_id), launch, servers, blocked, session)
         run_env = child_env(found["path"])
         proc = subprocess.Popen(agent_lookup.start_argv(args, run_env), cwd=folder, env=run_env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)

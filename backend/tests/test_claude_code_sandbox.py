@@ -56,6 +56,56 @@ def test_claude_code_file_tools_cannot_change_the_read_only_folders(path, window
     assert box.settings_for(Path("/w"), [], [Path(path)], {"available": False}, windows=windows)["permissions"]["deny"] == [rule]
 
 
+def _hidden_tree(tmp_path):
+    data = tmp_path / "data"
+    work, uploads, skills = data / "workspace" / "chats" / "c1", data / "uploads", data / "skills"
+    for p in (work, uploads, skills, data / "workspace" / "chats" / "c2", tmp_path / "secrets"):
+        p.mkdir(parents=True)
+    for f in (data / "format.db", tmp_path / ".env", data / "workspace" / "notes.txt"):
+        f.write_text("x")
+    return data, work, uploads, skills
+
+
+@pytest.mark.parametrize("plat,present,release,expected", PLATFORMS)
+def test_claude_code_file_tools_cannot_read_hidden_paths_with_or_without_the_sandbox(tmp_path, plat, present, release, expected):
+    data, work, uploads, skills = _hidden_tree(tmp_path)
+    found = box.support(plat, which_of(*present), release)
+    perms = box.settings_for(work, [], [uploads, skills], found, [tmp_path], windows=False)["permissions"]
+    root = tmp_path.resolve()
+    for d in (root / "secrets", root / "data" / "workspace" / "chats" / "c2"):
+        assert f"Read(/{d.as_posix()}/**)" in perms["deny"] and f"Edit(/{d.as_posix()}/**)" in perms["deny"]
+    for f in (root / ".env", root / "data" / "format.db", root / "data" / "workspace" / "notes.txt"):
+        assert f"Read(/{f.as_posix()})" in perms["deny"] and f"Edit(/{f.as_posix()})" in perms["deny"]
+    for kept in (work, uploads, skills):
+        k = kept.resolve().as_posix()
+        covering = [r for r in perms["deny"] if r.startswith("Read(") and (k + "/").startswith(r[len("Read(/"):].removesuffix(")").removesuffix("/**") + "/")]
+        assert covering == []
+        assert f"Read(/{k}/**)" in perms["allow"]
+
+
+def test_a_hidden_path_with_nothing_allowed_inside_is_denied_whole(tmp_path):
+    work, other = tmp_path / "chat", tmp_path / "home"
+    work.mkdir()
+    other.mkdir()
+    deny = box.settings_for(work, [], [], {"available": False}, [other], windows=False)["permissions"]["deny"]
+    h = other.resolve().as_posix()
+    assert deny == [f"Read(/{h}/**)", f"Edit(/{h}/**)"]
+
+
+def test_claude_code_hides_the_same_paths_as_the_engine_sandbox_plus_the_key_file(tmp_path, monkeypatch):
+    from app.core import config
+    home, data, backend = tmp_path / "home", tmp_path / "elsewhere" / "data", tmp_path / "app" / "backend"
+    for p in (home, data, backend):
+        p.mkdir(parents=True)
+    (backend / ".env").write_text("ANTHROPIC_API_KEY=x")
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
+    monkeypatch.setattr(config, "data_dir", lambda: data)
+    monkeypatch.setattr(config, "BACKEND_DIR", backend)
+    assert box.hidden_paths() == [home, data.resolve(), (backend / ".env").resolve()]
+    (backend / ".env").unlink()
+    assert box.hidden_paths() == [home, data.resolve(), backend.resolve()]
+
+
 @pytest.mark.parametrize("plat,present,release,expected", PLATFORMS)
 def test_the_panel_says_plainly_whether_claude_code_is_sandboxed(plat, present, release, expected):
     said = box.status({"claudeCodeDomains": []}, box.support(plat, which_of(*present), release))

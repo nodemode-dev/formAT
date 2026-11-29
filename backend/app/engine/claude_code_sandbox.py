@@ -1,4 +1,5 @@
 import json
+import logging
 import platform as _platform
 import re
 import secrets
@@ -14,6 +15,7 @@ FORBIDDEN_FLAGS = ("--dangerously-skip-permissions", "--allow-dangerously-skip-p
 FORBIDDEN_MODES = ("bypassPermissions",)
 DOMAIN = re.compile(r"^(\*\.)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$")
 MAX_DOMAINS = 200
+log = logging.getLogger(__name__)
 
 
 class LaunchRefused(providers.ProviderError):
@@ -52,18 +54,58 @@ def clean_domains(value: object) -> list[str]:
     return out
 
 
-def edit_rule(path: Path | str, windows: bool) -> str:
+def path_rule(tool: str, path: Path | str, windows: bool, tree: bool = True) -> str:
+    tail = "/**" if tree else ""
     if windows:
         p = PureWindowsPath(str(path))
         drive = p.drive.rstrip(":").lower()
         rest = "/".join(p.parts[1:])
-        return f"Edit(//{drive}/{rest}/**)" if len(drive) == 1 else f"Edit({p.as_posix()}/**)"
-    return f"Edit(/{PurePosixPath(str(path)).as_posix()}/**)"
+        return f"{tool}(//{drive}/{rest}{tail})" if len(drive) == 1 else f"{tool}({p.as_posix()}{tail})"
+    return f"{tool}(/{PurePosixPath(str(path)).as_posix()}{tail})"
+
+
+def edit_rule(path: Path | str, windows: bool) -> str:
+    return path_rule("Edit", path, windows)
+
+
+def hidden_paths() -> list[Path]:
+    home = Path.home()
+    key = config.BACKEND_DIR / ".env"
+    found = [home] if home.is_dir() else []
+    found += [config.data_dir().resolve(), (key if key.is_file() else config.BACKEND_DIR).resolve()]
+    return list(dict.fromkeys(found))
+
+
+def _covers(parent: Path, child: Path) -> bool:
+    return child == parent or child.is_relative_to(parent)
+
+
+def _denied_within(root: Path, kept: list[Path]) -> list[tuple[Path, bool]]:
+    if any(_covers(k, root) for k in kept):
+        return []
+    if not any(_covers(root, k) for k in kept):
+        return [(root, root.is_dir() or not root.exists())]
+    try:
+        entries = sorted(root.iterdir())
+    except OSError:
+        log.warning("Claude Code launch: cannot list %s to hide its contents", root)
+        return []
+    return [d for e in entries for d in _denied_within(e, kept)]
+
+
+def hidden_rules(hidden: list[Path], kept: list[Path], windows: bool) -> list[str]:
+    keep = [k.resolve() for k in kept]
+    found = dict.fromkeys(d for h in hidden for d in _denied_within(h.resolve(), keep))
+    return [path_rule(tool, p, windows, tree) for p, tree in found for tool in ("Read", "Edit")]
 
 
 def settings_for(workspace: Path, domains: list[str], read_only: list[Path], found: dict, hidden: list[Path] | None = None, windows: bool | None = None) -> dict:
     win = sys.platform in ("win32", "cygwin") if windows is None else windows
-    out: dict = {"permissions": {"disableBypassPermissionsMode": "disable", "deny": [edit_rule(p, win) for p in read_only]}}
+    kept = [workspace, *read_only]
+    inside = [p for p in kept if any(_covers(h.resolve(), p.resolve()) for h in hidden or [])]
+    out: dict = {"permissions": {"disableBypassPermissionsMode": "disable",
+                                 "deny": [edit_rule(p, win) for p in read_only] + hidden_rules(hidden or [], kept, win),
+                                 "allow": [path_rule("Read", p.resolve(), win) for p in inside]}}
     if not found["available"]:
         return out
     out["sandbox"] = {
