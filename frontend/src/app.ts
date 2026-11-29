@@ -540,6 +540,8 @@ export class App {
     } else if (e.type === 'terminal.opened') {
       const t = e.terminal as { id: string; title: string; kind?: string };
       if (t.kind === 'agent') this.dock.adopt(t);
+    } else if (e.type === 'devices.changed') {
+      void this.settingsView.refreshDevices();
     } else if (e.type === 'agents.consent') {
       this.consent(String(e.client ?? 'An agent'), String(e.channel ?? ''));
     } else if (e.type === 'settings.changed') {

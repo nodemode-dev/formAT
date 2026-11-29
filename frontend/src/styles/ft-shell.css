@@ -594,7 +594,13 @@ textarea.ft-input { resize: vertical; line-height: 1.5; overflow-y: auto; }
 .ft-dev-qr { flex: none; width: 205px; height: 205px; line-height: 0; }
 .ft-dev-qr svg { width: 100%; height: 100%; border-radius: var(--radius-md); }
 .ft-dev-text { display: grid; gap: var(--space-1); min-width: 0; font-size: var(--fs-12); color: var(--text-secondary); }
-.ft-dev-url { font: var(--fs-12) var(--font-mono); color: var(--text-primary); overflow-wrap: anywhere; user-select: all; }
+.ft-dev-url, .ft-dev-fp { font: var(--fs-12) var(--font-mono); color: var(--text-primary); overflow-wrap: anywhere; user-select: all; }
+.ft-dev-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.ft-dev-list:empty, .ft-dev-none[hidden] { display: none; }
+.ft-dev-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: var(--space-3); align-items: center; padding: var(--space-2) var(--space-3); border: 1px solid var(--line-1); border-radius: var(--radius-lg); background: var(--surface-1); }
+.ft-dev-name { min-width: 0; font-size: var(--fs-13); color: var(--text-primary); overflow-wrap: anywhere; }
+.ft-dev-seen { grid-column: 1; font-size: var(--fs-12); color: var(--text-muted); }
+.ft-dev-unpair { grid-column: 2; grid-row: 1 / span 2; }
 
 .ft-br-head { padding-left: var(--space-2); }
 .ft-br-url { flex: 1; min-width: 0; margin: 0 var(--space-1); }

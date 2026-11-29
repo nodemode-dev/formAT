@@ -1215,3 +1215,10 @@ The note under Settings, Outside agents listed "Claude Code, Codex, Cursor and o
 - logged: v0.32.0 · 2026-11-20
 
 The engine now answers `GET /api/browser/frame` only to the window (see the engine log's entry for 0.32.0), so `loadFrame` sends `keyHeaders()` with it. The pane fetches frames only after the events socket has delivered a browser status, and that socket opens only with a ticket taken after `loadWindowKey` has settled, so the key is always there by then. Seen in Chromium with the built window and the real engine: the pane's own frame requests answered 200 image/jpeg; the same read from a local program without the key, 403.
+
+### src/ui/views.ts, src/app.ts, src/styles/ft-shell.css · Settings, Other devices lists paired devices and shows the certificate fingerprint
+- refers-to: src/ui/views.ts :: the Other devices section, `paintDevices`, `paintPaired`; src/app.ts :: the `devices.changed` branch; src/styles/ft-shell.css `.ft-dev-fp`, `.ft-dev-list`, `.ft-dev-row`, `.ft-dev-unpair`
+- kind: feature
+- logged: unreleased
+
+The engine now pairs each device with its own token and serves other devices over https with a per-install certificate (backend HASHOUT, same entry name). The pairing box gains one line with the certificate's SHA-256 fingerprint, filled with `setText` while the box is shown, so the person can compare it with the warning on the other device. A Paired devices group lists each device keyed by id: rows that are gone are removed, new ones appended, and the name and times written through `setText`, so a repaint of the same list touches nothing; Unpair is one delegated click handler that calls devices.revoke. The list is empty (hidden by `:empty`) with the "No devices are paired" note toggled only when its state changes. `devices.changed` no longer carries the pairing link; the window answers it with devices.status, which also repaints the code after a scan spends it.
