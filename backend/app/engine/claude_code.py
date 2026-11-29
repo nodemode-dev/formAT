@@ -391,7 +391,8 @@ def run(conversation_id: str, mid: str, model: dict, settings: dict, cancel: thr
     try:
         if not found["installed"]:
             raise providers.ProviderError(found.get("said") or "Claude Code is not installed: install it from https://claude.com/claude-code and sign in once with `claude`")
-        proc = subprocess.Popen(agent_lookup.start_argv(args), cwd=folder, env=child_env(found["path"]), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
+        run_env = child_env(found["path"])
+        proc = subprocess.Popen(agent_lookup.start_argv(args, run_env), cwd=folder, env=run_env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
         threading.Thread(target=drain, daemon=True).start()
         threading.Thread(target=watch, daemon=True).start()
         send({"type": "control_request", "request_id": "format-init", "request": {"subtype": "initialize", "hooks": None}})

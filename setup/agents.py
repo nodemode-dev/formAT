@@ -22,7 +22,8 @@ APP = "format"
 DOCK = {"present": False, "positions": [], "tabs": []}
 MCP_URL = "http://127.0.0.1:8490/mcp"
 LOOKUP = ROOT / "backend" / "app" / "engine" / "agent_lookup.py"
-LOOKUP_HASHES = {"1.0.0": "252ea9bb9419d4990f174f91914f09800497bc69e98f849f5643bbf4217cc3f3", "1.0.1": "62667f9b68b7d101e1896ce617240424e33b7e498c560bc79d45f0ab26c77d51"}
+LOOKUP_HASHES = {"1.0.0": "252ea9bb9419d4990f174f91914f09800497bc69e98f849f5643bbf4217cc3f3", "1.0.1": "62667f9b68b7d101e1896ce617240424e33b7e498c560bc79d45f0ab26c77d51",
+                 "1.0.2": "4c48259ef6db5f3fec3b1254bb840b36c5ed8db432e4b8a3b1d0a5a711b7a17a"}
 GROUPS = {
     "chat": "Chat with Claude", "conversation": "Chats", "message": "Chats", "artifact": "Artifacts", "files": "Chat files and outputs", "outputs": "Chat files and outputs",
     "tasks": "Chat files and outputs", "project": "Projects", "memory": "Memory", "skill": "Skills", "connector": "Connectors", "schedule": "Scheduled tasks",
