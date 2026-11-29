@@ -143,6 +143,13 @@ async def _page(send, status: int, text: str) -> None:
     await send({"type": "http.response.body", "body": _PAGE.format(text).encode("utf-8")})
 
 
+async def _refuse(scope, send) -> None:
+    if scope["type"] == "websocket":
+        await send({"type": "websocket.close", "code": 4401})
+        return
+    await _page(send, 401, NOT_PAIRED)
+
+
 class Gate:
     def __init__(self, api, static):
         self.api = api
@@ -155,6 +162,9 @@ class Gate:
 
     async def _held(self, scope, receive, send, device: str):
         gone = device_tokens.watch(device)
+        if not device_tokens.alive(device):
+            device_tokens.unwatch(device, gone)
+            return await _refuse(scope, send)
         started = {"yes": False}
 
         async def tracked(message):
@@ -209,10 +219,7 @@ class Gate:
         device = _device_of(scope)
         if device:
             return await self._held(scope, receive, send, device)
-        if scope["type"] == "websocket":
-            await send({"type": "websocket.close", "code": 4401})
-            return
-        await _page(send, 401, NOT_PAIRED)
+        await _refuse(scope, send)
 
 
 def _dist() -> Path:

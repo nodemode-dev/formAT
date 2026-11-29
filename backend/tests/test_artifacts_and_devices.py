@@ -185,6 +185,25 @@ def test_forgetting_devices_unpairs_every_device_and_changes_the_code(client, no
     assert not _through_gate("/api/commands", pair)[0]
 
 
+def test_a_device_unpaired_while_its_request_is_being_admitted_is_refused(client, no_devices, monkeypatch):
+    _, pair = _pair()
+    did = run(client, "devices.list")["devices"][0]["id"]
+    real_watch = device_tokens.watch
+
+    def unpair_then_watch(device):
+        device_tokens.revoke(did)
+        return real_watch(device)
+
+    monkeypatch.setattr(device_tokens, "watch", unpair_then_watch)
+    called, sent = _through_gate("/api/commands", pair)
+    assert not called and sent[0]["status"] == 401
+    _, pair = _pair()
+    did = run(client, "devices.list")["devices"][0]["id"]
+    called, sent = _through_gate("/api/events", pair, kind="websocket")
+    assert not called and sent[0] == {"type": "websocket.close", "code": 4401}
+    assert device_tokens._live == {}
+
+
 def test_unpairing_closes_a_connection_the_device_holds_open(client, no_devices):
     _, pair = _pair()
     did = run(client, "devices.list")["devices"][0]["id"]

@@ -46,6 +46,10 @@ def check(token: str | None) -> str | None:
     return found["id"]
 
 
+def alive(did: str) -> bool:
+    return store.row("SELECT 1 AS one FROM paired_devices WHERE id = ?", (did,)) is not None
+
+
 def listing() -> list[dict]:
     return store.rows("SELECT id, name, created, seen FROM paired_devices ORDER BY created")
 
