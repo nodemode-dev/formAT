@@ -512,18 +512,47 @@ def _watch(proc: subprocess.Popen, on_output, cancel: threading.Event, timeout: 
     return (output if output.strip() else "(no output)") + (f"\n[exit code {code}]" if code else ""), code != 0
 
 
-def _kill(proc: subprocess.Popen) -> None:
+def _group_alive(pgid: int) -> bool:
     try:
-        if os.name != "nt":
-            os.killpg(proc.pid, 15)
-        else:
+        os.killpg(pgid, 0)
+    except ProcessLookupError:
+        return False
+    except OSError:
+        return True
+    return True
+
+
+def _kill(proc: subprocess.Popen) -> None:
+    if os.name == "nt":
+        try:
             subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True, timeout=10,
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            proc.wait(3)
+        except Exception:
+            try:
+                proc.kill()
+            except Exception:
+                pass
+        return
+    try:
+        os.killpg(proc.pid, 15)
+    except OSError:
+        pass
+    deadline = time.monotonic() + 3
+    while time.monotonic() < deadline:
+        proc.poll()
+        if not _group_alive(proc.pid):
+            break
+        time.sleep(0.05)
+    try:
+        if _group_alive(proc.pid):
+            os.killpg(proc.pid, 9)
+    except OSError:
+        pass
+    try:
         proc.wait(3)
     except Exception:
         try:
-            if os.name != "nt":
-                os.killpg(proc.pid, 9)
             proc.kill()
         except Exception:
             pass
