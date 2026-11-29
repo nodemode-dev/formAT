@@ -1,4 +1,5 @@
 import json
+import threading
 from types import SimpleNamespace
 
 import pytest
@@ -166,3 +167,25 @@ def test_a_device_whose_token_changes_while_it_is_being_admitted_is_refused(clie
     called, sent = _through_gate("/api/commands", pair, agent=PHONE)
     assert not called and sent[0]["status"] == 401
     assert device_tokens._live == {}
+
+
+def test_forgetting_devices_while_an_allowed_device_collects_its_token_leaves_it_unpaired(client, clean, monkeypatch):
+    wait = _ask()
+    run(client, "devices.answer", {"id": devices.pending()[0]["id"], "allow": True})
+    real_issue = device_tokens.issue
+    forgets: list[threading.Thread] = []
+
+    def forget_meanwhile(name):
+        forgets.append(threading.Thread(target=dispatch, args=("devices.forget", {})))
+        forgets[-1].start()
+        forgets[-1].join(0.5)
+        return real_issue(name)
+
+    monkeypatch.setattr(device_tokens, "issue", forget_meanwhile)
+    sent = _poll(wait)
+    for t in forgets:
+        t.join(5)
+    assert len(forgets) == 1 and not forgets[0].is_alive()
+    assert run(client, "devices.list")["devices"] == []
+    token = next((c for c in _cookies_set(sent[0]) if c.startswith(f"{devices.COOKIE}=")), "").split(";", 1)[0]
+    assert not _through_gate("/api/commands", token or None)[0]

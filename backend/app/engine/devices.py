@@ -139,6 +139,14 @@ def _settle(rid: str) -> bool:
         return _requests.pop(rid, None) is not None
 
 
+def _collect(rid: str) -> str | None:
+    with _code_lock:
+        found = _requests.pop(rid, None)
+        if found is None or found["state"] != "allowed":
+            return None
+        return device_tokens.issue(found["name"])[1]
+
+
 def pending() -> list[dict]:
     with _code_lock:
         _prune(time.time())
@@ -156,9 +164,11 @@ def answer(rid: str, allow: bool) -> bool:
         return True
 
 
-def _forget_requests() -> None:
+def _forget_requests(unpair: bool = False) -> None:
     with _code_lock:
         _requests.clear()
+        if unpair:
+            device_tokens.revoke_all()
 
 
 def lan_addresses() -> list[str]:
@@ -305,9 +315,9 @@ class Gate:
             text = WAITING.format(name=html.escape(found["name"]), check=f"{found['check'][:3]} {found['check'][3:]}",
                                   fp=html.escape(lan_cert.spaced(lan_cert.fingerprint()) or ""))
             return await _page(send, 200, text, head=f"<meta http-equiv=refresh content='{WAIT_REFRESH}'>")
-        if not _settle(found["id"]):
+        token = _collect(found["id"])
+        if token is None:
             return await _page(send, 401, STALE_LINK, [(b"set-cookie", _CLEAR_WAIT)])
-        _, token = device_tokens.issue(found["name"])
         _changed()
         await _redirect(send, b"/", [_CLEAR_WAIT, f"{COOKIE}={token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=31536000".encode()])
 
@@ -466,8 +476,7 @@ def devices_revoke(id: str) -> dict:
 @command("devices.forget", "Forget paired devices", window_only=True,
          description="Unpairs every device at once, turns down any device still waiting and changes the pairing code, so each one has to pair again. Only FormAT's window can run this.")
 def devices_forget() -> dict:
-    device_tokens.revoke_all()
-    _forget_requests()
+    _forget_requests(unpair=True)
     _code(rotate=True)
     _changed()
     return status()
