@@ -389,28 +389,36 @@ def shim_target(path: str | os.PathLike, env: dict | None = None) -> list[str] |
     return None
 
 
+CMD_SPECIAL = re.compile(r'[\x00-\x1f\x7f&|<>^()!%"]')
+CMD_REFUSED = ("an argument holds a character the Windows command interpreter would read (& | < > ^ ( ) ! % \" or a control "
+               "character); pass long text through stdin or a file if the program supports it")
+
+
 def cmd_safe(word: str) -> bool:
-    """Whether the command interpreter reads word as one plain argument: no control character, %, " or !, and the
-    characters & | < > ^ ( ) only in a word that is quoted (one with a space or a tab)."""
-    if re.search(r'[\x00-\x1f\x7f%"!]', word):
-        return False
-    return not word or bool(re.search(r"[ \t]", word)) or not re.search(r"[&|<>^()]", word)
+    """Whether word can go through the command interpreter: none of & | < > ^ ( ) ! % " and no control character,
+    quoted or not, because a .cmd shim reads its arguments again through %*."""
+    return not CMD_SPECIAL.search(word)
+
+
+def _shim_ending(word: str) -> bool:
+    return word.rstrip(" .").lower().endswith((".cmd", ".bat"))
 
 
 def start_argv(cmd: list, env: dict | None = None, platform: str | None = None) -> list[str]:
     """How a program is started, the same for a tab, Chat and a check: through the person's login shell on macOS and Linux
     (exec, so the process is the program), directly on Windows. A .cmd or .bat shim is replaced by the program it starts;
-    only a shim of another kind goes through the command interpreter, and then every word must pass cmd_safe."""
+    only a shim of another kind goes through the command interpreter, and then every word, the program's path included,
+    must pass cmd_safe or the start is refused."""
     words = [str(c) for c in cmd]
     env = os.environ if env is None else env
     if windows(platform):
-        if not words[0].lower().endswith((".cmd", ".bat")):
+        if not _shim_ending(words[0]):
             return words
-        direct = shim_target(words[0], env)
+        direct = shim_target(words[0].rstrip(" ."), env)
         if direct:
             return [*direct, *words[1:]]
         if not all(cmd_safe(w) for w in words):
-            raise OSError(22, "an argument holds a character the Windows command interpreter would read as a command")
+            raise OSError(22, CMD_REFUSED)
         return [env.get("COMSPEC") or "cmd.exe", "/d", "/c", *words]
     shell = login_shell(env, platform)
     fish = Path(shell).name == "fish"
