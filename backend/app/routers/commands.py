@@ -16,7 +16,7 @@ def _run(cid: str, params: dict | None) -> tuple[int, dict]:
     try:
         result = dispatch(cid, params or {})
     except CommandError as exc:
-        return exc.status, {"ok": False, "command": cid, "error": str(exc)}
+        return exc.status, {"ok": False, "command": cid, "error": str(exc)} | ({"data": exc.data} if exc.data else {})
     except Exception as exc:
         log.exception("command %s failed", cid)
         return 500, {"ok": False, "command": cid, "error": f"{type(exc).__name__}: {exc}"}

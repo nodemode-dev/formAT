@@ -18,6 +18,40 @@ class SkillError(Exception):
         self.status = status
 
 
+class SkillExists(SkillError):
+    def __init__(self, name: str, suggested: str):
+        super().__init__(f"A skill named {name} already exists, so nothing was changed. Pass overwrite true to replace it, "
+                         f"or a new name to keep both (for example {suggested}).", 409)
+        self.name, self.suggested = name, suggested
+
+
+def free_name(name: str) -> str:
+    n = 2
+    while True:
+        tail = f"-{n}"
+        candidate = name[:64 - len(tail)].rstrip("-") + tail
+        if not (root() / candidate).exists():
+            return candidate
+        n += 1
+
+
+def clash(name: str) -> dict:
+    name = (name or "").strip().lower()
+    taken = bool(NAME.match(name)) and (root() / name / "SKILL.md").is_file()
+    from app.engine import plugins
+    return {"name": name, "exists": taken, "suggested": free_name(name) if taken else name, "plugin": plugins.owner_of_skill(name) if taken else ""}
+
+
+def _renamed(text: str, name: str) -> str:
+    m = re.match(r"^---\s*\n(.*?)\n---\s*\n?", text, re.S)
+    if not m:
+        return f"---\nname: {name}\n---\n\n{text}"
+    front = m.group(1)
+    line = re.compile(r"^name:.*$", re.M)
+    front = line.sub(f"name: {name}", front, count=1) if line.search(front) else f"name: {name}\n{front}"
+    return f"---\n{front}\n---\n" + text[m.end():]
+
+
 def root() -> Path:
     p = config.data_dir() / "skills"
     p.mkdir(parents=True, exist_ok=True)
@@ -75,8 +109,8 @@ def _summary(p: Path, off: set[str]) -> dict:
 ORIGIN = ".format-skill.json"
 
 
-def install_from(src: Path, origin: dict) -> dict:
-    got = _install(src, src.name)
+def install_from(src: Path, origin: dict, overwrite: bool = False, rename: str | None = None) -> dict:
+    got = _install(src, src.name, overwrite, rename)
     (root() / got["name"] / ORIGIN).write_text(json.dumps(origin), encoding="utf-8")
     _publish()
     return get(got["name"])
@@ -102,10 +136,10 @@ def _publish() -> None:
     events.publish("skills.changed", skills=list_())
 
 
-def _install(src: Path, fallback: str) -> dict:
+def _install(src: Path, fallback: str, overwrite: bool = False, rename: str | None = None) -> dict:
     text = (src / "SKILL.md").read_text(encoding="utf-8", errors="replace")
     front, _ = parse(text)
-    name = (front.get("name") or fallback or "").strip().lower()
+    name = (rename or front.get("name") or fallback or "").strip().lower()
     if not NAME.match(name):
         raise SkillError(f"the skill's name {name!r} must be lowercase letters, digits and hyphens, up to 64; set name: in SKILL.md's frontmatter")
     if not front.get("description"):
@@ -114,10 +148,14 @@ def _install(src: Path, fallback: str) -> dict:
     if len(files) > MAX_FILES:
         raise SkillError(f"a skill holds at most {MAX_FILES} files")
     dest = root() / name
+    if dest.exists() and not overwrite and dest.resolve() != src.resolve():
+        raise SkillExists(name, free_name(name))
     stamp = time.time_ns()
     incoming, previous = root() / f".{name}.incoming-{stamp}", root() / f".{name}.previous-{stamp}"
     try:
         shutil.copytree(src, incoming, ignore=shutil.ignore_patterns("__MACOSX", ".DS_Store", ".git"))
+        if rename:
+            (incoming / "SKILL.md").write_text(_renamed(text, name), encoding="utf-8")
     except OSError as exc:
         shutil.rmtree(incoming, ignore_errors=True)
         raise SkillError(f"the skill could not be copied, and any skill named {name} is unchanged: {exc}") from None
@@ -135,7 +173,7 @@ def _install(src: Path, fallback: str) -> dict:
     return get(name)
 
 
-def add_upload(upload_id: str) -> dict:
+def add_upload(upload_id: str, overwrite: bool = False, rename: str | None = None) -> dict:
     meta = uploads.get(upload_id)
     if meta is None:
         raise SkillError(f"no uploaded file {upload_id}", 404)
@@ -146,36 +184,34 @@ def add_upload(upload_id: str) -> dict:
         found = sorted((p.parent for p in base.rglob("SKILL.md") if "__MACOSX" not in p.parts), key=lambda p: len(p.parts))
         if not found:
             raise SkillError("the zip has no SKILL.md")
-        return _install(found[0], found[0].name if found[0] != base else Path(meta["name"]).stem)
+        return _install(found[0], found[0].name if found[0] != base else Path(meta["name"]).stem, overwrite, rename)
     if Path(meta["name"]).name.upper() == "SKILL.MD" or meta["name"].lower().endswith(".md"):
-        return create_from_text(Path(meta["path"]).read_text(encoding="utf-8", errors="replace"))
+        return create_from_text(Path(meta["path"]).read_text(encoding="utf-8", errors="replace"), overwrite, rename)
     raise SkillError("add a skill as a .zip of its folder or as its SKILL.md")
 
 
-def create_from_text(text: str) -> dict:
+def create_from_text(text: str, overwrite: bool = False, rename: str | None = None) -> dict:
     if len(text.encode()) > MAX_SKILL_FILE:
         raise SkillError("SKILL.md is too large")
     front, _ = parse(text)
     name = (front.get("name") or "").strip().lower()
     if not NAME.match(name):
         raise SkillError("SKILL.md needs name: in its frontmatter, lowercase letters, digits and hyphens")
-    staging = root() / f".staging-{name}"
-    if staging.exists():
-        shutil.rmtree(staging)
+    staging = root() / f".staging-{name}-{time.time_ns()}"
     staging.mkdir()
     (staging / "SKILL.md").write_text(text, encoding="utf-8")
     try:
-        return _install(staging, name)
+        return _install(staging, name, overwrite, rename)
     finally:
         shutil.rmtree(staging, ignore_errors=True)
 
 
-def create(name: str, description: str, body: str) -> dict:
+def create(name: str, description: str, body: str, overwrite: bool = False) -> dict:
     description = " ".join((description or "").split())
     if not description:
         raise SkillError("a skill needs a description: when should Claude use it?")
     text = f"---\nname: {name}\ndescription: {description}\n---\n\n{(body or '').strip()}\n"
-    return create_from_text(text)
+    return create_from_text(text, overwrite)
 
 
 def set_enabled(name: str, on: bool) -> dict:

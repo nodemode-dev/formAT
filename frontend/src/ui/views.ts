@@ -144,6 +144,8 @@ export class SettingsView {
           <label class="ft-field ft-check"><input type="checkbox" data-t="sandboxNetwork" data-off="1"><span>Sandboxed commands can use the network</span></label>
         </div>
         <small class="ft-set-note ft-sandbox-note">checking the sandbox</small>
+        <label class="ft-field ft-prefs-wide"><span>Addresses Claude Code's commands can reach</span><input class="ft-input ft-cc-domains" spellcheck="false" autocomplete="off" placeholder="none, for example pypi.org, *.github.com"><small class="ft-cc-domains-msg" aria-live="polite">Host names separated by commas; its commands reach nothing else.</small></label>
+        <small class="ft-set-note ft-cc-sandbox-note">checking Claude Code's sandbox</small>
       </section>
       <section class="ft-prefs-group">
         <h3 class="ft-prefs-label">Always allowed</h3>
@@ -241,6 +243,13 @@ export class SettingsView {
     state.on('keys', () => this.fillKeys());
     this.root.querySelectorAll<HTMLInputElement>('[data-t]').forEach((box) => {
       box.addEventListener('change', () => void run('settings.set', { key: box.dataset.t, value: box.checked }).catch(() => undefined));
+    });
+    const hosts = q<HTMLInputElement>(this.root, '.ft-cc-domains');
+    hosts.addEventListener('change', () => {
+      const value = hosts.value.split(/[\s,]+/).filter(Boolean);
+      void run('settings.set', { key: 'claudeCodeDomains', value })
+        .then(() => setText(q(this.root, '.ft-cc-domains-msg'), 'Saved; it applies from the next Claude Code reply.'))
+        .catch((err) => setText(q(this.root, '.ft-cc-domains-msg'), err instanceof Error ? err.message : String(err)));
     });
     q(this.root, '.ft-allowed-list').addEventListener('click', (e) => {
       const name = (e.target as HTMLElement).closest<HTMLElement>('[data-tool]')?.dataset.tool;
@@ -381,8 +390,12 @@ export class SettingsView {
       const on = box.dataset.off ? v === true : v !== false;
       if (box.checked !== on) box.checked = on;
     });
-    void run<{ note: string; available: boolean }>('sandbox.status').then((sb) => {
+    const hosts = q<HTMLInputElement>(this.root, '.ft-cc-domains');
+    const hostText = (s.claudeCodeDomains ?? []).join(', ');
+    if (document.activeElement !== hosts && hosts.value !== hostText) hosts.value = hostText;
+    void run<{ note: string; available: boolean; claudeCode?: { note: string } }>('sandbox.status').then((sb) => {
       setText(q(this.root, '.ft-sandbox-note'), sb.note);
+      if (sb.claudeCode) setText(q(this.root, '.ft-cc-sandbox-note'), sb.claudeCode.note);
       const box = q<HTMLInputElement>(this.root, '[data-t="sandbox"]');
       if (box.disabled === sb.available) box.disabled = !sb.available;
     }).catch(() => undefined);

@@ -287,15 +287,21 @@ Creates or replaces one memory file; Claude reads it the next time it checks its
 
 ### add_skill
 
-Installs a skill from an uploaded .zip (its folder with SKILL.md) or SKILL.md file. A skill with the same name is replaced. Use after uploading a skill's .zip or SKILL.md, to install it in Format.
+Installs a skill from an uploaded .zip (its folder with SKILL.md) or SKILL.md file. If a skill with the same name exists, nothing changes and it answers 409 with data.clash (name, suggested), unless overwrite is true (replace it) or name gives a new name (keep both). Use after uploading a skill's .zip or SKILL.md, to install it in Format; on a name already in use, ask the person before passing overwrite or a new name.
 
-- changes state · command `skill.add` · params: `uploadId` string
+- changes state · command `skill.add` · params: `uploadId` string, `overwrite?` boolean, `name?` string
+
+### check_skill_name
+
+Whether a skill name is already in use: exists, suggested (a free name to keep both under) and plugin (the plugin it came with, if any). Use before adding or writing a skill, to see whether its name is taken and which free name keeps both.
+
+- read-only · command `skill.clash` · params: `name` string
 
 ### create_skill
 
-Creates a skill from a name, a description (when Claude should use it) and its instructions, written as its SKILL.md. Use to write a new skill for Format's Claude from a name, a description and instructions.
+Creates a skill from a name, a description (when Claude should use it) and its instructions, written as its SKILL.md. A name already in use is refused with 409 unless overwrite is true. Use to write a new skill for Format's Claude from a name, a description and instructions.
 
-- changes state · command `skill.create` · params: `name` string, `description` string, `instructions` string
+- changes state · command `skill.create` · params: `name` string, `description` string, `instructions` string, `overwrite?` boolean
 
 ### delete_skill
 
@@ -323,9 +329,9 @@ One skill: its SKILL.md and the list of its files. Use to read a skill's SKILL.m
 
 ### install_skill_from_marketplace
 
-Installs one skill from a marketplace on its own, without its plugin. It is listed under From Anthropic and partners when the marketplace is Anthropic's, otherwise From marketplaces. Use to add one skill from a marketplace without its plugin.
+Installs one skill from a marketplace on its own, without its plugin. It is listed under From Anthropic and partners when the marketplace is Anthropic's, otherwise From marketplaces. A name already in use is refused with 409 and data.clash unless overwrite is true or name gives a new one. Use to add one skill from a marketplace without its plugin.
 
-- changes state · command `skill.installFrom` · params: `marketplace` string, `path` string
+- changes state · command `skill.installFrom` · params: `marketplace` string, `path` string, `overwrite?` boolean, `name?` string
 
 ### list_skills
 
@@ -561,7 +567,7 @@ Whether the built-in browser is installed and open, and its current page (url, t
 
 ### get_claude_code_status
 
-Whether the Claude Code CLI is installed (its path and version) and which engine answers chats now: api (the Anthropic API key) or claude-code (the person's own Claude Code sign-in). programs says the same for each agent program FormAT looks for: claude, codex, cursor and antigravity (finding is runs, broken or missing; said is the sentence to show). Use when chats run without an API key, to see whether Claude Code is installed and whether it or the API key answers.
+Whether the Claude Code CLI is installed (its path and version) and which engine answers chats now: api (the Anthropic API key) or claude-code (the person's own Claude Code sign-in). programs says the same for each agent program FormAT looks for: claude, codex, cursor and antigravity (finding is runs, broken or missing; said is the sentence to show). sandbox says whether Claude Code's own sandbox is on for its commands here (sandboxed, the host names they may reach from setting claudeCodeDomains, and note, the sentence to show). Use when chats run without an API key, to see whether Claude Code is installed and whether it or the API key answers.
 
 - read-only · command `claudecode.status` · params: none
 
@@ -729,7 +735,7 @@ The plugins installed in Format: each bundles skills, commands (installed as ski
 
 ### get_sandbox_status
 
-Whether Claude's bash commands run sandboxed on this computer (bubblewrap on Linux, sandbox-exec on macOS), whether the sandbox is on (setting sandbox) and whether it allows the network (setting sandboxNetwork). Use when a command Claude ran in Format failed on files outside its folder or on the network, to see whether the sandbox caused it.
+Whether Claude's bash commands run sandboxed on this computer (bubblewrap on Linux, sandbox-exec on macOS), whether the sandbox is on (setting sandbox) and whether it allows the network (setting sandboxNetwork). claudeCode says the same for chats answered through Claude Code, which use Claude Code's own sandbox (sandboxed, domains, note). Use when a command Claude ran in Format failed on files outside its folder or on the network, to see whether the sandbox caused it.
 
 - read-only · command `sandbox.status` · params: none
 
@@ -741,7 +747,7 @@ The chat settings: model, effort, thinking, permission mode, autoCompact and com
 
 ### set_setting
 
-Sets one chat setting: model takes a model id from models.list, effort one of low, medium, high, xhigh, max, permissionMode ask, auto or plan, thinking (show Claude's thinking) true or false, autoCompact (summarize long chats) true or false, compactAt the share of the context window that triggers it, 0.05 to 0.95, webTools (web search and fetch) and workspaceTools (bash and files in the chat's folder) true or false, toolAllow and toolDeny lists of bash, write, edit, agentModel the sub-agents' model id (empty for the chat's model), agentLimit the most sub-agents in one reply, 0 to 10, artifactNetwork (let artifact pages load images and data from the internet) true or false, memory (Claude keeps notes across chats with the memory tool) true or false, outsideAgents (coding agents using Format over MCP) ask, allowed or blocked, sandbox (Claude's bash runs sandboxed: only the chat's folder writable, the home folder hidden) true or false, sandboxNetwork (let sandboxed commands reach the network) true or false, browserTools (Claude can use the built-in browser) true or false, chatEngine (who answers: auto uses the API key when set and otherwise the person's Claude Code sign-in, api, or claude-code) auto, api or claude-code. Use when the person asks for another model, effort, permission mode or tool setting; it applies to all chats.
+Sets one chat setting: model takes a model id from models.list, effort one of low, medium, high, xhigh, max, permissionMode ask, auto or plan, thinking (show Claude's thinking) true or false, autoCompact (summarize long chats) true or false, compactAt the share of the context window that triggers it, 0.05 to 0.95, webTools (web search and fetch) and workspaceTools (bash and files in the chat's folder) true or false, toolAllow and toolDeny lists of bash, write, edit, agentModel the sub-agents' model id (empty for the chat's model), agentLimit the most sub-agents in one reply, 0 to 10, artifactNetwork (let artifact pages load images and data from the internet) true or false, memory (Claude keeps notes across chats with the memory tool) true or false, outsideAgents (coding agents using Format over MCP) ask, allowed or blocked, sandbox (Claude's bash runs sandboxed: only the chat's folder writable, the home folder hidden) true or false, sandboxNetwork (let sandboxed commands reach the network) true or false, browserTools (Claude can use the built-in browser) true or false, chatEngine (who answers: auto uses the API key when set and otherwise the person's Claude Code sign-in, api, or claude-code) auto, api or claude-code, claudeCodeDomains (the only host names Claude Code's sandboxed commands may reach, such as example.com or *.example.com; empty for no network) a list. Use when the person asks for another model, effort, permission mode or tool setting; it applies to all chats.
 
 - changes state · command `settings.set` · params: `key` string, `value` any
 

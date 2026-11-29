@@ -81,8 +81,9 @@ DEFINITIONS = [
 ]
 ADD_PLUGIN = {"name": "add_plugin", "description": "Install a Claude plugin you wrote in this chat's workspace into Format (the person approves first). folder is the plugin's folder, the one holding .claude-plugin/plugin.json. Calling it again with the same plugin name replaces the installed copy and keeps the connectors already added.",
               "input_schema": {"type": "object", "properties": {"folder": {"type": "string", "description": "Path of the plugin folder, relative to the workspace folder"}}, "required": ["folder"]}}
-SAVE_SKILL = {"name": "save_skill", "description": "Install a skill you wrote or edited in this chat's workspace into Format (the person approves first). folder holds its SKILL.md; a skill with the same name is replaced. Skills that came with a plugin cannot be replaced.",
-              "input_schema": {"type": "object", "properties": {"folder": {"type": "string", "description": "Path of the skill folder, relative to the workspace folder"}}, "required": ["folder"]}}
+SAVE_SKILL = {"name": "save_skill", "description": "Install a skill you wrote or edited in this chat's workspace into Format (the person approves first). folder holds its SKILL.md. If a skill with the same name exists it is refused; pass overwrite true only when the person wants that skill replaced, or give the new skill another name. Skills that came with a plugin cannot be replaced.",
+              "input_schema": {"type": "object", "properties": {"folder": {"type": "string", "description": "Path of the skill folder, relative to the workspace folder"},
+                                                                "overwrite": {"type": "boolean", "description": "true to replace the installed skill of the same name"}}, "required": ["folder"]}}
 NAMES = {d["name"] for d in DEFINITIONS} | {"memory", "skill", "browser", "add_plugin", "save_skill"}
 SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv"}
 
@@ -327,7 +328,7 @@ def run(name: str, args: dict, conversation_id: str, on_output, cancel: threadin
             if plugins.owner_of_skill(want):
                 return f"The {want} skill came with the {plugins.owner_of_skill(want)} plugin and is not replaced here; give the new skill another name.", True
             try:
-                got = skills._install(folder, folder.name)
+                got = skills._install(folder, folder.name, args.get("overwrite") is True)
             except skills.SkillError as exc:
                 return f"The skill was not saved: {exc}", True
             return f"Saved the {got['name']} skill in Format; it is on and Claude can use it in any chat.", False

@@ -24,13 +24,13 @@ def test_a_failed_copy_leaves_the_existing_skill_in_place(tmp_path, installed, m
         raise OSError("disk full")
     monkeypatch.setattr(skills.shutil, "copytree", broken)
     with pytest.raises(skills.SkillError):
-        skills._install(make(tmp_path / "second", "second body"), "replace-check")
+        skills._install(make(tmp_path / "second", "second body"), "replace-check", overwrite=True)
     assert "first body" in (installed / "SKILL.md").read_text(encoding="utf-8")
     assert not [p for p in skills.root().iterdir() if p.name.startswith(".replace-check")]
 
 
 def test_installing_again_replaces_the_skill_and_leaves_nothing_behind(tmp_path, installed):
-    skills._install(make(tmp_path / "second", "second body"), "replace-check")
+    skills._install(make(tmp_path / "second", "second body"), "replace-check", overwrite=True)
     assert "second body" in (installed / "SKILL.md").read_text(encoding="utf-8")
     assert not [p for p in skills.root().iterdir() if p.name.startswith(".replace-check")]
 

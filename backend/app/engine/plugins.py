@@ -129,6 +129,26 @@ def _servers(folder: Path, m: dict) -> dict:
     return spec if isinstance(spec, dict) else {}
 
 
+def _skill_name(name: str, base: str) -> str:
+    return (base if base.startswith(f"{name}-") or base == name else f"{name}-{base}")[:64].strip("-")
+
+
+def _planned(src: Path, m: dict, name: str) -> list[str]:
+    sdir = src / (m["skills"] if isinstance(m.get("skills"), str) else "skills")
+    out = [_skill_name(name, str(skills.parse(sk.read_text(encoding="utf-8", errors="replace"))[0].get("name") or sk.parent.name).strip().lower())
+           for sk in (sorted(sdir.glob("*/SKILL.md")) if sdir.is_dir() else [])]
+    cdir = src / "commands"
+    return out + [f"{name}-{cmd.stem.lower()}"[:64].strip("-") for cmd in (sorted(cdir.glob("*.md")) if cdir.is_dir() else [])]
+
+
+def _refuse_clashes(src: Path, m: dict, name: str) -> None:
+    have = {s["name"]: s.get("plugin") or "" for s in skills.list_()}
+    taken = sorted({s for s in _planned(src, m, name) if s in have and have[s] != name})
+    if taken:
+        raise CommandError(f"The plugin was not added: it would replace {', '.join(taken)}, which you already have and which did not come with the {name} plugin. "
+                           "Rename or delete those skills first.", 409, {"clash": {"names": taken}})
+
+
 def install(src: Path, origin: dict | None = None) -> dict:
     src = _find(src)
     m = _manifest(src) or {}
@@ -139,6 +159,7 @@ def install(src: Path, origin: dict | None = None) -> dict:
         raise CommandError("plugin.json needs a description: it is how you and Claude know what the plugin is for")
     if sum(1 for f in src.rglob("*") if f.is_file()) > MAX_FILES:
         raise CommandError(f"A plugin holds at most {MAX_FILES} files")
+    _refuse_clashes(src, m, name)
     dest = root() / name
     kept = {}
     if dest.exists():
@@ -153,14 +174,14 @@ def install(src: Path, origin: dict | None = None) -> dict:
         for sk in sorted(sdir.glob("*/SKILL.md")) if sdir.is_dir() else []:
             text = sk.read_text(encoding="utf-8", errors="replace")
             base = str(skills.parse(text)[0].get("name") or sk.parent.name).strip().lower()
-            sname = (base if base.startswith(f"{name}-") or base == name else f"{name}-{base}")[:64].strip("-")
+            sname = _skill_name(name, base)
             staged = skills.root() / f".plugin-{sname}"
             if staged.exists():
                 shutil.rmtree(staged)
             shutil.copytree(sk.parent, staged)
             (staged / "SKILL.md").write_text(_front_md(text, sname, f"From the {name} plugin"), encoding="utf-8")
             try:
-                got = skills._install(staged, sname)
+                got = skills._install(staged, sname, True)
             finally:
                 shutil.rmtree(staged, ignore_errors=True)
             st["skills"].append(got["name"])
@@ -169,7 +190,7 @@ def install(src: Path, origin: dict | None = None) -> dict:
             text = cmd.read_text(encoding="utf-8", errors="replace")
             first = next((ln.strip("# ").strip() for ln in skills.parse(text)[1].splitlines() if ln.strip()), "")
             sname = f"{name}-{cmd.stem.lower()}"[:64].strip("-")
-            got = skills.create_from_text(_front_md(text, sname, f"The /{cmd.stem} command from the {name} plugin: {first}"[:300]))
+            got = skills.create_from_text(_front_md(text, sname, f"The /{cmd.stem} command from the {name} plugin: {first}"[:300]), True)
             st["skills"].append(got["name"])
             st["commandSkills"].append(got["name"])
             st["commands"] += 1

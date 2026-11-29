@@ -1,6 +1,7 @@
 import { run } from '../engine-client/api';
 import { keyHeaders } from '../engine-client/window-key';
 import type { AppState, ConnectorInfo, FileInfo, MarketplaceInfo, PluginSummary, SkillSummary } from '../state/app-state';
+import { withSkillClash } from './confirm';
 import { el, esc, q, setAttr, setText } from './dom';
 import { ui } from './icons-ft';
 import { renderMarkdown } from './markdown';
@@ -190,7 +191,8 @@ export class CustomizeView {
       if (!row || !t.closest('.ft-sk-get')) return;
       const [marketplace, path] = (row.dataset.skoffer ?? '').split('\n');
       try {
-        const s = await run<SkillSummary>('skill.installFrom', { marketplace, path });
+        const s = await withSkillClash((extra) => run<SkillSummary>('skill.installFrom', { marketplace, path, ...extra }));
+        if (!s) return;
         setText(this.msg, `Added the ${s.name} skill.`);
         void this.refreshSkillOffers();
       } catch (err) { setText(this.msg, err instanceof Error ? err.message : String(err)); }
@@ -1034,8 +1036,9 @@ export class CustomizeView {
       const res = await fetch('/api/uploads', { method: 'POST', body: form, headers: keyHeaders() });
       const body = await res.json();
       if (!res.ok || !body.ok) throw new Error(body.error || `upload failed (${res.status})`);
-      const s = await run<SkillDetail>('skill.add', { uploadId: (body.file as FileInfo).id });
-      this.say(`Added ${s.name}.`);
+      const uploadId = (body.file as FileInfo).id;
+      const s = await withSkillClash((extra) => run<SkillDetail>('skill.add', { uploadId, ...extra }));
+      this.say(s ? `Added ${s.name}.` : `Did not add ${f.name}.`);
     } catch (err) {
       this.say(err instanceof Error ? err.message : String(err));
     }
@@ -1044,7 +1047,8 @@ export class CustomizeView {
   private async create(): Promise<void> {
     const get = (k: string) => (q<HTMLInputElement>(this.writeForm, `[data-f=${k}]`)).value.trim();
     try {
-      const s = await run<SkillDetail>('skill.create', { name: get('name').toLowerCase(), description: get('description'), instructions: get('instructions') });
+      const s = await withSkillClash((extra) => run<SkillDetail>('skill.create', { name: get('name').toLowerCase(), description: get('description'), instructions: get('instructions'), ...extra }));
+      if (!s) return;
       this.writeForm.hidden = true;
       this.writeForm.querySelectorAll<HTMLInputElement>('[data-f]').forEach((x) => { x.value = ''; });
       this.say(`Saved ${s.name}.`);

@@ -1229,3 +1229,17 @@ The engine now pairs each device with its own token and serves other devices ove
 - logged: unreleased
 
 The engine no longer pairs a device on the scan; it waits for the window (backend HASHOUT, "Pairing asks the window, codes run out, and pairing is window-only"). Under the pairing box, `.ft-dev-asks` lists each waiting device keyed by id, with its name, its check number and the certificate fingerprint, and Allow and Turn down, which call devices.answer through one delegated handler. A row is built once and only removed when the request is gone, so a repaint touches nothing; the list is hidden by `:empty`, and a row appears only when a device asks. A refused answer (the request ran out) shows the engine's sentence and repaints from devices.status. The code now lasts five minutes: `paintDevices` sets one timer from `pairExpiresIn` and asks for status again when it runs out, so the QR changes in place; the timer is cleared on every paint.
+
+### src/ui/confirm.ts, src/ui/customize-view.ts, src/engine-client/api.ts · a skill name in use asks Overwrite, Keep both or Cancel
+- refers-to: src/ui/confirm.ts :: askSkillClash, withSkillClash; src/ui/customize-view.ts :: upload, create, the Discover click handler; src/engine-client/api.ts :: EngineError.data; src/ui/tool-cards.ts :: the save_skill ask text
+- kind: feature
+- logged: unreleased
+
+The engine refuses a taken skill name with 409 and `data.clash` (backend HASHOUT, "A skill name already in use is never replaced without asking"). `EngineError` now carries the reply's `data`. `withSkillClash` runs the call once with no extra parameters; on that 409 it opens one alert sheet built once and reused (the same scrim and sheet classes as the confirm sheet, so no new styles), with Overwrite, "Keep both as <free name>" and Cancel, and runs the call again with `overwrite: true` or `name: <free name>`; Cancel returns null and the caller leaves its form as it was. Upload a skill, Write a skill and Discover's Add use it. The save_skill approval card says "replace your ... skill" when Claude set overwrite. tsc --noEmit and the build pass; not driven in a throttled browser.
+
+### src/ui/views.ts · Settings, Tools, Sandbox shows Claude Code's sandbox and the addresses it may reach
+- refers-to: src/ui/views.ts :: the Sandbox section, `.ft-cc-domains`, `.ft-cc-sandbox-note`, fillTools; src/state/app-state.ts :: Settings.claudeCodeDomains
+- kind: feature
+- logged: unreleased
+
+The Sandbox section gains one field, the host names Claude Code's commands may reach (comma separated, saved on change through settings.set claudeCodeDomains, the engine's sentence shown under it when it refuses one), and one note line filled from `sandbox.status` `claudeCode.note`, which says either that Claude Code runs sandboxed and what it reaches or, in plain words, that its commands are not sandboxed here. Both elements are in the markup from the start with placeholder text, and are written through `setText` and a value check that skips the focused field, so nothing moves when the answer arrives.

@@ -4,9 +4,10 @@ from typing import Any, Callable
 
 
 class CommandError(Exception):
-    def __init__(self, message: str, status: int = 400):
+    def __init__(self, message: str, status: int = 400, data: dict | None = None):
         super().__init__(message)
         self.status = status
+        self.data = data
 
 
 @dataclass
