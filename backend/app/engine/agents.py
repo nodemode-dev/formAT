@@ -51,6 +51,12 @@ def require_outside(client: str, channel: str, cid: str, params: dict | None) ->
         raise CommandError("Only the person, in FormAT's window, can change whether outside agents may use FormAT.", 403)
 
 
+def outside_result(cid: str, result):
+    if cid.startswith("devices.") and isinstance(result, dict) and result.get("pairUrl"):
+        return result | {"pairUrl": None, "qr": None, "pairing": "Only FormAT's window shows the pairing link"}
+    return result
+
+
 @command("agents.status", "Outside agents", mutates=False,
          description="Whether outside agents (coding agents over MCP) may use Format (outsideAgents: ask, allowed or blocked) and which ones have called since the engine started.")
 def status() -> dict:
