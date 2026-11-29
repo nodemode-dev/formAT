@@ -1326,3 +1326,24 @@ Every read, classified. Public: `/api/health`, `/api/commands`, `/api/commands/{
 The walk. `test_every_read_route_is_public_addressed_by_a_random_id_or_refused_without_the_window_key` takes every GET of the OpenAPI document; a new read that is in none of the three lists fails the test, and every private read must answer 403 with the refusal and must not echo the key. Seen failing with `PRIVATE_READS` emptied and with an added unlisted GET route; a new write route is refused by default (seen: 403), and the existing write walk fails if one answers without the key.
 
 Seen with the real engine (format_engine.py, the built window in Chromium, stand-in agent programs on PATH), from source and with FORMAT_WINDOW_KEY_STDOUT=1 and the global given by an initialization script as the shell does: the window with its key wrote (POST /api/uploads 200), ran a command (200) and read the frame (204 with no page open; 200 image/jpeg from the pane itself with the browser open); a local program without the key got 403 on the write, the frame and the socket ticket, 403 with a wrong key, and its command waited for the person's consent; a second claim got 409 (404 in the packaged mode); after a reload the page made no new claim and its writes still answered 200. Before this change the frame answered the local program (204).
+
+### Hardening after 0.32.0 (unreleased) · git sources, the deny list, pairing links, the macOS sandbox, the built-in browser, tool processes, connector refresh, skill replace
+- refers-to: app/engine/marketplaces.py :: _clone; app/engine/claude_code.py :: decision_for; app/engine/agents.py :: outside_result; app/routers/commands.py :: run; app/routers/mcp_http.py :: _call; app/engine/sandbox.py :: wrap; app/engine/browser.py :: own_origin, _url, _worker; app/engine/tools.py :: _bash, _watch, _kill, stop_all; app/routers/__init__.py :: shutdown; app/engine/oauth.py :: OAuthError, _token, access_token; app/engine/skills.py :: _install
+- kind: decision
+- logged: unreleased
+
+Git sources. A plugin or marketplace git source, ref and sha that start with `-` are refused, and the URL goes after `--`, so git reads it only as a repository (tests/test_marketplace_sources.py).
+
+The deny list on the Claude Code route. `decision_for` checks toolDeny first, then auto mode, toolAllow and Allow for this chat, the same order as tools.decision_for on the API route (tests/test_claude_code_permissions.py). The Claude Code route still gets no sandbox of its own; that is left open.
+
+Pairing links. devices.status, devices.start and devices.forget return the pairing link and its QR code only to the window (a window key or a paired device). Every other caller, the REST route with or without `x-format-agent` and `/mcp`, gets pairUrl and qr as null and a `pairing` sentence; the listener itself still starts for them (tests/test_device_pairing_link.py).
+
+The macOS sandbox. The sandbox-exec profile also denies lsopen, appleevent-send and the LaunchServices lookups, so a sandboxed command cannot hand work to an app that would run outside the sandbox. Seen: `open -g -a Finder` exits 1 inside the profile and 0 without these lines; true, sh, python3 and osascript `return 1` still run (tests/test_sandbox_profile.py).
+
+The built-in browser. `own_origin` matches loopback hosts (localhost, *.localhost, 127/8, ::1, 0.0.0.0) on the engine port, the window ports and the devices port. `_url` refuses them, and a route on the browser context aborts any request to them, redirects and subresources included. Other local ports and public hosts open as before (tests/test_browser_addresses.py). The route was not run here: Playwright is not in the test list.
+
+Tool processes. Every running bash tool command is kept in `_procs`; `stop_all` ends them at engine shutdown. On Windows `_kill` runs `taskkill /T /F`, so the programs cmd.exe started end with it; elsewhere the process group gets SIGTERM, then SIGKILL after 3 seconds (tests/test_tool_processes.py; the Windows branch was not run).
+
+Connector refresh. A refresh that cannot reach the token endpoint (a network error, 429 or 5xx) returns no token and keeps the sign-in; only a refusal signs the connector out (tests/test_oauth_refresh.py).
+
+Skill replace. `_install` copies into `.<name>.incoming-<ns>` first and swaps it in only when the copy is complete; a failed copy leaves the old skill as it was. Saving a skill from its own folder now works, because the copy is made before the old folder moves (tests/test_skill_replace.py). Installing a skill with an existing name still replaces it without asking, as before.
