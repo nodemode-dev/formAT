@@ -38,6 +38,10 @@ def is_window(scope) -> bool:
     return paired(scope) or valid(header_of(scope))
 
 
+def own_window(scope) -> bool:
+    return not paired(scope) and valid(header_of(scope))
+
+
 def claim() -> str | None:
     if STATE["claimed"]:
         STATE["secondClaim"] = True

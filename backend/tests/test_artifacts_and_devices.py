@@ -98,12 +98,34 @@ def _through_gate(path, cookie=None, query=b"", kind="http", scheme=None, agent=
     return api.called, sent
 
 
-def _pair(agent=PHONE):
+def _cookies_set(message):
+    return [v.decode() for k, v in message["headers"] if k == b"set-cookie"]
+
+
+def _ask(agent=PHONE):
     lan_cert.ensure(["192.0.2.10"])
     query = f"code={devices._code()}&fp={lan_cert.fingerprint()}".encode()
     called, sent = _through_gate("/pair", query=query, agent=agent)
     assert not called and sent[0]["status"] == 303, sent
-    cookie = dict(sent[0]["headers"])[b"set-cookie"].decode()
+    assert dict(sent[0]["headers"])[b"location"] == b"/pair/wait"
+    (cookie,) = _cookies_set(sent[0])
+    assert not cookie.startswith(f"{devices.COOKIE}=")
+    return cookie.split(";", 1)[0]
+
+
+def _poll(wait):
+    called, sent = _through_gate("/pair/wait", wait)
+    assert not called
+    return sent
+
+
+def _pair(agent=PHONE):
+    wait = _ask(agent)
+    rid = devices.pending()[-1]["id"]
+    dispatch("devices.answer", {"id": rid, "allow": True})
+    sent = _poll(wait)
+    assert sent[0]["status"] == 303, sent
+    cookie = next(c for c in _cookies_set(sent[0]) if c.startswith(f"{devices.COOKIE}="))
     return cookie, cookie.split(";", 1)[0]
 
 

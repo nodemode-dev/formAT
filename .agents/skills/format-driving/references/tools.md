@@ -577,9 +577,15 @@ Returns the conversation of one demo, and puts the demo back first when it was d
 
 - changes state · command `demo.restore` · params: `id` string
 
+### answer_device
+
+Answers a device that opened the pairing link and is waiting: allow pairs it, otherwise it is turned down. Only FormAT's window can run this. Only FormAT's window runs this; tell the person to allow or turn down a waiting device in Settings, Other devices.
+
+- changes state · command `devices.answer` · params: `id` string, `allow` boolean
+
 ### forget_devices
 
-Unpairs every device at once and changes the pairing code, so each one has to pair again. Use when the person wants every paired device to pair again.
+Unpairs every device at once, turns down any device still waiting and changes the pairing code, so each one has to pair again. Only FormAT's window can run this. Only FormAT's window runs this; tell the person to choose Forget paired devices in Settings, Other devices.
 
 - changes state · command `devices.forget` · params: none
 
@@ -591,19 +597,19 @@ The devices paired with Format: id, a name read from the device's browser, when 
 
 ### unpair_device
 
-Unpairs one device: its sign-in stops working at once, open connections from it close, and it has to pair again with a new code. Use when the person wants one paired device, such as a lost phone, to stop reaching Format.
+Unpairs one device: its sign-in stops working at once, open connections from it close, and it has to pair again with a new code. Only FormAT's window can run this. Only FormAT's window runs this; tell the person to choose Unpair beside the device in Settings, Other devices.
 
 - changes state · command `devices.revoke` · params: `id` string
 
 ### open_to_devices
 
-Starts Format's https network listener (port 8492; the first start makes this install's own certificate) so a paired phone or computer on the same network can use Format, and shared links can be opened. Only paired devices reach chats; shared artifact links are read-only. Returns the pairing link and QR code. Use when the person wants to continue on their phone or another computer, or to share links beyond this computer.
+Starts Format's https network listener (port 8492; the first start makes this install's own certificate) so a paired phone or computer on the same network can use Format, and shared links can be opened. Only paired devices reach chats; shared artifact links are read-only. Only FormAT's window can run this; it gets the pairing link and QR code back. Only FormAT's window runs this; tell the person to open Settings, Other devices, when they want to continue on their phone or another computer.
 
 - changes state · command `devices.start` · params: none
 
 ### get_devices_status
 
-Whether Format is reachable from other devices on this network (a phone or another computer), its https addresses, the listener certificate's SHA-256 fingerprint, the paired devices, and, when on, the one-time pairing link and its QR code as SVG. Use to see whether Format is open to the person's other devices and to get the pairing link.
+Whether Format is reachable from other devices on this network (a phone or another computer), its https addresses, the listener certificate's SHA-256 fingerprint and the paired devices. Only FormAT's window also gets the pairing link, its QR code as SVG, how many seconds the code has left, and the devices waiting to be allowed. Use to see whether Format is open to the person's other devices and which devices are paired; the pairing link shows only in FormAT's window.
 
 - read-only · command `devices.status` · params: none
 

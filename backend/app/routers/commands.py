@@ -42,12 +42,15 @@ def describe(cid: str) -> Any:
 @router.post("/commands/{cid}")
 def run(request: Request, cid: str, params: dict | None = Body(default=None), x_format_agent: str | None = Header(default=None)) -> Any:
     outside = bool(x_format_agent) or not window_key.is_window(request.scope)
-    if outside:
-        try:
+    own = not x_format_agent and window_key.own_window(request.scope)
+    try:
+        if outside:
             agents.require_outside(x_format_agent or "", "stdio" if x_format_agent else "rest", cid, params)
-        except CommandError as exc:
-            return JSONResponse({"ok": False, "command": cid, "error": str(exc)}, status_code=exc.status)
+        if not own:
+            agents.refuse_window_only(cid)
+    except CommandError as exc:
+        return JSONResponse({"ok": False, "command": cid, "error": str(exc)}, status_code=exc.status)
     status, body = _run(cid, params)
-    if outside and status == 200:
+    if not own and status == 200:
         body = body | {"result": agents.outside_result(cid, body["result"])}
     return body if status == 200 else JSONResponse(body, status_code=status)

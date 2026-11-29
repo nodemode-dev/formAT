@@ -1222,3 +1222,10 @@ The engine now answers `GET /api/browser/frame` only to the window (see the engi
 - logged: unreleased
 
 The engine now pairs each device with its own token and serves other devices over https with a per-install certificate (backend HASHOUT, same entry name). The pairing box gains one line with the certificate's SHA-256 fingerprint, filled with `setText` while the box is shown, so the person can compare it with the warning on the other device. A Paired devices group lists each device keyed by id: rows that are gone are removed, new ones appended, and the name and times written through `setText`, so a repaint of the same list touches nothing; Unpair is one delegated click handler that calls devices.revoke. The list is empty (hidden by `:empty`) with the "No devices are paired" note toggled only when its state changes. `devices.changed` no longer carries the pairing link; the window answers it with devices.status, which also repaints the code after a scan spends it.
+
+### src/ui/views.ts, src/styles/ft-shell.css · Settings, Other devices asks before it pairs a device
+- refers-to: src/ui/views.ts :: `PairRequest`, `codeTimer`, the `.ft-dev-asks` click handler, `paintDevices`, `paintAsks`; src/styles/ft-shell.css `.ft-dev-asks`, `.ft-dev-ask`, `.ft-dev-answer`
+- kind: feature
+- logged: unreleased
+
+The engine no longer pairs a device on the scan; it waits for the window (backend HASHOUT, "Pairing asks the window, codes run out, and pairing is window-only"). Under the pairing box, `.ft-dev-asks` lists each waiting device keyed by id, with its name, its check number and the certificate fingerprint, and Allow and Turn down, which call devices.answer through one delegated handler. A row is built once and only removed when the request is gone, so a repaint touches nothing; the list is hidden by `:empty`, and a row appears only when a device asks. A refused answer (the request ran out) shows the engine's sentence and repaints from devices.status. The code now lasts five minutes: `paintDevices` sets one timer from `pairExpiresIn` and asks for status again when it runs out, so the QR changes in place; the timer is cleared on every paint.

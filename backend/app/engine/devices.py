@@ -1,6 +1,8 @@
 import asyncio
 import contextlib
+import hashlib
 import hmac
+import html
 import json
 import logging
 import os
@@ -8,6 +10,7 @@ import re
 import secrets
 import socket
 import threading
+import time
 from http.cookies import SimpleCookie
 from pathlib import Path
 from urllib.parse import parse_qs
@@ -21,8 +24,13 @@ from app.engine.commands import CommandError, command
 
 LAN_PORT = int(os.environ.get("FORMAT_LAN_PORT") or 8492)
 COOKIE = device_tokens.COOKIE
+WAIT_COOKIE = "format_pair_wait"
 SECURE = ("https", "wss")
+CODE_LIFE = 300.0
+REQUEST_LIFE = 300.0
+WAIT_REFRESH = 2
 _code_lock = threading.Lock()
+_requests: dict[str, dict] = {}
 _server = None
 _task = None
 _loop: asyncio.AbstractEventLoop | None = None
@@ -62,29 +70,95 @@ def _code_path() -> Path:
     return config.data_dir() / "pairing.json"
 
 
-def _code(rotate: bool = False) -> str:
+def _read_code() -> dict | None:
+    try:
+        held = json.loads(_code_path().read_text())
+        code, made = str(held["code"]), float(held["made"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return {"code": code, "made": made} if 0 <= time.time() - made < CODE_LIFE else None
+
+
+def _new_code() -> dict:
+    held = {"code": secrets.token_urlsafe(24), "made": time.time()}
+    lan_cert.write_private(_code_path(), json.dumps(held).encode("utf-8"))
+    return held
+
+
+def _current_code(rotate: bool = False) -> dict:
     with _code_lock:
-        p = _code_path()
-        if not rotate and p.is_file():
-            try:
-                return json.loads(p.read_text())["code"]
-            except (OSError, ValueError, KeyError, TypeError):
-                pass
-        s = secrets.token_urlsafe(24)
-        lan_cert.write_private(p, json.dumps({"code": s}).encode("utf-8"))
-        return s
+        held = None if rotate else _read_code()
+        return held or _new_code()
+
+
+def _code(rotate: bool = False) -> str:
+    return _current_code(rotate)["code"]
 
 
 def _spend(code: str) -> bool:
     with _code_lock:
-        try:
-            held = json.loads(_code_path().read_text())["code"]
-        except (OSError, ValueError, KeyError, TypeError):
+        held = _read_code()
+        if held is None or not (code and hmac.compare_digest(code.encode("utf-8"), held["code"].encode("utf-8"))):
             return False
-        if not (code and hmac.compare_digest(code.encode("utf-8"), str(held).encode("utf-8"))):
-            return False
-        lan_cert.write_private(_code_path(), json.dumps({"code": secrets.token_urlsafe(24)}).encode("utf-8"))
+        _new_code()
         return True
+
+
+def _hash(value: str) -> str:
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
+def _prune(now: float) -> None:
+    for rid in [rid for rid, r in _requests.items() if now - r["created"] >= REQUEST_LIFE]:
+        _requests.pop(rid, None)
+
+
+def _ask(name: str) -> str:
+    secret = secrets.token_urlsafe(32)
+    now = time.time()
+    with _code_lock:
+        _prune(now)
+        rid = store.new_id()
+        _requests[rid] = {"id": rid, "name": name, "created": now, "check": f"{secrets.randbelow(10 ** 6):06d}",
+                          "secret": _hash(secret), "state": "waiting"}
+    return secret
+
+
+def _request_of(secret: str) -> dict | None:
+    if not secret:
+        return None
+    want = _hash(secret)
+    with _code_lock:
+        _prune(time.time())
+        found = next((r for r in _requests.values() if hmac.compare_digest(r["secret"], want)), None)
+        return dict(found) if found else None
+
+
+def _settle(rid: str) -> bool:
+    with _code_lock:
+        return _requests.pop(rid, None) is not None
+
+
+def pending() -> list[dict]:
+    with _code_lock:
+        _prune(time.time())
+        return [{"id": r["id"], "name": r["name"], "check": r["check"], "created": r["created"]}
+                for r in sorted(_requests.values(), key=lambda r: r["created"]) if r["state"] == "waiting"]
+
+
+def answer(rid: str, allow: bool) -> bool:
+    with _code_lock:
+        _prune(time.time())
+        found = _requests.get(rid)
+        if found is None or found["state"] != "waiting":
+            return False
+        _requests[rid] = found | {"state": "allowed" if allow else "denied"}
+        return True
+
+
+def _forget_requests() -> None:
+    with _code_lock:
+        _requests.clear()
 
 
 def lan_addresses() -> list[str]:
@@ -118,7 +192,8 @@ def _header(scope: dict, name: bytes) -> str:
     return next((v.decode("latin-1") for k, v in scope.get("headers") or [] if k.lower() == name), "")
 
 
-def _device_of(scope: dict) -> str | None:
+def _cookies(scope: dict, name: str) -> list[str]:
+    found: list[str] = []
     for k, v in scope.get("headers") or []:
         if k.lower() == b"cookie":
             c = SimpleCookie()
@@ -126,21 +201,39 @@ def _device_of(scope: dict) -> str | None:
                 c.load(v.decode("latin-1"))
             except Exception:
                 continue
-            if COOKIE in c:
-                found = device_tokens.check(c[COOKIE].value)
-                if found:
-                    return found
+            if name in c:
+                found.append(c[name].value)
+    return found
+
+
+def _device_of(scope: dict) -> tuple[str, str] | None:
+    for token in _cookies(scope, COOKIE):
+        found = device_tokens.check(token)
+        if found:
+            return found, token
     return None
 
 
-_PAGE = "<!doctype html><meta name=viewport content='width=device-width'><body style='font:16px system-ui;background:#111;color:#eee;padding:24px'><h1>FormAT</h1><p>{}</p>"
+_PAGE = "<!doctype html>{}<meta name=viewport content='width=device-width'><body style='font:16px system-ui;background:#111;color:#eee;padding:24px'><h1>FormAT</h1><p>{}</p>"
 NOT_PAIRED = "This device is not paired. On the computer running FormAT, open Settings, Other devices, and scan the code or open its link here."
 STALE_LINK = "This pairing link has been used or is out of date. On the computer running FormAT, open Settings, Other devices, and scan the code shown there now."
+TURNED_DOWN = "FormAT's window turned this device down. To try again, scan the code shown in Settings, Other devices, on the computer running FormAT."
+WAITING = ("Waiting for FormAT's window. On the computer running FormAT, Settings, Other devices shows a request from <b>{name}</b> "
+           "with the check number <b>{check}</b>. Choose Allow there if it is this device; this page moves on by itself.</p>"
+           "<p>Certificate fingerprint (SHA-256), the same one this browser shows for this site's certificate and FormAT's window shows:"
+           "<br><code style='overflow-wrap:anywhere'>{fp}</code>")
+_CLEAR_WAIT = f"{WAIT_COOKIE}=; Path=/pair; HttpOnly; Secure; SameSite=Lax; Max-Age=0".encode()
 
 
-async def _page(send, status: int, text: str) -> None:
-    await send({"type": "http.response.start", "status": status, "headers": [(b"content-type", b"text/html; charset=utf-8"), (b"cache-control", b"no-store")]})
-    await send({"type": "http.response.body", "body": _PAGE.format(text).encode("utf-8")})
+async def _page(send, status: int, text: str, headers: list | None = None, head: str = "") -> None:
+    await send({"type": "http.response.start", "status": status, "headers": [(b"content-type", b"text/html; charset=utf-8"), (b"cache-control", b"no-store"), *(headers or [])]})
+    await send({"type": "http.response.body", "body": _PAGE.format(head, text).encode("utf-8")})
+
+
+async def _redirect(send, where: bytes, cookies: list[bytes]) -> None:
+    await send({"type": "http.response.start", "status": 303, "headers": [
+        (b"location", where), (b"cache-control", b"no-store"), *((b"set-cookie", c) for c in cookies)]})
+    await send({"type": "http.response.body", "body": b""})
 
 
 async def _refuse(scope, send) -> None:
@@ -160,9 +253,9 @@ class Gate:
         target = self.api if path.startswith(("/api", "/mcp", "/s/")) or self.static is None else self.static
         return await target(dict(scope) | {"format.paired": True, "format.device": device}, receive, send)
 
-    async def _held(self, scope, receive, send, device: str):
+    async def _held(self, scope, receive, send, device: str, token: str):
         gone = device_tokens.watch(device)
-        if not device_tokens.alive(device):
+        if device_tokens.check(token) != device:
             device_tokens.unwatch(device, gone)
             return await _refuse(scope, send)
         started = {"yes": False}
@@ -196,12 +289,27 @@ class Gate:
         own = lan_cert.fingerprint()
         if own is None or not hmac.compare_digest(fp.encode("utf-8"), own.encode("utf-8")) or not _spend((q.get("code") or [""])[0]):
             return await _page(send, 401, STALE_LINK)
-        _, token = device_tokens.issue(device_tokens.label(_header(scope, b"user-agent")))
+        secret = _ask(device_tokens.label(_header(scope, b"user-agent")))
         _changed()
-        await send({"type": "http.response.start", "status": 303, "headers": [
-            (b"location", b"/"), (b"cache-control", b"no-store"),
-            (b"set-cookie", f"{COOKIE}={token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=31536000".encode())]})
-        await send({"type": "http.response.body", "body": b""})
+        await _redirect(send, b"/pair/wait", [f"{WAIT_COOKIE}={secret}; Path=/pair; HttpOnly; Secure; SameSite=Lax; Max-Age={int(REQUEST_LIFE)}".encode()])
+
+    async def _wait(self, scope, send):
+        secret = next(iter(_cookies(scope, WAIT_COOKIE)), "")
+        found = _request_of(secret)
+        if found is None:
+            return await _page(send, 401, STALE_LINK, [(b"set-cookie", _CLEAR_WAIT)])
+        if found["state"] == "denied":
+            _settle(found["id"])
+            return await _page(send, 403, TURNED_DOWN, [(b"set-cookie", _CLEAR_WAIT)])
+        if found["state"] == "waiting":
+            text = WAITING.format(name=html.escape(found["name"]), check=f"{found['check'][:3]} {found['check'][3:]}",
+                                  fp=html.escape(lan_cert.spaced(lan_cert.fingerprint()) or ""))
+            return await _page(send, 200, text, head=f"<meta http-equiv=refresh content='{WAIT_REFRESH}'>")
+        if not _settle(found["id"]):
+            return await _page(send, 401, STALE_LINK, [(b"set-cookie", _CLEAR_WAIT)])
+        _, token = device_tokens.issue(found["name"])
+        _changed()
+        await _redirect(send, b"/", [_CLEAR_WAIT, f"{COOKIE}={token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=31536000".encode()])
 
     async def __call__(self, scope, receive, send):
         if scope["type"] not in ("http", "websocket"):
@@ -216,9 +324,11 @@ class Gate:
             return await self.inner(scope, receive, send)
         if scope["type"] == "http" and path == "/pair":
             return await self._pair(scope, send)
+        if scope["type"] == "http" and path == "/pair/wait":
+            return await self._wait(scope, send)
         device = _device_of(scope)
         if device:
-            return await self._held(scope, receive, send, device)
+            return await self._held(scope, receive, send, *device)
         await _refuse(scope, send)
 
 
@@ -276,6 +386,7 @@ async def _launch() -> None:
 
 def stop_server() -> None:
     global _server
+    _forget_requests()
     if _server is not None:
         _server.should_exit = True
         _server = None
@@ -291,26 +402,39 @@ def status() -> dict:
     on = running()
     urls = [f"https://{ip}:{LAN_PORT}" for ip in lan_addresses()] if on else []
     fp = lan_cert.fingerprint()
-    out = {"on": on, "port": LAN_PORT, "urls": urls, "pairUrl": None, "qr": None,
-           "fingerprint": lan_cert.spaced(fp), "devices": device_tokens.listing()}
+    out = {"on": on, "port": LAN_PORT, "urls": urls, "pairUrl": None, "qr": None, "pairExpiresIn": None,
+           "fingerprint": lan_cert.spaced(fp), "devices": device_tokens.listing(), "pending": pending() if on else []}
     if on and urls and fp:
-        out["pairUrl"] = f"{urls[0]}/pair?code={_code()}&fp={fp}"
+        held = _current_code()
+        out["pairUrl"] = f"{urls[0]}/pair?code={held['code']}&fp={fp}"
         out["qr"] = _qr(out["pairUrl"])
+        out["pairExpiresIn"] = max(0, round(held["made"] + CODE_LIFE - time.time()))
     return out
 
 
 def _changed() -> None:
-    events.publish("devices.changed", devices={"on": running(), "paired": len(device_tokens.listing())})
+    events.publish("devices.changed", devices={"on": running(), "paired": len(device_tokens.listing()), "waiting": len(pending())})
 
 
 @command("devices.status", "Other devices", mutates=False,
-         description="Whether Format is reachable from other devices on this network (a phone or another computer), its https addresses, the listener certificate's SHA-256 fingerprint, the paired devices, and, when on, the one-time pairing link and its QR code as SVG.")
+         description="Whether Format is reachable from other devices on this network (a phone or another computer), its https addresses, the listener certificate's SHA-256 fingerprint and the paired devices. Only FormAT's window also gets the pairing link, its QR code as SVG, how many seconds the code has left, and the devices waiting to be allowed.")
 def devices_status() -> dict:
     return status()
 
 
-@command("devices.start", "Open to other devices",
-         description="Starts Format's https network listener (port 8492; the first start makes this install's own certificate) so a paired phone or computer on the same network can use Format, and shared links can be opened. Only paired devices reach chats; shared artifact links are read-only. Returns the pairing link and QR code.")
+@command("devices.answer", "Allow or turn down a device",
+         {"id": {"type": "string", "required": True, "description": "request id from devices.status pending"},
+          "allow": {"type": "boolean", "required": True, "description": "true pairs the device, false turns it down"}},
+         description="Answers a device that opened the pairing link and is waiting: allow pairs it, otherwise it is turned down. Only FormAT's window can run this.", window_only=True)
+def devices_answer(id: str, allow: bool) -> dict:
+    if not answer(id, allow):
+        raise CommandError("That device is no longer waiting; it may have given up or its request ran out of time", 404)
+    _changed()
+    return status()
+
+
+@command("devices.start", "Open to other devices", window_only=True,
+         description="Starts Format's https network listener (port 8492; the first start makes this install's own certificate) so a paired phone or computer on the same network can use Format, and shared links can be opened. Only paired devices reach chats; shared artifact links are read-only. Only FormAT's window can run this; it gets the pairing link and QR code back.")
 def devices_start() -> dict:
     _start()
     _changed()
@@ -330,8 +454,8 @@ def devices_list() -> dict:
     return {"devices": device_tokens.listing()}
 
 
-@command("devices.revoke", "Unpair a device", {"id": {"type": "string", "required": True, "description": "device id from devices.list"}},
-         description="Unpairs one device: its sign-in stops working at once, open connections from it close, and it has to pair again with a new code.")
+@command("devices.revoke", "Unpair a device", {"id": {"type": "string", "required": True, "description": "device id from devices.list"}}, window_only=True,
+         description="Unpairs one device: its sign-in stops working at once, open connections from it close, and it has to pair again with a new code. Only FormAT's window can run this.")
 def devices_revoke(id: str) -> dict:
     if not device_tokens.revoke(id):
         raise CommandError(f"No paired device {id}; devices.list gives the ids", 404)
@@ -339,9 +463,11 @@ def devices_revoke(id: str) -> dict:
     return status()
 
 
-@command("devices.forget", "Forget paired devices", description="Unpairs every device at once and changes the pairing code, so each one has to pair again.")
+@command("devices.forget", "Forget paired devices", window_only=True,
+         description="Unpairs every device at once, turns down any device still waiting and changes the pairing code, so each one has to pair again. Only FormAT's window can run this.")
 def devices_forget() -> dict:
     device_tokens.revoke_all()
+    _forget_requests()
     _code(rotate=True)
     _changed()
     return status()

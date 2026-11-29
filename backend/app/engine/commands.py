@@ -18,19 +18,25 @@ class Spec:
     group: str = ""
     mutates: bool = True
     description: str = ""
+    window_only: bool = False
 
 
 REGISTRY: dict[str, Spec] = {}
 _KINDS = {"string": str, "integer": int, "number": (int, float), "boolean": bool, "array": list, "object": dict}
 
 
-def command(cid: str, label: str, params: dict[str, dict] | None = None, mutates: bool = True, description: str = "") -> Callable:
+def command(cid: str, label: str, params: dict[str, dict] | None = None, mutates: bool = True, description: str = "", window_only: bool = False) -> Callable:
     def wrap(fn: Callable) -> Callable:
         if cid in REGISTRY:
             raise RuntimeError(f"command registered twice: {cid}")
-        REGISTRY[cid] = Spec(cid, label, fn, params or {}, cid.split(".")[0], mutates, description or label)
+        REGISTRY[cid] = Spec(cid, label, fn, params or {}, cid.split(".")[0], mutates, description or label, window_only)
         return fn
     return wrap
+
+
+def window_only(cid: str) -> bool:
+    spec = REGISTRY.get(cid)
+    return spec is not None and spec.window_only
 
 
 def _check(spec: Spec, params: dict) -> dict:

@@ -25,7 +25,7 @@ Python 3.12, FastAPI, in `backend/app`.
 | `engine/projects.py`, `memory.py`, `skills.py`, `connectors.py`, `plugins.py` | projects, memory, skills, MCP connectors, plugins |
 | `engine/schedules.py` | scheduled tasks on a scheduler thread |
 | `engine/terminal.py` | PTY terminals and the Claude tab |
-| `engine/devices.py` | the LAN server (TLS only), the gate, one-time pairing codes, share links |
+| `engine/devices.py` | the LAN server (TLS only), the gate, one-time pairing codes that run out after five minutes, the pairing requests the window allows or turns down, share links |
 | `engine/lan_cert.py` | the listener's self-signed certificate and key, made once per install, and its SHA-256 fingerprint |
 | `engine/device_tokens.py` | per-device tokens (stored as hashes), unpairing, closing a revoked device's open connections |
 | `engine/browser.py` | the built-in browser on its worker thread |

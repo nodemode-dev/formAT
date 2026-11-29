@@ -95,7 +95,8 @@ function sourceText(k: KeyStatus | undefined): string {
 }
 
 interface PairedDevice { id: string; name: string; created: number; seen: number }
-interface DevicesStatus { on: boolean; port: number; urls: string[]; pairUrl: string | null; qr: string | null; fingerprint?: string | null; devices?: PairedDevice[] }
+interface PairRequest { id: string; name: string; check: string; created: number }
+interface DevicesStatus { on: boolean; port: number; urls: string[]; pairUrl: string | null; qr: string | null; pairExpiresIn?: number | null; fingerprint?: string | null; devices?: PairedDevice[]; pending?: PairRequest[] }
 
 export type SettingsSection = 'Account' | 'API keys' | 'Tools' | 'Long chats' | 'Memory' | 'Voice' | 'Other devices' | 'Outside agents' | 'About';
 
@@ -103,6 +104,7 @@ const SECTION_ORDER: SettingsSection[] = ['Account', 'API keys', 'Tools', 'Long 
 
 export class SettingsView {
   private root: HTMLElement;
+  private codeTimer = 0;
 
   constructor(private state: AppState, prefs: PrefsWindow, memory: HTMLElement) {
     this.root = prefs.pages;
@@ -155,11 +157,12 @@ export class SettingsView {
         </div>
       </section>`);
     prefs.add('Other devices', 'devices', `
-      <p class="ft-set-note">Continue on your phone or another computer on the same network: turn this on, then scan the code or open the link there. The connection is encrypted with this computer's own certificate, so the other browser warns once; check its fingerprint against the one shown here. Each code pairs one device. Paired devices see the same chats live; shared artifact links open for anyone who can reach this computer, read-only. Turn it off to keep FormAT on this computer only.</p>
+      <p class="ft-set-note">Continue on your phone or another computer on the same network: turn this on, then scan the code or open the link there. The connection is encrypted with this computer's own certificate, so the other browser warns once; check its fingerprint against the one shown here. Each code pairs one device and lasts five minutes, and FormAT asks here before it pairs a device that used it. Paired devices see the same chats live; shared artifact links open for anyone who can reach this computer, read-only. Turn it off to keep FormAT on this computer only.</p>
       <section class="ft-prefs-group">
         <h3 class="ft-prefs-label">Pairing</h3>
         <div class="ft-set-actions"><button type="button" class="ft-btn ft-btn-primary ft-dev-toggle">Open to other devices</button><button type="button" class="ft-btn ft-dev-forget" hidden>Forget paired devices</button><span class="ft-saved ft-dev-msg" aria-live="polite"></span></div>
         <div class="ft-dev-pair" hidden><div class="ft-dev-qr" aria-label="Pairing code"></div><div class="ft-dev-text"><small>Open on the other device:</small><code class="ft-dev-url"></code><small class="ft-dev-also"></small><small>Certificate fingerprint (SHA-256), to compare with the one the other device's browser shows:</small><code class="ft-dev-fp"></code></div></div>
+        <ul class="ft-dev-asks" aria-live="polite"></ul>
       </section>
       <section class="ft-prefs-group">
         <h3 class="ft-prefs-label">Paired devices</h3>
@@ -255,6 +258,14 @@ export class SettingsView {
       if (!id) return;
       void run<DevicesStatus>('devices.revoke', { id }).then((d) => this.paintDevices(d, 'That device was unpaired.')).catch((err) => setText(q(this.root, '.ft-dev-msg'), err instanceof Error ? err.message : String(err)));
     });
+    q(this.root, '.ft-dev-asks').addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-answer]');
+      if (!btn) return;
+      const allow = btn.dataset.allow === '1';
+      void run<DevicesStatus>('devices.answer', { id: btn.dataset.answer, allow })
+        .then((d) => this.paintDevices(d, allow ? 'Allowed; the device finishes pairing by itself.' : 'That device was turned down.'))
+        .catch((err) => { setText(q(this.root, '.ft-dev-msg'), err instanceof Error ? err.message : String(err)); void this.refreshDevices(); });
+    });
     void this.refreshDevices();
     const outside = q<HTMLSelectElement>(this.root, '[data-g="outsideAgents"]');
     outside.addEventListener('change', () => void run('settings.set', { key: 'outsideAgents', value: outside.value }).catch(() => undefined));
@@ -293,8 +304,25 @@ export class SettingsView {
       setText(q(this.root, '.ft-dev-fp'), d.fingerprint ?? '');
     }
     if (pair.hidden === show) pair.hidden = !show;
+    this.paintAsks(d.on ? d.pending ?? [] : [], d.fingerprint ?? '');
     this.paintPaired(d.devices ?? []);
     setText(q(this.root, '.ft-dev-msg'), msg);
+    window.clearTimeout(this.codeTimer);
+    if (show && typeof d.pairExpiresIn === 'number') this.codeTimer = window.setTimeout(() => void this.refreshDevices(), (d.pairExpiresIn + 1) * 1000);
+  }
+
+  private paintAsks(asks: PairRequest[], fingerprint: string): void {
+    const list = q(this.root, '.ft-dev-asks');
+    const keep = new Set(asks.map((a) => a.id));
+    list.querySelectorAll<HTMLElement>('[data-id]').forEach((row) => { if (!keep.has(row.dataset.id ?? '')) row.remove(); });
+    asks.forEach((a) => {
+      if (list.querySelector(`[data-id="${CSS.escape(a.id)}"]`)) return;
+      const row = el(`<li class="ft-dev-row ft-dev-ask" data-id="${esc(a.id)}"><span class="ft-dev-name"></span><small class="ft-dev-seen"></small><small class="ft-dev-seen">Its browser should show this certificate fingerprint: <code class="ft-dev-fp"></code></small><span class="ft-dev-answer"><button type="button" class="ft-btn ft-btn-primary" data-answer="${esc(a.id)}" data-allow="1">Allow</button><button type="button" class="ft-btn" data-answer="${esc(a.id)}" data-allow="0">Turn down</button></span></li>`);
+      setText(q(row, '.ft-dev-name'), `${a.name} wants to pair`);
+      setText(q(row, '.ft-dev-seen'), `check number ${a.check.slice(0, 3)} ${a.check.slice(3)}, the same as on the device's page`);
+      setText(q(row, '.ft-dev-fp'), fingerprint);
+      list.append(row);
+    });
   }
 
   private paintPaired(devices: PairedDevice[]): void {
