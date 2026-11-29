@@ -19,7 +19,9 @@ _lock = threading.Lock()
 
 
 class OAuthError(Exception):
-    pass
+    def __init__(self, message: str, transient: bool = False):
+        super().__init__(message)
+        self.transient = transient
 
 
 def redirect_uri() -> str:
@@ -121,9 +123,16 @@ def _token(saved: dict, data: dict) -> dict:
     try:
         with httpx.Client(timeout=TIMEOUT) as http:
             r = http.post(saved["token_endpoint"], data={k: v for k, v in data.items() if v}, auth=auth, headers={"Accept": "application/json"})
+    except httpx.HTTPError as exc:
+        raise OAuthError(f"the token request failed: {exc}", transient=True) from None
+    if r.status_code == 429 or r.status_code >= 500:
+        raise OAuthError(f"the sign-in server did not answer: HTTP {r.status_code}", transient=True)
+    try:
         body = r.json()
-    except (httpx.HTTPError, ValueError) as exc:
+    except ValueError as exc:
         raise OAuthError(f"the token request failed: {exc}") from None
+    if not isinstance(body, dict):
+        raise OAuthError(f"the server refused the sign-in: HTTP {r.status_code}")
     if r.status_code != 200 or not body.get("access_token"):
         raise OAuthError(f"the server refused the sign-in: {body.get('error_description') or body.get('error') or f'HTTP {r.status_code}'}")
     return {"access_token": body["access_token"], "refresh_token": body.get("refresh_token") or saved.get("refresh_token", ""),
@@ -159,8 +168,9 @@ def access_token(row: dict) -> str:
                 if not saved.get("refresh_token"):
                     raise OAuthError("no refresh token")
                 fresh = _token(saved, {"grant_type": "refresh_token", "refresh_token": saved["refresh_token"], "resource": saved.get("resource", "")})
-            except OAuthError:
-                sign_out(current)
+            except OAuthError as exc:
+                if not exc.transient:
+                    sign_out(current)
                 return ""
             _save(row["id"], saved | fresh)
             return fresh["access_token"]
