@@ -1,4 +1,5 @@
 import asyncio
+import contextlib
 import hmac
 import json
 import logging
@@ -6,18 +7,22 @@ import os
 import re
 import secrets
 import socket
+import threading
 from http.cookies import SimpleCookie
 from pathlib import Path
+from urllib.parse import parse_qs
 
 from fastapi import APIRouter
 from fastapi.responses import Response
 
 from app.core import config
-from app.engine import artifacts, events, store
+from app.engine import artifacts, device_tokens, events, lan_cert, store
 from app.engine.commands import CommandError, command
 
 LAN_PORT = int(os.environ.get("FORMAT_LAN_PORT") or 8492)
-COOKIE = "format_pair"
+COOKIE = device_tokens.COOKIE
+SECURE = ("https", "wss")
+_code_lock = threading.Lock()
 _server = None
 _task = None
 _loop: asyncio.AbstractEventLoop | None = None
@@ -53,24 +58,33 @@ def bind(loop: asyncio.AbstractEventLoop) -> None:
     _loop = loop
 
 
-def _secret_path() -> Path:
+def _code_path() -> Path:
     return config.data_dir() / "pairing.json"
 
 
-def _secret(rotate: bool = False) -> str:
-    p = _secret_path()
-    if not rotate and p.is_file():
+def _code(rotate: bool = False) -> str:
+    with _code_lock:
+        p = _code_path()
+        if not rotate and p.is_file():
+            try:
+                return json.loads(p.read_text())["code"]
+            except (OSError, ValueError, KeyError, TypeError):
+                pass
+        s = secrets.token_urlsafe(24)
+        lan_cert.write_private(p, json.dumps({"code": s}).encode("utf-8"))
+        return s
+
+
+def _spend(code: str) -> bool:
+    with _code_lock:
         try:
-            return json.loads(p.read_text())["secret"]
-        except (ValueError, KeyError):
-            pass
-    s = secrets.token_urlsafe(24)
-    p.write_text(json.dumps({"secret": s}))
-    try:
-        os.chmod(p, 0o600)
-    except OSError:
-        pass
-    return s
+            held = json.loads(_code_path().read_text())["code"]
+        except (OSError, ValueError, KeyError, TypeError):
+            return False
+        if not (code and hmac.compare_digest(code.encode("utf-8"), str(held).encode("utf-8"))):
+            return False
+        lan_cert.write_private(_code_path(), json.dumps({"code": secrets.token_urlsafe(24)}).encode("utf-8"))
+        return True
 
 
 def lan_addresses() -> list[str]:
@@ -97,20 +111,36 @@ def running() -> bool:
 
 
 def base_url() -> str:
-    return f"http://{lan_addresses()[0]}:{LAN_PORT}" if running() else f"http://127.0.0.1:{config.PORT}"
+    return f"https://{lan_addresses()[0]}:{LAN_PORT}" if running() else f"http://127.0.0.1:{config.PORT}"
 
 
-def _paired(scope: dict, secret: str) -> bool:
+def _header(scope: dict, name: bytes) -> str:
+    return next((v.decode("latin-1") for k, v in scope.get("headers") or [] if k.lower() == name), "")
+
+
+def _device_of(scope: dict) -> str | None:
     for k, v in scope.get("headers") or []:
-        if k == b"cookie":
+        if k.lower() == b"cookie":
             c = SimpleCookie()
             try:
                 c.load(v.decode("latin-1"))
             except Exception:
                 continue
-            if COOKIE in c and hmac.compare_digest(c[COOKIE].value, secret):
-                return True
-    return False
+            if COOKIE in c:
+                found = device_tokens.check(c[COOKIE].value)
+                if found:
+                    return found
+    return None
+
+
+_PAGE = "<!doctype html><meta name=viewport content='width=device-width'><body style='font:16px system-ui;background:#111;color:#eee;padding:24px'><h1>FormAT</h1><p>{}</p>"
+NOT_PAIRED = "This device is not paired. On the computer running FormAT, open Settings, Other devices, and scan the code or open its link here."
+STALE_LINK = "This pairing link has been used or is out of date. On the computer running FormAT, open Settings, Other devices, and scan the code shown there now."
+
+
+async def _page(send, status: int, text: str) -> None:
+    await send({"type": "http.response.start", "status": status, "headers": [(b"content-type", b"text/html; charset=utf-8"), (b"cache-control", b"no-store")]})
+    await send({"type": "http.response.body", "body": _PAGE.format(text).encode("utf-8")})
 
 
 class Gate:
@@ -118,49 +148,92 @@ class Gate:
         self.api = api
         self.static = static
 
-    async def inner(self, scope, receive, send):
+    async def inner(self, scope, receive, send, device: str | None = None):
         path = scope.get("path") or "/"
         target = self.api if path.startswith(("/api", "/mcp", "/s/")) or self.static is None else self.static
-        return await target(dict(scope) | {"format.paired": True}, receive, send)
+        return await target(dict(scope) | {"format.paired": True, "format.device": device}, receive, send)
+
+    async def _held(self, scope, receive, send, device: str):
+        gone = device_tokens.watch(device)
+        started = {"yes": False}
+
+        async def tracked(message):
+            if message["type"] in ("http.response.start", "websocket.accept"):
+                started["yes"] = True
+            await send(message)
+
+        work = asyncio.ensure_future(self.inner(scope, receive, tracked, device))
+        cut = asyncio.ensure_future(gone.wait())
+        try:
+            done, _ = await asyncio.wait({work, cut}, return_when=asyncio.FIRST_COMPLETED)
+            if work in done:
+                return work.result()
+            work.cancel()
+            with contextlib.suppress(BaseException):
+                await work
+            with contextlib.suppress(Exception):
+                if scope["type"] == "websocket":
+                    await send({"type": "websocket.close", "code": 4401})
+                elif not started["yes"]:
+                    await _page(send, 401, NOT_PAIRED)
+        finally:
+            cut.cancel()
+            device_tokens.unwatch(device, gone)
+
+    async def _pair(self, scope, send):
+        q = parse_qs((scope.get("query_string") or b"").decode("latin-1"))
+        fp = (q.get("fp") or [""])[0].lower().replace(":", "")
+        own = lan_cert.fingerprint()
+        if own is None or not hmac.compare_digest(fp.encode("utf-8"), own.encode("utf-8")) or not _spend((q.get("code") or [""])[0]):
+            return await _page(send, 401, STALE_LINK)
+        _, token = device_tokens.issue(device_tokens.label(_header(scope, b"user-agent")))
+        _changed()
+        await send({"type": "http.response.start", "status": 303, "headers": [
+            (b"location", b"/"), (b"cache-control", b"no-store"),
+            (b"set-cookie", f"{COOKIE}={token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=31536000".encode())]})
+        await send({"type": "http.response.body", "body": b""})
 
     async def __call__(self, scope, receive, send):
         if scope["type"] not in ("http", "websocket"):
             return await self.api(scope, receive, send)
+        if scope.get("scheme") not in SECURE:
+            if scope["type"] == "websocket":
+                await send({"type": "websocket.close", "code": 4426})
+                return
+            return await _page(send, 426, "FormAT answers other devices over https only.")
         path = scope.get("path") or "/"
-        secret = _secret()
         if (path.startswith("/s/") and "/" not in path[3:]) or path in ("/favicon.svg", "/favicon.png"):
             return await self.inner(scope, receive, send)
         if scope["type"] == "http" and path == "/pair":
-            q = dict(p.split("=", 1) for p in (scope.get("query_string") or b"").decode().split("&") if "=" in p)
-            if hmac.compare_digest(q.get("code", ""), secret):
-                await send({"type": "http.response.start", "status": 303, "headers": [
-                    (b"location", b"/"), (b"set-cookie", f"{COOKIE}={secret}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000".encode())]})
-                await send({"type": "http.response.body", "body": b""})
-                return
-        if _paired(scope, secret):
-            return await self.inner(scope, receive, send)
+            return await self._pair(scope, send)
+        device = _device_of(scope)
+        if device:
+            return await self._held(scope, receive, send, device)
         if scope["type"] == "websocket":
             await send({"type": "websocket.close", "code": 4401})
             return
-        body = b"<!doctype html><meta name=viewport content='width=device-width'><body style='font:16px system-ui;background:#111;color:#eee;padding:24px'><h1>FormAT</h1><p>This device is not paired. On the computer running FormAT, open Settings, Other devices, and scan the code or open its link here.</p>"
-        await send({"type": "http.response.start", "status": 401, "headers": [(b"content-type", b"text/html; charset=utf-8")]})
-        await send({"type": "http.response.body", "body": body})
+        await _page(send, 401, NOT_PAIRED)
 
 
 def _dist() -> Path:
     return config.frontend_dist()
 
 
+def listener_config(asgi, port: int, host: str = "0.0.0.0"):
+    import uvicorn
+    cert, key = lan_cert.ensure(lan_addresses())
+    return uvicorn.Config(asgi, host=host, port=port, lifespan="off", log_config=None, log_level=None,
+                          ssl_certfile=str(cert), ssl_keyfile=str(key))
+
+
 async def _serve() -> None:
     global _server
-    import contextlib
-
     import uvicorn
     from starlette.staticfiles import StaticFiles
 
     from app.main import app
     redact_logs()
-    cfg = uvicorn.Config(Gate(app, StaticFiles(directory=str(_dist()), html=True)), host="0.0.0.0", port=LAN_PORT, lifespan="off", log_config=None, log_level=None)
+    cfg = listener_config(Gate(app, StaticFiles(directory=str(_dist()), html=True)), LAN_PORT)
     _server = uvicorn.Server(cfg)
     _server.capture_signals = contextlib.nullcontext
     await _server.serve()
@@ -174,6 +247,10 @@ def _start() -> None:
         raise CommandError("The engine is still starting; try again", 503)
     if not (_dist() / "index.html").is_file():
         raise CommandError("Build the window first with ./format build, so other devices can load it", 409)
+    try:
+        lan_cert.ensure(lan_addresses())
+    except (OSError, ValueError) as exc:
+        raise CommandError(f"Could not make the certificate for other devices: {exc}", 500) from exc
     fut = asyncio.run_coroutine_threadsafe(_launch(), _loop)
     fut.result(10)
 
@@ -205,39 +282,61 @@ def _qr(url: str) -> str:
 
 def status() -> dict:
     on = running()
-    urls = [f"http://{ip}:{LAN_PORT}" for ip in lan_addresses()] if on else []
-    out = {"on": on, "port": LAN_PORT, "urls": urls, "pairUrl": None, "qr": None}
-    if on and urls:
-        out["pairUrl"] = f"{urls[0]}/pair?code={_secret()}"
+    urls = [f"https://{ip}:{LAN_PORT}" for ip in lan_addresses()] if on else []
+    fp = lan_cert.fingerprint()
+    out = {"on": on, "port": LAN_PORT, "urls": urls, "pairUrl": None, "qr": None,
+           "fingerprint": lan_cert.spaced(fp), "devices": device_tokens.listing()}
+    if on and urls and fp:
+        out["pairUrl"] = f"{urls[0]}/pair?code={_code()}&fp={fp}"
         out["qr"] = _qr(out["pairUrl"])
     return out
 
 
+def _changed() -> None:
+    events.publish("devices.changed", devices={"on": running(), "paired": len(device_tokens.listing())})
+
+
 @command("devices.status", "Other devices", mutates=False,
-         description="Whether Format is reachable from other devices on this network (a phone or another computer), its addresses, and, when on, the pairing link and its QR code as SVG.")
+         description="Whether Format is reachable from other devices on this network (a phone or another computer), its https addresses, the listener certificate's SHA-256 fingerprint, the paired devices, and, when on, the one-time pairing link and its QR code as SVG.")
 def devices_status() -> dict:
     return status()
 
 
 @command("devices.start", "Open to other devices",
-         description="Starts Format's network listener (port 8492) so a paired phone or computer on the same network can use Format, and shared links can be opened. Only paired devices reach chats; shared artifact links are read-only. Returns the pairing link and QR code.")
+         description="Starts Format's https network listener (port 8492; the first start makes this install's own certificate) so a paired phone or computer on the same network can use Format, and shared links can be opened. Only paired devices reach chats; shared artifact links are read-only. Returns the pairing link and QR code.")
 def devices_start() -> dict:
     _start()
-    out = status()
-    events.publish("devices.changed", devices={k: v for k, v in out.items() if k != "qr"})
-    return out
+    _changed()
+    return status()
 
 
-@command("devices.stop", "Close to other devices", description="Stops the network listener; paired devices and shared links stop working until it starts again.")
+@command("devices.stop", "Close to other devices", description="Stops the network listener; paired devices and shared links stop working until it starts again. Paired devices stay paired.")
 def devices_stop() -> dict:
     stop_server()
-    events.publish("devices.changed", devices={"on": False})
+    _changed()
     return {"on": False}
 
 
-@command("devices.forget", "Forget paired devices", description="Changes the pairing code, so every paired device has to pair again.")
+@command("devices.list", "Paired devices", mutates=False,
+         description="The devices paired with Format: id, a name read from the device's browser, when it paired and when it was last seen.")
+def devices_list() -> dict:
+    return {"devices": device_tokens.listing()}
+
+
+@command("devices.revoke", "Unpair a device", {"id": {"type": "string", "required": True, "description": "device id from devices.list"}},
+         description="Unpairs one device: its sign-in stops working at once, open connections from it close, and it has to pair again with a new code.")
+def devices_revoke(id: str) -> dict:
+    if not device_tokens.revoke(id):
+        raise CommandError(f"No paired device {id}; devices.list gives the ids", 404)
+    _changed()
+    return status()
+
+
+@command("devices.forget", "Forget paired devices", description="Unpairs every device at once and changes the pairing code, so each one has to pair again.")
 def devices_forget() -> dict:
-    _secret(rotate=True)
+    device_tokens.revoke_all()
+    _code(rotate=True)
+    _changed()
     return status()
 
 

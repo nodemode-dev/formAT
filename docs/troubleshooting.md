@@ -14,7 +14,10 @@ Start with `./format doctor`: it checks Node, Python, the installs, your key and
 | Dictation says ElevenLabs transcription failed (401) | the ElevenLabs key is wrong or lacks speech to text; save a new one in Settings, API keys |
 | The Browser pane says the browser is not installed | run `./format install-browser`, then restart FormAT |
 | Claude's commands fail to install packages | the sandbox has no network by default; allow it in Settings, Tools, or turn the sandbox off |
-| A phone cannot open the pairing link | both devices must be on the same network, and a firewall must allow port 8492 on the computer |
+| A phone cannot open the pairing link | both devices must be on the same network, and a firewall must allow port 8492 on the computer; the link starts with https, and typing http instead gets no answer |
+| The phone's browser warns about the certificate | expected the first time: FormAT uses its own certificate; check that the fingerprint in the certificate details matches the one in Settings, Other devices, then continue |
+| The pairing page says the link was used or is out of date | each code pairs one device; scan the code Settings shows now |
+| A device that used to be paired asks to pair again | it was unpaired, or it paired with a version of FormAT before per-device pairing; scan the code again |
 | A share link says "no longer shared" | sharing was stopped; Share again makes a new link |
 | A plugin will not add | the .zip needs `.claude-plugin/plugin.json` with a name (lowercase, hyphens) and a description |
 | A connector shows an error | open it in Customize and Reconnect; the message says what failed |

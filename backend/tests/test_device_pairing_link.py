@@ -11,7 +11,7 @@ def listening(monkeypatch):
     monkeypatch.setattr(devices, "running", lambda: True)
     monkeypatch.setattr(devices, "lan_addresses", lambda: ["192.0.2.10"])
     set_policy("allowed")
-    yield devices._secret()
+    yield devices._code()
 
 
 def test_the_window_gets_the_pairing_link(client, listening):

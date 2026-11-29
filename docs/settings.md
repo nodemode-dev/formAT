@@ -36,7 +36,7 @@ The sections, in order: Account, API keys, Tools, Long chats, Memory, Voice, Oth
 
 ## Other devices
 
-Open or close FormAT to your network, the pairing code and link, and Forget paired devices. See [Other devices](other-devices.md).
+Open or close FormAT to your network, the pairing code and link, the certificate fingerprint to compare on the other device, the list of paired devices with Unpair beside each, and Forget paired devices. See [Other devices](other-devices.md).
 
 ## Outside agents
 
