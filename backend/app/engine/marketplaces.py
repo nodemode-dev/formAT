@@ -55,7 +55,7 @@ def _git(*args: str, cwd: Path | None = None, token: str = "") -> str:
     import base64
     auth = ["-c", "http.extraHeader=Authorization: Basic " + base64.b64encode(f"x-access-token:{token}".encode()).decode()] if token else []
     try:
-        done = subprocess.run(["git", *auth, *args], cwd=cwd, capture_output=True, text=True, timeout=GIT_TIMEOUT, env=os.environ | {"GIT_TERMINAL_PROMPT": "0"})
+        done = subprocess.run(["git", "-c", "protocol.ext.allow=never", *auth, *args], cwd=cwd, capture_output=True, text=True, timeout=GIT_TIMEOUT, env=os.environ | {"GIT_TERMINAL_PROMPT": "0"})
     except subprocess.TimeoutExpired:
         raise CommandError(f"git {args[0]} took longer than {GIT_TIMEOUT} s") from None
     if done.returncode != 0:
