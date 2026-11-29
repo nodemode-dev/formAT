@@ -1,6 +1,7 @@
 import json
 import re
 import shutil
+import time
 from pathlib import Path
 
 from app.core import config
@@ -113,9 +114,23 @@ def _install(src: Path, fallback: str) -> dict:
     if len(files) > MAX_FILES:
         raise SkillError(f"a skill holds at most {MAX_FILES} files")
     dest = root() / name
+    stamp = time.time_ns()
+    incoming, previous = root() / f".{name}.incoming-{stamp}", root() / f".{name}.previous-{stamp}"
+    try:
+        shutil.copytree(src, incoming, ignore=shutil.ignore_patterns("__MACOSX", ".DS_Store", ".git"))
+    except OSError as exc:
+        shutil.rmtree(incoming, ignore_errors=True)
+        raise SkillError(f"the skill could not be copied, and any skill named {name} is unchanged: {exc}") from None
     if dest.exists():
-        shutil.rmtree(dest)
-    shutil.copytree(src, dest, ignore=shutil.ignore_patterns("__MACOSX", ".DS_Store", ".git"))
+        dest.rename(previous)
+    try:
+        incoming.rename(dest)
+    except OSError:
+        if previous.exists():
+            previous.rename(dest)
+        shutil.rmtree(incoming, ignore_errors=True)
+        raise
+    shutil.rmtree(previous, ignore_errors=True)
     _publish()
     return get(name)
 
