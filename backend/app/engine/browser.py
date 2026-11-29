@@ -129,6 +129,7 @@ def _worker() -> None:
                 return
             if fut is not None:
                 fut.set_exception(CommandError(_state["error"], 503))
+    ctx.route(own_origin, lambda route: route.abort("blockedbyclient"))
     page = ctx.pages[0] if ctx.pages else ctx.new_page()
     _state.update(open=True, error="")
     try:
@@ -178,6 +179,23 @@ def _do(fn, wait: float = 60):
         raise CommandError("The browser did not answer in time", 504) from None
 
 
+def own_origin(url: str) -> bool:
+    import ipaddress
+    from urllib.parse import urlsplit
+    try:
+        parts = urlsplit(url)
+        host = (parts.hostname or "").lower().rstrip(".")
+        port = parts.port or {"http": 80, "https": 443, "ws": 80, "wss": 443}.get(parts.scheme)
+    except ValueError:
+        return False
+    try:
+        loopback = ipaddress.ip_address(host).is_loopback or ipaddress.ip_address(host).is_unspecified
+    except ValueError:
+        loopback = host == "localhost" or host.endswith(".localhost")
+    from app.engine.devices import LAN_PORT
+    return loopback and port in (config.PORT, config.FRONTEND_PORT, config.FRONTEND_PORT + 1, LAN_PORT)
+
+
 def _url(u: str) -> str:
     u = (u or "").strip()
     if not u:
@@ -186,6 +204,8 @@ def _url(u: str) -> str:
         u = ("http://" if u.startswith(("localhost", "127.0.0.1")) else "https://") + u
     if not u.startswith(("http://", "https://", "about:")):
         raise CommandError("The browser opens http and https pages")
+    if own_origin(u):
+        raise CommandError("The browser does not open FormAT's own engine or window; open it in FormAT itself")
     return u
 
 
