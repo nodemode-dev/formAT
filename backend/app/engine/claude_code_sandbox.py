@@ -5,7 +5,7 @@ import secrets
 import shutil
 import sys
 from collections.abc import Callable
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 from app import providers
 from app.core import config
@@ -52,8 +52,18 @@ def clean_domains(value: object) -> list[str]:
     return out
 
 
-def settings_for(workspace: Path, domains: list[str], read_only: list[Path], found: dict) -> dict:
-    out: dict = {"permissions": {"disableBypassPermissionsMode": "disable"}}
+def edit_rule(path: Path | str, windows: bool) -> str:
+    if windows:
+        p = PureWindowsPath(str(path))
+        drive = p.drive.rstrip(":").lower()
+        rest = "/".join(p.parts[1:])
+        return f"Edit(//{drive}/{rest}/**)" if len(drive) == 1 else f"Edit({p.as_posix()}/**)"
+    return f"Edit(/{PurePosixPath(str(path)).as_posix()}/**)"
+
+
+def settings_for(workspace: Path, domains: list[str], read_only: list[Path], found: dict, hidden: list[Path] | None = None, windows: bool | None = None) -> dict:
+    win = sys.platform in ("win32", "cygwin") if windows is None else windows
+    out: dict = {"permissions": {"disableBypassPermissionsMode": "disable", "deny": [edit_rule(p, win) for p in read_only]}}
     if not found["available"]:
         return out
     out["sandbox"] = {
@@ -63,16 +73,18 @@ def settings_for(workspace: Path, domains: list[str], read_only: list[Path], fou
         "allowUnsandboxedCommands": False,
         "excludedCommands": [],
         "network": {"allowedDomains": list(domains), "strictAllowlist": True},
-        "filesystem": {"allowWrite": [str(workspace)], "denyWrite": [str(p) for p in read_only]},
+        "filesystem": {"allowWrite": [str(workspace)], "denyWrite": [str(p) for p in read_only],
+                       "denyRead": [str(p) for p in hidden or []], "allowRead": [str(workspace), *(str(p) for p in read_only)]},
     }
     return out
 
 
 def check_args(args: list[str]) -> None:
     for i, word in enumerate(args):
-        if word in FORBIDDEN_FLAGS:
-            raise LaunchRefused(f"FormAT never starts Claude Code with {word}")
-        if word == "--permission-mode" and i + 1 < len(args) and args[i + 1] in FORBIDDEN_MODES:
+        flag, eq, value = word.partition("=")
+        if flag in FORBIDDEN_FLAGS:
+            raise LaunchRefused(f"FormAT never starts Claude Code with {flag}")
+        if flag == "--permission-mode" and (value if eq else (args[i + 1] if i + 1 < len(args) else "")) in FORBIDDEN_MODES:
             raise LaunchRefused("FormAT never starts Claude Code in bypass permissions mode")
 
 

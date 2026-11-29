@@ -32,8 +32,9 @@ def test_the_sandbox_is_offered_only_where_claude_code_can_run_one(plat, present
 def test_launch_settings_turn_the_sandbox_on_for_the_workspace_only(tmp_path, plat, present, release, expected):
     found = box.support(plat, which_of(*present), release)
     work, uploads = tmp_path / "chat", tmp_path / "uploads"
-    out = box.settings_for(work, ["example.com"], [uploads], found)
+    out = box.settings_for(work, ["example.com"], [uploads], found, [tmp_path], windows=False)
     assert out["permissions"]["disableBypassPermissionsMode"] == "disable"
+    assert len(out["permissions"]["deny"]) == 1 and out["permissions"]["deny"][0].startswith("Edit(//")
     if not expected:
         assert "sandbox" not in out
         return
@@ -41,7 +42,18 @@ def test_launch_settings_turn_the_sandbox_on_for_the_workspace_only(tmp_path, pl
     assert sb["enabled"] is True and sb["failIfUnavailable"] is True
     assert sb["allowUnsandboxedCommands"] is False and sb["autoAllowBashIfSandboxed"] is False and sb["excludedCommands"] == []
     assert sb["network"] == {"allowedDomains": ["example.com"], "strictAllowlist": True}
-    assert sb["filesystem"] == {"allowWrite": [str(work)], "denyWrite": [str(uploads)]}
+    assert sb["filesystem"] == {"allowWrite": [str(work)], "denyWrite": [str(uploads)], "denyRead": [str(tmp_path)], "allowRead": [str(work), str(uploads)]}
+
+
+@pytest.mark.parametrize("path,windows,rule", [
+    ("/data/skills", False, "Edit(//data/skills/**)"),
+    ("/Users/a b/data/uploads", False, "Edit(//Users/a b/data/uploads/**)"),
+    ("C:\\Users\\a\\FormAT\\skills", True, "Edit(//c/Users/a/FormAT/skills/**)"),
+    ("d:\\data\\uploads", True, "Edit(//d/data/uploads/**)"),
+])
+def test_claude_code_file_tools_cannot_change_the_read_only_folders(path, windows, rule):
+    assert box.edit_rule(path, windows) == rule
+    assert box.settings_for(Path("/w"), [], [Path(path)], {"available": False}, windows=windows)["permissions"]["deny"] == [rule]
 
 
 @pytest.mark.parametrize("plat,present,release,expected", PLATFORMS)
@@ -68,7 +80,8 @@ def test_launch_arguments_carry_the_settings_file_and_never_bypass(tmp_path, mod
     assert not set(args) & set(box.FORBIDDEN_FLAGS)
 
 
-@pytest.mark.parametrize("bad", [["--dangerously-skip-permissions"], ["--allow-dangerously-skip-permissions"], ["--permission-mode", "bypassPermissions"]])
+@pytest.mark.parametrize("bad", [["--dangerously-skip-permissions"], ["--allow-dangerously-skip-permissions"], ["--permission-mode", "bypassPermissions"],
+                                 ["--permission-mode=bypassPermissions"], ["--dangerously-skip-permissions=true"]])
 def test_a_bypass_launch_is_refused(bad):
     with pytest.raises(box.LaunchRefused):
         box.check_args(["claude", "-p", *bad])
