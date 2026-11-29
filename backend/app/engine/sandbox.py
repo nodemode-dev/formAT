@@ -55,7 +55,8 @@ def wrap(argv: list[str], root: Path, network: bool) -> list[str]:
         return cmd + argv
     if k == "sandbox-exec":
         hidden = "".join(f'(deny file-read* (subpath "{h}"))' for h in _hidden())
-        profile = ("(version 1)(allow default)(deny file-write*)"
+        profile = ("(version 1)(allow default)(deny file-write*)(deny lsopen)(deny appleevent-send)"
+                   '(deny mach-lookup (global-name "com.apple.coreservices.launchservicesd") (global-name "com.apple.coreservices.quarantine-resolver"))'
                    f'(allow file-write* (subpath "{folder}") (subpath "/private/tmp") (subpath "/private/var/folders") (literal "/dev/null") (literal "/dev/tty"))'
                    f'{hidden}(allow file-read* (subpath "{folder}"))' + ("" if network else "(deny network*)"))
         return ["sandbox-exec", "-p", profile] + argv
