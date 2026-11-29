@@ -4,7 +4,12 @@ import time
 
 import pytest
 
-from app.engine import tools
+from app.engine import sandbox, tools
+
+
+@pytest.fixture(autouse=True)
+def no_sandbox(monkeypatch):
+    monkeypatch.setattr(sandbox, "kind", lambda: None)
 
 
 @pytest.mark.skipif(os.name == "nt", reason="uses a POSIX shell command")
