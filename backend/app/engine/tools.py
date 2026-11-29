@@ -88,6 +88,8 @@ SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv"}
 
 _waits: dict[str, dict] = {}
 _waits_lock = threading.Lock()
+_procs: set[subprocess.Popen] = set()
+_procs_lock = threading.Lock()
 
 
 def workspace(conversation_id: str) -> Path:
@@ -470,6 +472,16 @@ def _bash(root: Path, args: dict, on_output, cancel: threading.Event) -> tuple[s
     env = bash_env(root)
     proc = subprocess.Popen(argv, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env=env,
                             start_new_session=os.name != "nt")
+    with _procs_lock:
+        _procs.add(proc)
+    try:
+        return _watch(proc, on_output, cancel, timeout)
+    finally:
+        with _procs_lock:
+            _procs.discard(proc)
+
+
+def _watch(proc: subprocess.Popen, on_output, cancel: threading.Event, timeout: int) -> tuple[str, bool]:
     chunks: list[str] = []
     done = threading.Event()
 
@@ -505,10 +517,21 @@ def _kill(proc: subprocess.Popen) -> None:
         if os.name != "nt":
             os.killpg(proc.pid, 15)
         else:
-            proc.terminate()
+            subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True, timeout=10,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         proc.wait(3)
     except Exception:
         try:
+            if os.name != "nt":
+                os.killpg(proc.pid, 9)
             proc.kill()
         except Exception:
             pass
+
+
+def stop_all() -> None:
+    with _procs_lock:
+        running = list(_procs)
+    for proc in running:
+        if proc.poll() is None:
+            _kill(proc)
