@@ -1,6 +1,7 @@
 import concurrent.futures
 import os
 import queue
+import re
 import subprocess
 import sys
 import threading
@@ -129,7 +130,7 @@ def _worker() -> None:
                 return
             if fut is not None:
                 fut.set_exception(CommandError(_state["error"], 503))
-    ctx.route(own_origin, lambda route: route.abort("blockedbyclient"))
+    ctx.route(loopback, _guard)
     page = ctx.pages[0] if ctx.pages else ctx.new_page()
     _state.update(open=True, error="")
     try:
@@ -179,21 +180,93 @@ def _do(fn, wait: float = 60):
         raise CommandError("The browser did not answer in time", 504) from None
 
 
-def own_origin(url: str) -> bool:
+def _ipv4(host: str):
     import ipaddress
-    from urllib.parse import urlsplit
+    parts = host.split(".")
+    if not 1 <= len(parts) <= 4:
+        return None
+    nums = []
+    for p in parts:
+        if re.fullmatch(r"0[xX][0-9a-fA-F]*", p):
+            nums.append(int(p[2:] or "0", 16))
+        elif re.fullmatch(r"0[0-7]+", p):
+            nums.append(int(p, 8))
+        elif re.fullmatch(r"[0-9]+", p):
+            nums.append(int(p))
+        else:
+            return None
+    if any(n > 255 for n in nums[:-1]) or nums[-1] >= 256 ** (5 - len(nums)):
+        return None
+    value = nums[-1]
+    for i, n in enumerate(nums[:-1]):
+        value += n << (8 * (3 - i))
+    return ipaddress.IPv4Address(value)
+
+
+def _address(host: str):
+    import ipaddress
     try:
-        parts = urlsplit(url)
-        host = (parts.hostname or "").lower().rstrip(".")
-        port = parts.port or {"http": 80, "https": 443, "ws": 80, "wss": 443}.get(parts.scheme)
+        ip = ipaddress.ip_address(host)
     except ValueError:
+        return _ipv4(host)
+    if ip.version == 6 and ip.ipv4_mapped is not None:
+        return ip.ipv4_mapped
+    if ip.version == 6 and int(ip) >> 32 == 0 and int(ip) > 1:
+        return ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)
+    return ip
+
+
+def _host(url: str) -> tuple[str, int | None] | None:
+    from urllib.parse import unquote, urlsplit
+    text = re.sub(r"[\t\n\r]", "", url or "").strip().replace("\\", "/")
+    try:
+        parts = urlsplit(text)
+        port = parts.port or {"http": 80, "https": 443, "ws": 80, "wss": 443}.get(parts.scheme.lower())
+        host = unquote(parts.hostname or "")
+    except ValueError:
+        return None
+    try:
+        host = host.encode("idna").decode("ascii")
+    except UnicodeError:
+        pass
+    return host.lower().rstrip("."), port
+
+
+def _local(host: str, resolve: bool = False) -> bool:
+    if host == "localhost" or host.endswith(".localhost"):
+        return True
+    ip = _address(host.split("%", 1)[0])
+    if ip is not None:
+        return ip.is_loopback or ip.is_unspecified
+    if not resolve or not host:
         return False
+    import socket
     try:
-        loopback = ipaddress.ip_address(host).is_loopback or ipaddress.ip_address(host).is_unspecified
-    except ValueError:
-        loopback = host == "localhost" or host.endswith(".localhost")
+        found = socket.getaddrinfo(host, None)
+    except (OSError, UnicodeError):
+        return False
+    return any(_local(str(row[4][0]).split("%", 1)[0]) for row in found)
+
+
+def loopback(url: str, resolve: bool = False) -> bool:
+    got = _host(url)
+    return got is not None and _local(got[0], resolve)
+
+
+def own_origin(url: str, resolve: bool = False) -> bool:
+    got = _host(url)
+    if got is None or not _local(got[0], resolve):
+        return False
     from app.engine.devices import LAN_PORT
-    return loopback and port in (config.PORT, config.FRONTEND_PORT, config.FRONTEND_PORT + 1, LAN_PORT)
+    return got[1] in (config.PORT, config.FRONTEND_PORT, config.FRONTEND_PORT + 1, LAN_PORT)
+
+
+def _guard(route) -> None:
+    from app.core.local_guard import BROWSER_MARK
+    if own_origin(route.request.url):
+        route.abort("blockedbyclient")
+        return
+    route.continue_(headers=route.request.all_headers() | {BROWSER_MARK: "1"})
 
 
 def _url(u: str) -> str:
@@ -204,7 +277,7 @@ def _url(u: str) -> str:
         u = ("http://" if u.startswith(("localhost", "127.0.0.1")) else "https://") + u
     if not u.startswith(("http://", "https://", "about:")):
         raise CommandError("The browser opens http and https pages")
-    if own_origin(u):
+    if own_origin(u, resolve=True):
         raise CommandError("The browser does not open FormAT's own engine or window; open it in FormAT itself")
     return u
 

@@ -1,6 +1,7 @@
 from urllib.parse import urlsplit
 
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
+BROWSER_MARK = "x-format-browser"
 
 
 def _host_of(value: str) -> str:
@@ -30,6 +31,8 @@ class LocalGuard:
 
     def _permitted(self, headers: dict[str, str], paired: bool = False) -> bool:
         host = headers.get("host", "")
+        if BROWSER_MARK in headers:
+            return False
         if not paired and _host_of(host) not in LOOPBACK:
             return False
         origin = headers.get("origin")
