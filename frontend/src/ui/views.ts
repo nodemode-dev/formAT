@@ -1,4 +1,4 @@
-import { run } from '../engine-client/api';
+import { notices, run } from '../engine-client/api';
 import type { AppState, ArtifactSummary, KeyStatus, VoiceEngines } from '../state/app-state';
 import { askDeleteArtifact } from './confirm';
 import { el, esc, modKey, q, setText } from './dom';
@@ -197,8 +197,24 @@ export class SettingsView {
           <div><dt>Dictation</dt><dd data-k="voice">checking</dd></div>
           <div><dt>Native renderer</dt><dd data-k="native">checking</dd></div>
         </dl>
+      </section>
+      <section class="ft-prefs-group">
+        <h3 class="ft-prefs-label">Licences</h3>
+        <p class="ft-set-note">FormAT is Apache-2.0. The full licence texts of the software and data that ship with it are below and in THIRD-PARTY-NOTICES.txt beside the app.</p>
+        <details class="ft-notices"><summary>Third-party notices</summary><pre class="ft-notices-text" tabindex="0">Loading the notices...</pre></details>
       </section>`);
     prefs.arrange(SECTION_ORDER);
+    const shown = q<HTMLDetailsElement>(this.root, '.ft-notices');
+    let asked = false;
+    shown.addEventListener('toggle', () => {
+      if (!shown.open || asked) return;
+      asked = true;
+      const box = q(shown, '.ft-notices-text');
+      notices().then((text) => setText(box, text)).catch(() => {
+        asked = false;
+        setText(box, 'The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.');
+      });
+    });
     this.root.querySelectorAll<HTMLElement>('.ft-save-account').forEach((btn) => {
       btn.addEventListener('click', () => void this.saveAccount(q(btn.parentElement as HTMLElement, '.ft-saved')));
     });

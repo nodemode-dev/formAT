@@ -18,7 +18,7 @@ if [ "$(ft_os)" = windows ] && [ "${FORMAT_ENGINE_WINDOWED:-1}" != 0 ]; then opt
 rm -rf build/pyinstaller dist-engine
 "$py" -m PyInstaller --noconfirm --clean --onefile --name format-engine \
   --distpath dist-engine --workpath build/pyinstaller --specpath build/pyinstaller --paths "$FORMAT_ROOT/backend" \
-  --add-data "$FORMAT_ROOT/frontend/dist:frontend_dist" --add-data "$FORMAT_ROOT/backend/app/demos:app/demos" \
+  --add-data "$FORMAT_ROOT/frontend/dist:frontend_dist" --add-data "$FORMAT_ROOT/backend/app/demos:app/demos" --add-data "$FORMAT_ROOT/THIRD-PARTY-NOTICES.txt:." \
   --collect-submodules app --collect-submodules uvicorn --collect-submodules websockets --collect-submodules anthropic \
   --collect-submodules mcp.server --collect-submodules mcp.client --collect-submodules mcp.shared --hidden-import mcp.types --exclude-module mcp.cli --collect-data certifi --collect-data docx --collect-data pptx --collect-submodules reportlab --collect-submodules openpyxl \
   --hidden-import segno --hidden-import multipart --hidden-import python_multipart --collect-submodules keyring --copy-metadata keyring \

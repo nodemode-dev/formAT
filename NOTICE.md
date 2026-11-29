@@ -71,6 +71,8 @@ Two page quirks: the Miranda page lists its download under the name `Uranus - Ar
 
 ## Third-party packages
 
+This table is the human list. The full licence texts (copyright lines, conditions and disclaimers) of everything that ships are in `THIRD-PARTY-NOTICES.txt`, written by `python3 setup/notices.py` and checked in CI by `python3 setup/notices.py --check`. It ships in every installer and inside the packaged engine, and the window shows it under Settings, About, Third-party notices. Licence texts that the packages themselves do not carry (the GNU and native-library texts, and the LICENSE files of CTranslate2, tokenizers and flatbuffers, whose wheels have none) are kept in `tools/licence_texts/`.
+
 | Package | Licence | Where |
 | --- | --- | --- |
 | Inter (`@fontsource/inter`) | OFL-1.1 | frontend fonts |

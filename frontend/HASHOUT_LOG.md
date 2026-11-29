@@ -1215,3 +1215,10 @@ The note under Settings, Outside agents listed "Claude Code, Codex, Cursor and o
 - logged: v0.32.0 · 2026-11-20
 
 The engine now answers `GET /api/browser/frame` only to the window (see the engine log's entry for 0.32.0), so `loadFrame` sends `keyHeaders()` with it. The pane fetches frames only after the events socket has delivered a browser status, and that socket opens only with a ticket taken after `loadWindowKey` has settled, so the key is always there by then. Seen in Chromium with the built window and the real engine: the pane's own frame requests answered 200 image/jpeg; the same read from a local program without the key, 403.
+
+### src/ui/views.ts, src/engine-client/api.ts, src/styles/ft-prefs.css · Settings, About shows the third-party notices
+- refers-to: src/ui/views.ts :: SettingsView About section, the `.ft-notices` toggle listener; src/engine-client/api.ts :: notices; src/styles/ft-prefs.css :: .ft-notices, .ft-notices-text
+- kind: feature
+- logged: unreleased
+
+About gains a Licences group with a closed `details` named Third-party notices. The text is fetched from `GET /api/notices` (public, no key) the first time it is opened and only then, so opening Settings costs nothing; a failed load says where the file is and tries again on the next open. The box has a fixed height of 320px before and after the text arrives, so nothing below it moves, and it scrolls with the family's hidden scrollbars.

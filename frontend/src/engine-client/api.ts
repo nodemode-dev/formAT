@@ -21,6 +21,12 @@ export async function health(): Promise<{ ok: boolean; name: string; version: st
   return res.json();
 }
 
+export async function notices(): Promise<string> {
+  const res = await fetch('/api/notices');
+  if (!res.ok) throw new EngineError(`engine answered ${res.status}`, 'notices', res.status);
+  return res.text();
+}
+
 export async function run<T>(id: string, params: Record<string, unknown> = {}): Promise<T> {
   const own = await windowHeaders();
   const res = await fetch(`/api/commands/${encodeURIComponent(id)}`, {
