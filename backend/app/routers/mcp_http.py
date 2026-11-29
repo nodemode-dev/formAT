@@ -13,7 +13,7 @@ _server = None
 async def _call(cid: str, params: dict, client: str):
     def run():
         agents.require_outside(client, "http", cid, params)
-        return dispatch(cid, params)
+        return agents.outside_result(cid, dispatch(cid, params))
     return await anyio.to_thread.run_sync(run)
 
 

@@ -91,6 +91,14 @@ def route(settings: dict) -> str:
     return "api"
 
 
+def decision_for(short: str, settings: dict, conversation_id: str | None = None) -> str:
+    if short in (settings.get("toolDeny") or []):
+        return "deny"
+    if settings.get("permissionMode", "ask") == "auto" or short in (settings.get("toolAllow") or []) or tools.chat_allowed(conversation_id):
+        return "allow"
+    return "ask"
+
+
 @command("claudecode.status", "Claude Code", mutates=False,
          description="Whether the Claude Code CLI is installed (its path and version) and which engine answers chats now: api (the Anthropic API key) or claude-code (the person's own Claude Code sign-in). programs says the same for each agent program FormAT looks for: claude, codex, cursor and antigravity (finding is runs, broken or missing; said is the sentence to show).")
 def status() -> dict:
@@ -245,12 +253,13 @@ def run(conversation_id: str, mid: str, model: dict, settings: dict, cancel: thr
             status_of(tid, "denied")
             return respond(request_id, {"behavior": "deny", "message": "Plan mode is on in Format: describe the plan and the person will switch modes to carry it out."})
         short = ALLOW_NAMES.get(name, name)
-        if mode == "auto" or short in (current().get("toolAllow") or []) or tools.chat_allowed(conversation_id):
-            status_of(tid, "running")
-            return respond(request_id, {"behavior": "allow", "updatedInput": inp})
-        if short in (current().get("toolDeny") or []):
+        decided = decision_for(short, current(), conversation_id)
+        if decided == "deny":
             status_of(tid, "denied")
             return respond(request_id, {"behavior": "deny", "message": f"The person does not allow {name} in Format."})
+        if decided == "allow":
+            status_of(tid, "running")
+            return respond(request_id, {"behavior": "allow", "updatedInput": inp})
         status_of(tid, "waiting")
         update(mid, blocks, meta)
         shown, shown_input = view_of(name, inp)
@@ -382,7 +391,8 @@ def run(conversation_id: str, mid: str, model: dict, settings: dict, cancel: thr
     try:
         if not found["installed"]:
             raise providers.ProviderError(found.get("said") or "Claude Code is not installed: install it from https://claude.com/claude-code and sign in once with `claude`")
-        proc = subprocess.Popen(agent_lookup.start_argv(args), cwd=folder, env=child_env(found["path"]), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
+        run_env = child_env(found["path"])
+        proc = subprocess.Popen(agent_lookup.start_argv(args, run_env), cwd=folder, env=run_env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
         threading.Thread(target=drain, daemon=True).start()
         threading.Thread(target=watch, daemon=True).start()
         send({"type": "control_request", "request_id": "format-init", "request": {"subtype": "initialize", "hooks": None}})

@@ -88,6 +88,8 @@ SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv"}
 
 _waits: dict[str, dict] = {}
 _waits_lock = threading.Lock()
+_procs: set[subprocess.Popen] = set()
+_procs_lock = threading.Lock()
 
 
 def workspace(conversation_id: str) -> Path:
@@ -470,6 +472,16 @@ def _bash(root: Path, args: dict, on_output, cancel: threading.Event) -> tuple[s
     env = bash_env(root)
     proc = subprocess.Popen(argv, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env=env,
                             start_new_session=os.name != "nt")
+    with _procs_lock:
+        _procs.add(proc)
+    try:
+        return _watch(proc, on_output, cancel, timeout)
+    finally:
+        with _procs_lock:
+            _procs.discard(proc)
+
+
+def _watch(proc: subprocess.Popen, on_output, cancel: threading.Event, timeout: int) -> tuple[str, bool]:
     chunks: list[str] = []
     done = threading.Event()
 
@@ -500,15 +512,55 @@ def _bash(root: Path, args: dict, on_output, cancel: threading.Event) -> tuple[s
     return (output if output.strip() else "(no output)") + (f"\n[exit code {code}]" if code else ""), code != 0
 
 
-def _kill(proc: subprocess.Popen) -> None:
+def _group_alive(pgid: int) -> bool:
     try:
-        if os.name != "nt":
-            os.killpg(proc.pid, 15)
-        else:
-            proc.terminate()
+        os.killpg(pgid, 0)
+    except ProcessLookupError:
+        return False
+    except OSError:
+        return True
+    return True
+
+
+def _kill(proc: subprocess.Popen) -> None:
+    if os.name == "nt":
+        try:
+            subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True, timeout=10,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            proc.wait(3)
+        except Exception:
+            try:
+                proc.kill()
+            except Exception:
+                pass
+        return
+    try:
+        os.killpg(proc.pid, 15)
+    except OSError:
+        pass
+    deadline = time.monotonic() + 3
+    while time.monotonic() < deadline:
+        proc.poll()
+        if not _group_alive(proc.pid):
+            break
+        time.sleep(0.05)
+    try:
+        if _group_alive(proc.pid):
+            os.killpg(proc.pid, 9)
+    except OSError:
+        pass
+    try:
         proc.wait(3)
     except Exception:
         try:
             proc.kill()
         except Exception:
             pass
+
+
+def stop_all() -> None:
+    with _procs_lock:
+        running = list(_procs)
+    for proc in running:
+        if proc.poll() is None:
+            _kill(proc)

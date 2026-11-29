@@ -55,7 +55,7 @@ def _git(*args: str, cwd: Path | None = None, token: str = "") -> str:
     import base64
     auth = ["-c", "http.extraHeader=Authorization: Basic " + base64.b64encode(f"x-access-token:{token}".encode()).decode()] if token else []
     try:
-        done = subprocess.run(["git", *auth, *args], cwd=cwd, capture_output=True, text=True, timeout=GIT_TIMEOUT, env=os.environ | {"GIT_TERMINAL_PROMPT": "0"})
+        done = subprocess.run(["git", "-c", "protocol.ext.allow=never", *auth, *args], cwd=cwd, capture_output=True, text=True, timeout=GIT_TIMEOUT, env=os.environ | {"GIT_TERMINAL_PROMPT": "0"})
     except subprocess.TimeoutExpired:
         raise CommandError(f"git {args[0]} took longer than {GIT_TIMEOUT} s") from None
     if done.returncode != 0:
@@ -68,7 +68,9 @@ def _url(source: str) -> str:
 
 
 def _clone(url: str, dest: Path, ref: str = "", sha: str = "", token: str = "") -> None:
-    _git("clone", *([] if sha else ["--depth", "1"]), *(["--branch", ref] if ref and not sha else []), _url(url), str(dest), token=token)
+    if not url.strip() or any(v.startswith("-") for v in (url.strip(), ref, sha)):
+        raise CommandError("A git source needs a repository URL or owner/name, and its ref and sha cannot start with -")
+    _git("clone", *([] if sha else ["--depth", "1"]), *(["--branch", ref] if ref and not sha else []), "--", _url(url), str(dest), token=token)
     if sha:
         _git("checkout", "--quiet", sha, cwd=dest)
 

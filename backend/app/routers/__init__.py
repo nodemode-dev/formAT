@@ -4,7 +4,7 @@ import sys
 
 from app.core import config, instance
 from app.engine import (agents, browser, claude_code, cmd_account, cmd_app, cmd_artifact, cmd_chat, cmd_connector, cmd_conversation, cmd_demo, cmd_files, cmd_memory, cmd_message, cmd_project,
-                        cmd_settings, cmd_skill, cmd_terminal, demos, devices, documents, events, marketplaces, native, plugins, sandbox, schedules, store, terminal)
+                        cmd_settings, cmd_skill, cmd_terminal, demos, devices, documents, events, marketplaces, native, plugins, sandbox, schedules, store, terminal, tools)
 from app.routers import commands, files, stream, system, terminal_socket
 
 ROUTERS = [system.router, commands.router, stream.router, terminal_socket.router, files.router, devices.router, browser.router]
@@ -33,3 +33,4 @@ async def shutdown() -> None:
     browser.stop()
     schedules.stop()
     terminal.close_all()
+    tools.stop_all()
