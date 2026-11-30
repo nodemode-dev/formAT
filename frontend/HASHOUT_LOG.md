@@ -33,6 +33,7 @@ frontend/
     │   ├── menu.ts                popover menus and submenus in the overlay root
     │   ├── commands.ts            the window's command registry: ids, labels, keys, enabled and checked, key event to command
     │   ├── menubar.ts             the in-window menu bar and its popup menus, keyboard and mnemonics
+    │   ├── menu-fit.ts            where a menu may sit and how tall it may be: the cap under the bar (0.33.0)
     │   ├── app-menu.ts            FormAT's commands and its six menus; the one keyboard handler
     │   ├── native-menu.ts         the same menus in the macOS menu bar, through the shell's menu API
     │   ├── prefs-window.ts        the settings window's shell: rail, stacked sections, the wire, drag, focus
@@ -1012,6 +1013,22 @@ Not verified on a Mac: there is none here. `scratch/formAT/menubar/native_mock.p
 - logged: v0.26.0 · 2026-11-15
 
 Mod+J opened the dock and moved focus into the shell, and then the same key could not hide it: xterm handles a key and stops it before the document's handler sees it. The dock now takes a predicate and passes it to xterm's custom key handler; for a matching event xterm does nothing and the event reaches the app. The predicate asks the registry whether the event is the terminal toggle, so a rebound key follows. Only that command is handed back: Ctrl+B, Ctrl+K and the rest are real shell keys and stay with the shell, as the manual says. Seen before and after with `scratch/formAT/bugpass/t4.py`.
+
+### src/ui/menubar.ts, src/ui/menu-fit.ts · bar menus open under the bar and take a cap of three quarters
+- refers-to: src/ui/menubar.ts :: PopupMenu.openUnder, PopupMenu.openBeside, PopupMenu.floor, MenuBar.open; src/ui/menu-fit.ts :: menuCap, MENU_PAD
+- kind: fix
+- logged: v0.33.0 · 2026-11-30
+
+`MenuBar.open` placed its menus with `openAt`, the routine meant for menus opened at a point. A menu that did not fit under its button was flipped above the point and clamped into the window, so a menu longer than the room under the bar was drawn from 4 px under the window's top, over the bar (the stylesheet's `calc(100vh - var(--space-2))` is more than that room). Submenus had the same fault: `openBeside` clamped their top to 4 px from the window's top. Port of FormVis 2.8.3 (FORM-MENU-OVERLAP-FIX 1.2.0, section 3). `openUnder` takes the button's bottom plus 4 as the menu's top and its floor, sets the inline `max-height` from `menuCap(top)` (at most 75 % of the window and never past 4 px above its bottom) while the panel is still hidden, then measures and places it; nothing moves it up and what does not fit scrolls. `openBeside` reads the floor of the menu it hangs from (`root()`), takes the same cap before it measures and keeps its top at or under the floor. The bar closes its menu on `resize`, so the cap follows the window's height. The lines that went:
+
+```ts
+// PopupMenu.openBeside
+    this.panel.scrollTop = 0;
+    const w = this.panel.offsetWidth, h = this.panel.offsetHeight, pad = 4;
+    const y = Math.max(pad, Math.min(row.top - pad, window.innerHeight - h - pad));
+// MenuBar.open
+    b.menu.openAt(r.left, r.bottom + 4);
+```
 
 ## src/ui/prefs-window.ts and the settings window {#src-ui-prefs-window}
 
