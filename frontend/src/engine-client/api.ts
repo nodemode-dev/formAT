@@ -5,12 +5,13 @@ export interface CommandReply<T> {
   command: string;
   result?: T;
   error?: string;
+  data?: Record<string, unknown>;
 }
 
 export const NOT_ANSWERING = "FormAT's engine is not answering. Try again in a moment.";
 
 export class EngineError extends Error {
-  constructor(message: string, readonly command: string, readonly status: number) {
+  constructor(message: string, readonly command: string, readonly status: number, readonly data?: Record<string, unknown>) {
     super(message);
   }
 }
@@ -42,6 +43,6 @@ export async function run<T>(id: string, params: Record<string, unknown> = {}): 
   } catch {
     throw new EngineError(`engine answered ${res.status} without JSON`, id, res.status);
   }
-  if (!res.ok || !body.ok) throw new EngineError(body.error || `engine answered ${res.status}`, id, res.status);
+  if (!res.ok || !body.ok) throw new EngineError(body.error || `engine answered ${res.status}`, id, res.status, body.data);
   return body.result as T;
 }

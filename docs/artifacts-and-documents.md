@@ -24,7 +24,7 @@ Ask for one, or use Create in the + menu. They open beside the chat in their own
 
 ## Share links
 
-Share in the panel's header makes a read-only link to the latest version of the artifact, with Copy link, Open link and Stop sharing. While Other devices is off the link opens only on this computer; with it on, anyone on your network who has the link can open it. Stopped links answer "no longer shared". See [Other devices](other-devices.md).
+Share in the panel's header makes a read-only link to the latest version of the artifact, with Copy link, Open link and Stop sharing. While Other devices is off the link opens only on this computer; with it on, anyone on your network who has the link can open it, over https with FormAT's own certificate, so their browser warns once. Stopped links answer "no longer shared". See [Other devices](other-devices.md).
 
 ## The chat's files
 

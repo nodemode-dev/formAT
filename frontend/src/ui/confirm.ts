@@ -1,4 +1,4 @@
-import { run } from '../engine-client/api';
+import { EngineError, run } from '../engine-client/api';
 import { el, q, setText } from './dom';
 
 let sheet: HTMLElement | null = null;
@@ -35,6 +35,55 @@ export function confirmSheet(title: string, note: string, action: string): Promi
   sheet.hidden = false;
   q<HTMLElement>(sheet, '[data-v="no"]').focus();
   return new Promise((resolve) => { settle = resolve; });
+}
+
+export type ClashChoice = 'overwrite' | 'keep' | 'cancel';
+
+let clashSheet: HTMLElement | null = null;
+let clashSettle: ((v: ClashChoice) => void) | null = null;
+
+function clashFinish(v: ClashChoice): void {
+  if (!clashSheet || clashSheet.hidden) return;
+  clashSheet.hidden = true;
+  const done = clashSettle;
+  clashSettle = null;
+  done?.(v);
+}
+
+export function askSkillClash(name: string, suggested: string): Promise<ClashChoice> {
+  if (!clashSheet) {
+    const box = el(`<div class="ft-sheet-scrim" id="ft-skill-clash" hidden><div class="ft-sheet ft-consent" role="alertdialog" aria-labelledby="ft-skill-clash-h" aria-describedby="ft-skill-clash-p">
+      <h2 id="ft-skill-clash-h">You already have a skill with this name</h2>
+      <p id="ft-skill-clash-p" class="ft-set-note"></p>
+      <div class="ft-set-actions"><button type="button" class="ft-btn ft-btn-primary" data-c="overwrite">Overwrite</button><button type="button" class="ft-btn" data-c="keep"></button><button type="button" class="ft-btn" data-c="cancel">Cancel</button></div>
+    </div></div>`);
+    box.addEventListener('click', (e) => {
+      const v = (e.target as HTMLElement).closest<HTMLElement>('[data-c]')?.dataset.c as ClashChoice | undefined;
+      if (v) clashFinish(v);
+    });
+    box.addEventListener('pointerdown', (e) => { if (e.target === box) clashFinish('cancel'); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') clashFinish('cancel'); });
+    (document.getElementById('overlay-root') as HTMLElement).appendChild(box);
+    clashSheet = box;
+  }
+  clashFinish('cancel');
+  setText(q(clashSheet, '.ft-set-note'), `A skill named "${name}" is already installed. Overwrite replaces it with this one and cannot be undone; Keep both adds this one as "${suggested}".`);
+  setText(q(clashSheet, '[data-c="keep"]'), `Keep both as ${suggested}`);
+  clashSheet.hidden = false;
+  q<HTMLElement>(clashSheet, '[data-c="cancel"]').focus();
+  return new Promise((resolve) => { clashSettle = resolve; });
+}
+
+export async function withSkillClash<T>(call: (extra: Record<string, unknown>) => Promise<T>): Promise<T | null> {
+  try {
+    return await call({});
+  } catch (err) {
+    const clash = err instanceof EngineError && err.status === 409 ? (err.data?.clash as { name?: string; suggested?: string } | undefined) : undefined;
+    if (!clash?.name || !clash.suggested) throw err;
+    const choice = await askSkillClash(clash.name, clash.suggested);
+    if (choice === 'cancel') return null;
+    return call(choice === 'overwrite' ? { overwrite: true } : { name: clash.suggested });
+  }
 }
 
 export function askDeleteProject(name: string): Promise<boolean> {

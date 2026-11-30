@@ -287,15 +287,21 @@ Creates or replaces one memory file; Claude reads it the next time it checks its
 
 ### add_skill
 
-Installs a skill from an uploaded .zip (its folder with SKILL.md) or SKILL.md file. A skill with the same name is replaced. Use after uploading a skill's .zip or SKILL.md, to install it in Format.
+Installs a skill from an uploaded .zip (its folder with SKILL.md) or SKILL.md file. If a skill with the same name exists, nothing changes and it answers 409 with data.clash (name, suggested), unless overwrite is true (replace it) or name gives a new name (keep both). Use after uploading a skill's .zip or SKILL.md, to install it in Format; on a name already in use, ask the person before passing overwrite or a new name.
 
-- changes state · command `skill.add` · params: `uploadId` string
+- changes state · command `skill.add` · params: `uploadId` string, `overwrite?` boolean, `name?` string
+
+### check_skill_name
+
+Whether a skill name is already in use: exists, suggested (a free name to keep both under) and plugin (the plugin it came with, if any). Use before adding or writing a skill, to see whether its name is taken and which free name keeps both.
+
+- read-only · command `skill.clash` · params: `name` string
 
 ### create_skill
 
-Creates a skill from a name, a description (when Claude should use it) and its instructions, written as its SKILL.md. Use to write a new skill for Format's Claude from a name, a description and instructions.
+Creates a skill from a name, a description (when Claude should use it) and its instructions, written as its SKILL.md. A name already in use is refused with 409 unless overwrite is true. Use to write a new skill for Format's Claude from a name, a description and instructions.
 
-- changes state · command `skill.create` · params: `name` string, `description` string, `instructions` string
+- changes state · command `skill.create` · params: `name` string, `description` string, `instructions` string, `overwrite?` boolean
 
 ### delete_skill
 
@@ -323,9 +329,9 @@ One skill: its SKILL.md and the list of its files. Use to read a skill's SKILL.m
 
 ### install_skill_from_marketplace
 
-Installs one skill from a marketplace on its own, without its plugin. It is listed under From Anthropic and partners when the marketplace is Anthropic's, otherwise From marketplaces. Use to add one skill from a marketplace without its plugin.
+Installs one skill from a marketplace on its own, without its plugin. It is listed under From Anthropic and partners when the marketplace is Anthropic's, otherwise From marketplaces. A name already in use is refused with 409 and data.clash unless overwrite is true or name gives a new one. Use to add one skill from a marketplace without its plugin.
 
-- changes state · command `skill.installFrom` · params: `marketplace` string, `path` string
+- changes state · command `skill.installFrom` · params: `marketplace` string, `path` string, `overwrite?` boolean, `name?` string
 
 ### list_skills
 
@@ -561,7 +567,7 @@ Whether the built-in browser is installed and open, and its current page (url, t
 
 ### get_claude_code_status
 
-Whether the Claude Code CLI is installed (its path and version) and which engine answers chats now: api (the Anthropic API key) or claude-code (the person's own Claude Code sign-in). programs says the same for each agent program FormAT looks for: claude, codex, cursor and antigravity (finding is runs, broken or missing; said is the sentence to show). Use when chats run without an API key, to see whether Claude Code is installed and whether it or the API key answers.
+Whether the Claude Code CLI is installed (its path and version) and which engine answers chats now: api (the Anthropic API key) or claude-code (the person's own Claude Code sign-in). programs says the same for each agent program FormAT looks for: claude, codex, cursor and antigravity (finding is runs, broken or missing; said is the sentence to show). sandbox says whether Claude Code's own sandbox is on for its commands here (sandboxed, the host names they may reach from setting claudeCodeDomains, and note, the sentence to show). Use when chats run without an API key, to see whether Claude Code is installed and whether it or the API key answers.
 
 - read-only · command `claudecode.status` · params: none
 
@@ -577,27 +583,45 @@ Returns the conversation of one demo, and puts the demo back first when it was d
 
 - changes state · command `demo.restore` · params: `id` string
 
+### answer_device
+
+Answers a device that opened the pairing link and is waiting: allow pairs it, otherwise it is turned down. Only FormAT's window can run this. Only FormAT's window runs this; tell the person to allow or turn down a waiting device in Settings, Other devices.
+
+- changes state · command `devices.answer` · params: `id` string, `allow` boolean
+
 ### forget_devices
 
-Changes the pairing code, so every paired device has to pair again. Use when the person wants every paired device to pair again.
+Unpairs every device at once, turns down any device still waiting and changes the pairing code, so each one has to pair again. Only FormAT's window can run this. Only FormAT's window runs this; tell the person to choose Forget paired devices in Settings, Other devices.
 
 - changes state · command `devices.forget` · params: none
 
+### list_paired_devices
+
+The devices paired with Format: id, a name read from the device's browser, when it paired and when it was last seen. Use to see which phones and computers are paired and when each was last seen.
+
+- read-only · command `devices.list` · params: none
+
+### unpair_device
+
+Unpairs one device: its sign-in stops working at once, open connections from it close, and it has to pair again with a new code. Only FormAT's window can run this. Only FormAT's window runs this; tell the person to choose Unpair beside the device in Settings, Other devices.
+
+- changes state · command `devices.revoke` · params: `id` string
+
 ### open_to_devices
 
-Starts Format's network listener (port 8492) so a paired phone or computer on the same network can use Format, and shared links can be opened. Only paired devices reach chats; shared artifact links are read-only. Returns the pairing link and QR code. Use when the person wants to continue on their phone or another computer, or to share links beyond this computer.
+Starts Format's https network listener (port 8492; the first start makes this install's own certificate) so a paired phone or computer on the same network can use Format, and shared links can be opened. Only paired devices reach chats; shared artifact links are read-only. Only FormAT's window can run this; it gets the pairing link and QR code back. Only FormAT's window runs this; tell the person to open Settings, Other devices, when they want to continue on their phone or another computer.
 
 - changes state · command `devices.start` · params: none
 
 ### get_devices_status
 
-Whether Format is reachable from other devices on this network (a phone or another computer), its addresses, and, when on, the pairing link and its QR code as SVG. Use to see whether Format is open to the person's other devices and to get the pairing link.
+Whether Format is reachable from other devices on this network (a phone or another computer), its https addresses, the listener certificate's SHA-256 fingerprint and the paired devices. Only FormAT's window also gets the pairing link, its QR code as SVG, how many seconds the code has left, and the devices waiting to be allowed. Use to see whether Format is open to the person's other devices and which devices are paired; the pairing link shows only in FormAT's window.
 
 - read-only · command `devices.status` · params: none
 
 ### close_to_devices
 
-Stops the network listener; paired devices and shared links stop working until it starts again. Use when the person wants Format reachable from this computer only.
+Stops the network listener; paired devices and shared links stop working until it starts again. Paired devices stay paired. Use when the person wants Format reachable from this computer only.
 
 - changes state · command `devices.stop` · params: none
 
@@ -711,7 +735,7 @@ The plugins installed in Format: each bundles skills, commands (installed as ski
 
 ### get_sandbox_status
 
-Whether Claude's bash commands run sandboxed on this computer (bubblewrap on Linux, sandbox-exec on macOS), whether the sandbox is on (setting sandbox) and whether it allows the network (setting sandboxNetwork). Use when a command Claude ran in Format failed on files outside its folder or on the network, to see whether the sandbox caused it.
+Whether Claude's bash commands run sandboxed on this computer (bubblewrap on Linux, sandbox-exec on macOS), whether the sandbox is on (setting sandbox) and whether it allows the network (setting sandboxNetwork). claudeCode says the same for chats answered through Claude Code, which use Claude Code's own sandbox (sandboxed, domains, note). Use when a command Claude ran in Format failed on files outside its folder or on the network, to see whether the sandbox caused it.
 
 - read-only · command `sandbox.status` · params: none
 
@@ -723,7 +747,7 @@ The chat settings: model, effort, thinking, permission mode, autoCompact and com
 
 ### set_setting
 
-Sets one chat setting: model takes a model id from models.list, effort one of low, medium, high, xhigh, max, permissionMode ask, auto or plan, thinking (show Claude's thinking) true or false, autoCompact (summarize long chats) true or false, compactAt the share of the context window that triggers it, 0.05 to 0.95, webTools (web search and fetch) and workspaceTools (bash and files in the chat's folder) true or false, toolAllow and toolDeny lists of bash, write, edit, agentModel the sub-agents' model id (empty for the chat's model), agentLimit the most sub-agents in one reply, 0 to 10, artifactNetwork (let artifact pages load images and data from the internet) true or false, memory (Claude keeps notes across chats with the memory tool) true or false, outsideAgents (coding agents using Format over MCP) ask, allowed or blocked, sandbox (Claude's bash runs sandboxed: only the chat's folder writable, the home folder hidden) true or false, sandboxNetwork (let sandboxed commands reach the network) true or false, browserTools (Claude can use the built-in browser) true or false, chatEngine (who answers: auto uses the API key when set and otherwise the person's Claude Code sign-in, api, or claude-code) auto, api or claude-code. Use when the person asks for another model, effort, permission mode or tool setting; it applies to all chats.
+Sets one chat setting: model takes a model id from models.list, effort one of low, medium, high, xhigh, max, permissionMode ask, auto or plan, thinking (show Claude's thinking) true or false, autoCompact (summarize long chats) true or false, compactAt the share of the context window that triggers it, 0.05 to 0.95, webTools (web search and fetch) and workspaceTools (bash and files in the chat's folder) true or false, toolAllow and toolDeny lists of bash, write, edit, agentModel the sub-agents' model id (empty for the chat's model), agentLimit the most sub-agents in one reply, 0 to 10, artifactNetwork (let artifact pages load images and data from the internet) true or false, memory (Claude keeps notes across chats with the memory tool) true or false, outsideAgents (coding agents using Format over MCP) ask, allowed or blocked, sandbox (Claude's bash runs sandboxed: only the chat's folder writable, the home folder hidden) true or false, sandboxNetwork (let sandboxed commands reach the network) true or false, browserTools (Claude can use the built-in browser) true or false, chatEngine (who answers: auto uses the API key when set and otherwise the person's Claude Code sign-in, api, or claude-code) auto, api or claude-code, claudeCodeDomains (the only host names Claude Code's sandboxed commands may reach, such as example.com or *.example.com; empty for no network) a list. Use when the person asks for another model, effort, permission mode or tool setting; it applies to all chats.
 
 - changes state · command `settings.set` · params: `key` string, `value` any
 

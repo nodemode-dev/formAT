@@ -86,7 +86,7 @@ def _open(data):
     return json.loads(proc.stdout.strip().splitlines()[-1])
 
 
-CURRENT_TABLES = ["artifact_versions", "artifacts", "connectors", "conversations", "messages", "meta", "project_files", "projects", "schedule_runs", "schedules", "shares"]
+CURRENT_TABLES = ["artifact_versions", "artifacts", "connectors", "conversations", "messages", "meta", "paired_devices", "project_files", "projects", "schedule_runs", "schedules", "shares"]
 
 
 def _message(mid, cid, text, created, parent=None, with_meta=False):
@@ -98,13 +98,13 @@ def _message(mid, cid, text, created, parent=None, with_meta=False):
 
 
 @pytest.mark.parametrize("populated", [False, True])
-def test_schema_1_opens_as_schema_8(tmp_path, populated):
+def test_schema_1_opens_as_schema_9(tmp_path, populated):
     rows = []
     if populated:
         rows.append(("INSERT INTO conversations(id, title, created, updated) VALUES (?, ?, ?, ?)", ("c1", "Old chat", 1.0, 4.0)))
         rows += [_message(f"m{i}", "c1", f"line {i}", float(i)) for i in range(1, 5)]
     got = _open(_db(tmp_path, SCHEMA_1, rows))
-    assert got["schema"] == "8"
+    assert got["schema"] == "9"
     assert got["tables"] == CURRENT_TABLES
     assert {"meta", "parent_id"} <= set(got["cols"]["messages"])
     assert {"leaf_id", "allow_all", "connectors_off"} <= set(got["cols"]["conversations"])
@@ -123,7 +123,7 @@ def test_schema_7_with_data_keeps_every_row(tmp_path):
              ("b2", "c7", "a1", "assistant", json.dumps([{"type": "text", "text": "other reply"}]), 3.0, "{}")),
             ("INSERT INTO connectors(id, name, kind, url, created, updated) VALUES (?, ?, ?, ?, ?, ?)", ("k1", "docs", "remote", "https://example.com/mcp", 1.0, 1.0))]
     got = _open(_db(tmp_path, SCHEMA_1 + SCHEMA_7_EXTRA, rows))
-    assert got["schema"] == "8"
+    assert got["schema"] == "9"
     assert got["tables"] == CURRENT_TABLES
     assert got["leafs"] == {"c7": "b2"}
     assert got["paths"] == {"c7": ["first", "other reply"]}

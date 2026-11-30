@@ -106,6 +106,13 @@ CREATE TABLE IF NOT EXISTS shares (
   created REAL NOT NULL
 );
 CREATE INDEX IF NOT EXISTS shares_by_artifact ON shares(artifact_id);
+CREATE TABLE IF NOT EXISTS paired_devices (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  token_hash TEXT NOT NULL UNIQUE,
+  created REAL NOT NULL,
+  seen REAL NOT NULL
+);
 """
 
 _lock = threading.RLock()
@@ -153,8 +160,8 @@ def conn() -> sqlite3.Connection:
             if "demo" not in conv_cols:
                 c.execute("ALTER TABLE conversations ADD COLUMN demo TEXT")
             c.execute("CREATE INDEX IF NOT EXISTS messages_by_parent ON messages(conversation_id, parent_id)")
-            c.execute("INSERT OR IGNORE INTO meta(key, value) VALUES ('schema', '8')")
-            c.execute("UPDATE meta SET value = '8' WHERE key = 'schema'")
+            c.execute("INSERT OR IGNORE INTO meta(key, value) VALUES ('schema', '9')")
+            c.execute("UPDATE meta SET value = '9' WHERE key = 'schema'")
             _conn = c
         return _conn
 

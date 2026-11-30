@@ -94,7 +94,9 @@ function sourceText(k: KeyStatus | undefined): string {
   return `Set ${k.hint ?? ''} · ${where}`;
 }
 
-interface DevicesStatus { on: boolean; port: number; urls: string[]; pairUrl: string | null; qr: string | null }
+interface PairedDevice { id: string; name: string; created: number; seen: number }
+interface PairRequest { id: string; name: string; check: string; created: number }
+interface DevicesStatus { on: boolean; port: number; urls: string[]; pairUrl: string | null; qr: string | null; pairExpiresIn?: number | null; fingerprint?: string | null; devices?: PairedDevice[]; pending?: PairRequest[] }
 
 export type SettingsSection = 'Account' | 'API keys' | 'Tools' | 'Long chats' | 'Memory' | 'Voice' | 'Other devices' | 'Outside agents' | 'About';
 
@@ -102,6 +104,7 @@ const SECTION_ORDER: SettingsSection[] = ['Account', 'API keys', 'Tools', 'Long 
 
 export class SettingsView {
   private root: HTMLElement;
+  private codeTimer = 0;
 
   constructor(private state: AppState, prefs: PrefsWindow, memory: HTMLElement) {
     this.root = prefs.pages;
@@ -141,6 +144,8 @@ export class SettingsView {
           <label class="ft-field ft-check"><input type="checkbox" data-t="sandboxNetwork" data-off="1"><span>Sandboxed commands can use the network</span></label>
         </div>
         <small class="ft-set-note ft-sandbox-note">checking the sandbox</small>
+        <label class="ft-field ft-prefs-wide"><span>Addresses Claude Code's commands can reach</span><input class="ft-input ft-cc-domains" spellcheck="false" autocomplete="off" placeholder="none, for example pypi.org, *.github.com"><small class="ft-cc-domains-msg" aria-live="polite">Host names separated by commas; its commands reach nothing else.</small></label>
+        <small class="ft-set-note ft-cc-sandbox-note">checking Claude Code's sandbox</small>
       </section>
       <section class="ft-prefs-group">
         <h3 class="ft-prefs-label">Always allowed</h3>
@@ -154,11 +159,17 @@ export class SettingsView {
         </div>
       </section>`);
     prefs.add('Other devices', 'devices', `
-      <p class="ft-set-note">Continue on your phone or another computer on the same network: turn this on, then scan the code or open the link there. Paired devices see the same chats live; shared artifact links open for anyone who can reach this computer, read-only. Turn it off to keep FormAT on this computer only.</p>
+      <p class="ft-set-note">Continue on your phone or another computer on the same network: turn this on, then scan the code or open the link there. The connection is encrypted with this computer's own certificate, so the other browser warns once; check its fingerprint against the one shown here. Each code pairs one device and lasts five minutes, and FormAT asks here before it pairs a device that used it. Paired devices see the same chats live; shared artifact links open for anyone who can reach this computer, read-only. Turn it off to keep FormAT on this computer only.</p>
       <section class="ft-prefs-group">
         <h3 class="ft-prefs-label">Pairing</h3>
         <div class="ft-set-actions"><button type="button" class="ft-btn ft-btn-primary ft-dev-toggle">Open to other devices</button><button type="button" class="ft-btn ft-dev-forget" hidden>Forget paired devices</button><span class="ft-saved ft-dev-msg" aria-live="polite"></span></div>
-        <div class="ft-dev-pair" hidden><div class="ft-dev-qr" aria-label="Pairing code"></div><div class="ft-dev-text"><small>Open on the other device:</small><code class="ft-dev-url"></code><small class="ft-dev-also"></small></div></div>
+        <div class="ft-dev-pair" hidden><div class="ft-dev-qr" aria-label="Pairing code"></div><div class="ft-dev-text"><small>Open on the other device:</small><code class="ft-dev-url"></code><small class="ft-dev-also"></small><small>Certificate fingerprint (SHA-256), to compare with the one the other device's browser shows:</small><code class="ft-dev-fp"></code></div></div>
+        <ul class="ft-dev-asks" aria-live="polite"></ul>
+      </section>
+      <section class="ft-prefs-group">
+        <h3 class="ft-prefs-label">Paired devices</h3>
+        <ul class="ft-dev-list"></ul>
+        <small class="ft-set-note ft-dev-none">No devices are paired.</small>
       </section>`);
     prefs.add('Outside agents', 'plug', `
       <p class="ft-set-note">While FormAT runs it is an MCP server at <code>http://127.0.0.1:8490/mcp</code>, and <code>./format mcp</code> serves the same over stdio, so Claude Code, Codex, Cursor, Antigravity and other agents on this computer can chat, publish artifacts and run any FormAT command. Ask shows a prompt here the first time an agent calls.</p>
@@ -249,6 +260,13 @@ export class SettingsView {
     this.root.querySelectorAll<HTMLInputElement>('[data-t]').forEach((box) => {
       box.addEventListener('change', () => void run('settings.set', { key: box.dataset.t, value: box.checked }).catch(() => undefined));
     });
+    const hosts = q<HTMLInputElement>(this.root, '.ft-cc-domains');
+    hosts.addEventListener('change', () => {
+      const value = hosts.value.split(/[\s,]+/).filter(Boolean);
+      void run('settings.set', { key: 'claudeCodeDomains', value })
+        .then(() => setText(q(this.root, '.ft-cc-domains-msg'), 'Saved; it applies from the next Claude Code reply.'))
+        .catch((err) => setText(q(this.root, '.ft-cc-domains-msg'), err instanceof Error ? err.message : String(err)));
+    });
     q(this.root, '.ft-allowed-list').addEventListener('click', (e) => {
       const name = (e.target as HTMLElement).closest<HTMLElement>('[data-tool]')?.dataset.tool;
       if (!name) return;
@@ -260,6 +278,19 @@ export class SettingsView {
     mod.addEventListener('change', () => void run('settings.set', { key: 'agentModel', value: mod.value }).catch(() => undefined));
     q(this.root, '.ft-dev-toggle').addEventListener('click', () => void this.toggleDevices());
     q(this.root, '.ft-dev-forget').addEventListener('click', () => void run<DevicesStatus>('devices.forget').then((d) => this.paintDevices(d, 'Paired devices were forgotten; pair again with the new code.')).catch(() => undefined));
+    q(this.root, '.ft-dev-list').addEventListener('click', (e) => {
+      const id = (e.target as HTMLElement).closest<HTMLElement>('[data-unpair]')?.dataset.unpair;
+      if (!id) return;
+      void run<DevicesStatus>('devices.revoke', { id }).then((d) => this.paintDevices(d, 'That device was unpaired.')).catch((err) => setText(q(this.root, '.ft-dev-msg'), err instanceof Error ? err.message : String(err)));
+    });
+    q(this.root, '.ft-dev-asks').addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-answer]');
+      if (!btn) return;
+      const allow = btn.dataset.allow === '1';
+      void run<DevicesStatus>('devices.answer', { id: btn.dataset.answer, allow })
+        .then((d) => this.paintDevices(d, allow ? 'Allowed; the device finishes pairing by itself.' : 'That device was turned down.'))
+        .catch((err) => { setText(q(this.root, '.ft-dev-msg'), err instanceof Error ? err.message : String(err)); void this.refreshDevices(); });
+    });
     void this.refreshDevices();
     const outside = q<HTMLSelectElement>(this.root, '[data-g="outsideAgents"]');
     outside.addEventListener('change', () => void run('settings.set', { key: 'outsideAgents', value: outside.value }).catch(() => undefined));
@@ -295,9 +326,46 @@ export class SettingsView {
       if (qr.dataset.v !== d.pairUrl) { qr.dataset.v = d.pairUrl ?? ''; qr.innerHTML = d.qr ?? ''; }
       setText(q(this.root, '.ft-dev-url'), d.pairUrl ?? '');
       setText(q(this.root, '.ft-dev-also'), d.urls.length > 1 ? `Also reachable at ${d.urls.slice(1).join(', ')}` : `Listening on port ${d.port}`);
+      setText(q(this.root, '.ft-dev-fp'), d.fingerprint ?? '');
     }
     if (pair.hidden === show) pair.hidden = !show;
+    this.paintAsks(d.on ? d.pending ?? [] : [], d.fingerprint ?? '');
+    this.paintPaired(d.devices ?? []);
     setText(q(this.root, '.ft-dev-msg'), msg);
+    window.clearTimeout(this.codeTimer);
+    if (show && typeof d.pairExpiresIn === 'number') this.codeTimer = window.setTimeout(() => void this.refreshDevices(), (d.pairExpiresIn + 1) * 1000);
+  }
+
+  private paintAsks(asks: PairRequest[], fingerprint: string): void {
+    const list = q(this.root, '.ft-dev-asks');
+    const keep = new Set(asks.map((a) => a.id));
+    list.querySelectorAll<HTMLElement>('[data-id]').forEach((row) => { if (!keep.has(row.dataset.id ?? '')) row.remove(); });
+    asks.forEach((a) => {
+      if (list.querySelector(`[data-id="${CSS.escape(a.id)}"]`)) return;
+      const row = el(`<li class="ft-dev-row ft-dev-ask" data-id="${esc(a.id)}"><span class="ft-dev-name"></span><small class="ft-dev-seen"></small><small class="ft-dev-seen">Its browser should show this certificate fingerprint: <code class="ft-dev-fp"></code></small><span class="ft-dev-answer"><button type="button" class="ft-btn ft-btn-primary" data-answer="${esc(a.id)}" data-allow="1">Allow</button><button type="button" class="ft-btn" data-answer="${esc(a.id)}" data-allow="0">Turn down</button></span></li>`);
+      setText(q(row, '.ft-dev-name'), `${a.name} wants to pair`);
+      setText(q(row, '.ft-dev-seen'), `check number ${a.check.slice(0, 3)} ${a.check.slice(3)}, the same as on the device's page`);
+      setText(q(row, '.ft-dev-fp'), fingerprint);
+      list.append(row);
+    });
+  }
+
+  private paintPaired(devices: PairedDevice[]): void {
+    const list = q(this.root, '.ft-dev-list');
+    const keep = new Set(devices.map((d) => d.id));
+    list.querySelectorAll<HTMLElement>('[data-id]').forEach((row) => { if (!keep.has(row.dataset.id ?? '')) row.remove(); });
+    devices.forEach((d) => {
+      let row = list.querySelector<HTMLElement>(`[data-id="${CSS.escape(d.id)}"]`);
+      if (!row) {
+        row = el(`<li class="ft-dev-row" data-id="${esc(d.id)}"><span class="ft-dev-name"></span><small class="ft-dev-seen"></small><button type="button" class="ft-btn ft-dev-unpair" data-unpair="${esc(d.id)}">Unpair</button></li>`);
+        list.append(row);
+      }
+      setText(q(row, '.ft-dev-name'), d.name);
+      setText(q(row, '.ft-dev-seen'), `paired ${when(d.created)}, last seen ${when(d.seen)}`);
+    });
+    const none = q(this.root, '.ft-dev-none');
+    if (none.hidden === !!devices.length) return;
+    none.hidden = !!devices.length;
   }
 
   fillOutside(): void {
@@ -338,8 +406,12 @@ export class SettingsView {
       const on = box.dataset.off ? v === true : v !== false;
       if (box.checked !== on) box.checked = on;
     });
-    void run<{ note: string; available: boolean }>('sandbox.status').then((sb) => {
+    const hosts = q<HTMLInputElement>(this.root, '.ft-cc-domains');
+    const hostText = (s.claudeCodeDomains ?? []).join(', ');
+    if (document.activeElement !== hosts && hosts.value !== hostText) hosts.value = hostText;
+    void run<{ note: string; available: boolean; claudeCode?: { note: string } }>('sandbox.status').then((sb) => {
       setText(q(this.root, '.ft-sandbox-note'), sb.note);
+      if (sb.claudeCode) setText(q(this.root, '.ft-cc-sandbox-note'), sb.claudeCode.note);
       const box = q<HTMLInputElement>(this.root, '[data-t="sandbox"]');
       if (box.disabled === sb.available) box.disabled = !sb.available;
     }).catch(() => undefined);

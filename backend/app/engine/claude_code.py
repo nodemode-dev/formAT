@@ -3,9 +3,10 @@ import logging
 import subprocess
 import threading
 import time
+from pathlib import Path
 
 from app import providers
-from app.engine import agent_lookup, events, projects, skills, tools, uploads
+from app.engine import agent_lookup, claude_code_sandbox, events, projects, skills, tools, uploads
 from app.engine.cmd_account import account
 from app.engine.cmd_message import messages_of, update
 from app.engine.cmd_settings import current
@@ -100,14 +101,14 @@ def decision_for(short: str, settings: dict, conversation_id: str | None = None)
 
 
 @command("claudecode.status", "Claude Code", mutates=False,
-         description="Whether the Claude Code CLI is installed (its path and version) and which engine answers chats now: api (the Anthropic API key) or claude-code (the person's own Claude Code sign-in). programs says the same for each agent program FormAT looks for: claude, codex, cursor and antigravity (finding is runs, broken or missing; said is the sentence to show).")
+         description="Whether the Claude Code CLI is installed (its path and version) and which engine answers chats now: api (the Anthropic API key) or claude-code (the person's own Claude Code sign-in). programs says the same for each agent program FormAT looks for: claude, codex, cursor and antigravity (finding is runs, broken or missing; said is the sentence to show). sandbox says whether Claude Code's own sandbox is on for its commands here (sandboxed, the host names they may reach from setting claudeCodeDomains, and note, the sentence to show).")
 def status() -> dict:
     found = info(fresh=True)
     try:
         now = route(current())
     except providers.ProviderError:
         now = None
-    return found | {"route": now, "chatEngine": current().get("chatEngine", "auto"), "programs": programs()}
+    return found | {"route": now, "chatEngine": current().get("chatEngine", "auto"), "programs": programs(), "sandbox": claude_code_sandbox.status(current())}
 
 
 def _previous_session(path: list[dict]) -> str | None:
@@ -168,6 +169,23 @@ def _system(conversation_id: str) -> str:
         parts.append("The person's skills installed in Format, each a folder with a SKILL.md: when a task matches a skill's description, read its SKILL.md with your Read tool first and follow it. A message may name one as /name or \"use the name skill\".\n"
                      + "\n".join(f"- {s['name']} ({skills.root() / s['name']}): {s['description']}" for s in found))
     return "\n\n".join(parts)
+
+
+def launch_args(program: str, model_id: str, settings: dict, system: str, launch: Path, servers: dict, blocked: list[str], session: str | None) -> list[str]:
+    args = [program, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
+            "--permission-prompt-tool", "stdio", "--model", model_id, "--permission-mode", MODES.get(settings.get("permissionMode", "ask"), "manual"),
+            "--settings", str(launch), "--setting-sources", "user",
+            "--append-system-prompt", system, "--add-dir", str(uploads.root()), "--add-dir", str(skills.root())]
+    if settings.get("effort") in ("low", "medium", "high", "xhigh", "max"):
+        args += ["--effort", settings["effort"]]
+    if servers:
+        args += ["--mcp-config", json.dumps({"mcpServers": servers})]
+    if blocked:
+        args += ["--disallowedTools", *blocked]
+    if session:
+        args += ["--resume", session, "--fork-session"]
+    claude_code_sandbox.check_args(args)
+    return args
 
 
 def _text_of(c) -> str:
@@ -362,20 +380,11 @@ def run(conversation_id: str, mid: str, model: dict, settings: dict, cancel: thr
     session = _previous_session(path)
     folder = str(tools.workspace(conversation_id))
     found = info()
-    args = [found["path"] or "claude", "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
-            "--permission-prompt-tool", "stdio", "--model", model["id"], "--permission-mode", MODES.get(settings.get("permissionMode", "ask"), "manual"),
-            "--append-system-prompt", _system(conversation_id), "--add-dir", str(uploads.root()), "--add-dir", str(skills.root())]
-    if settings.get("effort") in ("low", "medium", "high", "xhigh", "max"):
-        args += ["--effort", settings["effort"]]
+    boxed = claude_code_sandbox.support()
+    launch: Path | None = None
     from app.engine import connectors
     servers, blocked = connectors.claude_code_servers(settings.get("connectorsOff"))
-    if servers:
-        args += ["--mcp-config", json.dumps({"mcpServers": servers})]
-    if blocked:
-        args += ["--disallowedTools", *blocked]
-    if session:
-        args += ["--resume", session, "--fork-session"]
-    meta["claudeCode"] = {"version": found.get("version"), "resumed": session}
+    meta["claudeCode"] = {"version": found.get("version"), "resumed": session, "sandboxed": boxed["available"]}
 
     def watch() -> None:
         while proc.poll() is None:
@@ -391,6 +400,8 @@ def run(conversation_id: str, mid: str, model: dict, settings: dict, cancel: thr
     try:
         if not found["installed"]:
             raise providers.ProviderError(found.get("said") or "Claude Code is not installed: install it from https://claude.com/claude-code and sign in once with `claude`")
+        launch = claude_code_sandbox.write_launch(claude_code_sandbox.settings_for(Path(folder), list(settings.get("claudeCodeDomains") or []), [uploads.root(), skills.root()], boxed, claude_code_sandbox.hidden_paths()))
+        args = launch_args(found["path"] or "claude", model["id"], settings, _system(conversation_id), launch, servers, blocked, session)
         run_env = child_env(found["path"])
         proc = subprocess.Popen(agent_lookup.start_argv(args, run_env), cwd=folder, env=run_env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
         threading.Thread(target=drain, daemon=True).start()
@@ -461,6 +472,8 @@ def run(conversation_id: str, mid: str, model: dict, settings: dict, cancel: thr
     finally:
         if proc and proc.poll() is None:
             proc.terminate()
+        if launch:
+            launch.unlink(missing_ok=True)
         chat._close_open_calls(blocks, meta)
         message = update(mid, blocks, meta)
         chat.RUNS.pop(conversation_id, None)
