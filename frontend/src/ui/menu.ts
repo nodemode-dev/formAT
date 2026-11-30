@@ -1,5 +1,6 @@
-import { el, esc } from './dom';
+import { el, esc, q } from './dom';
 import { ui, type UiIcon } from './icons-ft';
+import { MENU_BODY, barFloor, menuCap, showMore } from './menu-fit';
 
 export interface MenuItem {
   label?: string;
@@ -48,6 +49,8 @@ function onKey(e: KeyboardEvent): void {
 
 function place(menu: HTMLElement, anchor: DOMRect, placement: Placement): void {
   const gap = 6;
+  const floor = Math.max(8, barFloor());
+  menu.style.setProperty('--ft-menu-cap', `${menuCap(floor)}px`);
   const w = menu.offsetWidth;
   const h = menu.offsetHeight;
   const vw = window.innerWidth;
@@ -61,7 +64,7 @@ function place(menu: HTMLElement, anchor: DOMRect, placement: Placement): void {
     if (x + w > vw - 8) x = anchor.left - w - 2;
   }
   x = Math.max(8, Math.min(x, vw - w - 8));
-  y = Math.max(8, Math.min(y, vh - h - 8));
+  y = Math.max(floor, Math.min(y, vh - h - 8));
   menu.style.left = `${Math.round(x)}px`;
   menu.style.top = `${Math.round(y)}px`;
 }
@@ -70,18 +73,21 @@ export function openMenu(anchor: HTMLElement, items: MenuItem[], placement: Plac
   if (!outsideBound) {
     document.addEventListener('pointerdown', onOutside, true);
     document.addEventListener('keydown', onKey, true);
+    window.addEventListener('resize', () => closeMenus());
     outsideBound = true;
   }
   closeMenus(depth);
-  const menu = el(`<div class="ft-menu" role="menu"${title ? ` aria-label="${esc(title)}"` : ''}></div>`);
-  if (title) menu.appendChild(el(`<div class="ft-menu-note">${esc(title)}</div>`));
+  const menu = el(`<div class="ft-menu" role="menu"${title ? ` aria-label="${esc(title)}"` : ''}>${MENU_BODY}</div>`);
+  const list = q(menu, '.ft-menu-list');
+  list.addEventListener('scroll', () => showMore(menu, list), { passive: true });
+  if (title) list.appendChild(el(`<div class="ft-menu-note">${esc(title)}</div>`));
   items.forEach((item) => {
     if (item.divider) {
-      menu.appendChild(el('<div class="ft-menu-divider" role="separator"></div>'));
+      list.appendChild(el('<div class="ft-menu-divider" role="separator"></div>'));
       return;
     }
     if (item.note) {
-      menu.appendChild(el(`<div class="ft-menu-note">${esc(item.note)}</div>`));
+      list.appendChild(el(`<div class="ft-menu-note">${esc(item.note)}</div>`));
       return;
     }
     const row = el<HTMLButtonElement>(`<button type="button" class="ft-menu-item" ${item.toggle === undefined ? 'role="menuitem"' : `role="menuitemcheckbox" aria-checked="${item.toggle}"`}${item.disabled ? ' disabled' : ''}>
@@ -113,11 +119,12 @@ export function openMenu(anchor: HTMLElement, items: MenuItem[], placement: Plac
         item.action?.();
       });
     }
-    menu.appendChild(row);
+    list.appendChild(row);
   });
   menu.style.visibility = 'hidden';
   overlay().appendChild(menu);
   place(menu, anchor.getBoundingClientRect(), placement);
+  showMore(menu, list, true);
   menu.style.visibility = '';
   stack.push(menu);
   return menu;

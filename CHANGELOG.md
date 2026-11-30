@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.33.0 · 2026-11-30
+
+- Menus from the menu bar (File, Edit, View, Go, Window, Help) always open just under the bar and are at most three quarters of the window tall; the rest scrolls. Before, a menu longer than the room under the bar was drawn from the top of the window, over the bar. Their submenus keep under the bar too.
+- A menu that is cut off now shows a fade and a small pill at its bottom while more rows are below. Both fade away at the last row and come back when you scroll up. A menu that fits shows nothing, and with reduced motion turned on the hint shows and hides without fading.
+- The other menus (the chat title's menu, the sidebar's menus, the composer's plus, model and mode menus, Customize's menus and the artifact menus) keep opening at their button, but never cover the menu bar, never run past the bottom of the window, and show the same hint when they are cut off. They now close when the window is resized.
+- Other devices: other phones and computers are served over https only, each paired device has its own token that you can take back with Unpair in Settings, Settings shows the certificate fingerprint to compare, FormAT asks you in the window before a device is paired, and pairing codes run out after five minutes.
+- Claude Code starts in its own sandbox, and its file tools stay out of your home folder, FormAT's data folder and its key file.
+- A skill with a name that is already in use is never replaced without asking: you choose Overwrite, Keep both or Cancel.
+- Settings, About shows the full third-party licence texts.
+- Safer tools: a stopped or timed-out command ends with everything it started, the built-in browser cannot reach FormAT's own engine and window, plugins from git sources are cloned only as repositories, and a connector stays signed in when a token refresh cannot reach its server.
+- Not checked for this version: the menus were measured in a scratch page built from the window's own menu code, not in the full window with the engine; nothing was run on macOS or Windows, and the desktop app was not built.
+- Engine: four new commands, `devices.list`, `devices.answer`, `devices.revoke` and `skill.clash` (118 now).
+
 ## 0.32.0 · 2026-11-20
 
 - The page shown in the Browser pane is now sent only to the FormAT window. Other programs on your computer that ask for it are refused, as they already were for every change. Nothing changes in how you use the pane.
