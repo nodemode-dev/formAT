@@ -1042,6 +1042,25 @@ A menu cut off by its cap now says that rows remain below: the bottom rows fade 
     this.panel.addEventListener('scroll', () => { if (this.panel.scrollTop !== this.subTop) this.closeSub(); }, { passive: true });
 ```
 
+### src/ui/menu.ts, src/ui/menubar.ts, src/ui/menu-fit.ts, src/styles/ft-overlays.css · menus opened at a point keep under the bar
+- refers-to: src/ui/menu.ts :: place, openMenu (the resize listener); src/ui/menubar.ts :: PopupMenu.openAt; src/ui/menu-fit.ts :: barFloor; src/styles/ft-overlays.css :: .ft-menu max-height, --ft-menu-cap
+- kind: fix
+- logged: v0.33.0 · 2026-11-30
+
+FORM-MENU-OVERLAP-FIX 1.2.0, section 3b. FormAT has no right-click menu (the only `contextmenu` listener stops the browser's own menu on the bar's panels). Its menus opened at a point are the popovers of `openMenu`: the title's chat menu, the sidebar's row and account menus, the composer's plus, model and mode menus, Customize's Add and "..." menus, the artifact panel's Export and Share, the Artifacts page's row menu, and their submenus (placement `right`). `place` clamped their top to 8 px under the window's top, so an `up` menu with no room above its button, a `down` menu pushed up from the bottom, or a submenu clamped into the window could cover the menu bar. Now `place` takes a floor, `barFloor()` (the bottom of `.ft-menubar` plus 4, or the window's top when the bar has no height, as with the macOS system menu; at least the old 8), sets `--ft-menu-cap` to `menuCap(floor)` before it measures, and keeps the top at or under the floor. The anchor placement (under, above or beside the button, and the flip to the left) is unchanged. The stylesheet's cap becomes `min(70vh, 520px, var(--ft-menu-cap, 100vh))`, so a popover is never taller than before and never runs past the window or over the bar. `openMenu` now closes its menus on `resize`, so the cap follows the window's height. `PopupMenu.openAt` (no caller in the window since the bar uses `openUnder`, kept for menus at a point) gets the same floor, the cap set before measuring and the hint; it keeps its pointer-corner flip. The lines that went:
+
+```ts
+// menu.ts place
+  y = Math.max(8, Math.min(y, vh - h - 8));
+// menubar.ts PopupMenu.openAt
+    const top = Math.max(4, Math.min(fitsBelow ? y : y - h, window.innerHeight - h - 4));
+```
+
+```css
+/* ft-overlays.css .ft-menu */
+  max-height: min(70vh, 520px);
+```
+
 ## src/ui/prefs-window.ts and the settings window {#src-ui-prefs-window}
 
 ### src/ui/prefs-window.ts · settings are a window over the app

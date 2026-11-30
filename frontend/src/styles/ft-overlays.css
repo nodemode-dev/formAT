@@ -3,7 +3,7 @@
   z-index: var(--z-menu);
   min-width: 220px;
   max-width: 340px;
-  max-height: min(70vh, 520px);
+  max-height: min(70vh, 520px, var(--ft-menu-cap, 100vh));
   overflow-y: auto;
   padding: var(--space-1);
   border: 1px solid var(--glass-border);

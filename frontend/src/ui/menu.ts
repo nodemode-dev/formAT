@@ -1,6 +1,6 @@
 import { el, esc, q } from './dom';
 import { ui, type UiIcon } from './icons-ft';
-import { MENU_BODY, showMore } from './menu-fit';
+import { MENU_BODY, barFloor, menuCap, showMore } from './menu-fit';
 
 export interface MenuItem {
   label?: string;
@@ -49,6 +49,8 @@ function onKey(e: KeyboardEvent): void {
 
 function place(menu: HTMLElement, anchor: DOMRect, placement: Placement): void {
   const gap = 6;
+  const floor = Math.max(8, barFloor());
+  menu.style.setProperty('--ft-menu-cap', `${menuCap(floor)}px`);
   const w = menu.offsetWidth;
   const h = menu.offsetHeight;
   const vw = window.innerWidth;
@@ -62,7 +64,7 @@ function place(menu: HTMLElement, anchor: DOMRect, placement: Placement): void {
     if (x + w > vw - 8) x = anchor.left - w - 2;
   }
   x = Math.max(8, Math.min(x, vw - w - 8));
-  y = Math.max(8, Math.min(y, vh - h - 8));
+  y = Math.max(floor, Math.min(y, vh - h - 8));
   menu.style.left = `${Math.round(x)}px`;
   menu.style.top = `${Math.round(y)}px`;
 }
@@ -71,6 +73,7 @@ export function openMenu(anchor: HTMLElement, items: MenuItem[], placement: Plac
   if (!outsideBound) {
     document.addEventListener('pointerdown', onOutside, true);
     document.addEventListener('keydown', onKey, true);
+    window.addEventListener('resize', () => closeMenus());
     outsideBound = true;
   }
   closeMenus(depth);
