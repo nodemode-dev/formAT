@@ -47,6 +47,16 @@ def workspace_dir() -> Path:
 DESKTOP = os.environ.get("FORMAT_DESKTOP") == "1"
 
 
+NOTICES_NAME = "THIRD-PARTY-NOTICES.txt"
+
+
+def notices_path() -> Path:
+    import sys
+    if getattr(sys, "frozen", False):
+        return Path(getattr(sys, "_MEIPASS", "")) / NOTICES_NAME
+    return REPO_DIR / NOTICES_NAME
+
+
 def frontend_dist() -> Path:
     return Path(os.environ.get("FORMAT_DIST") or REPO_DIR / "frontend" / "dist")
 

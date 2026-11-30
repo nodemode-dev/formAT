@@ -57,3 +57,5 @@ Turn memory on, and read, edit or delete Claude's notes, general and per project
 ## About
 
 FormAT's version, the data folder, the number of engine commands, which dictation engines are available, and the native renderer's state.
+
+Under Licences, open Third-party notices to read the full licence texts of the software and data that ship with FormAT. The same text is in `THIRD-PARTY-NOTICES.txt` beside the app and in the source folder.

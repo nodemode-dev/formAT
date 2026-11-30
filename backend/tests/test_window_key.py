@@ -19,7 +19,7 @@ def test_every_write_route_refuses_a_call_without_the_window_key(app, bare):
     assert found == []
 
 
-PUBLIC_READS = {"/api/health", "/api/commands", "/api/commands/{cid}", "/api/voice", "/api/connectors/oauth/callback"}
+PUBLIC_READS = {"/api/health", "/api/notices","/api/commands", "/api/commands/{cid}", "/api/voice", "/api/connectors/oauth/callback"}
 ID_READS = {"/api/uploads/{fid}", "/api/chats/{cid}/files/{rel}", "/api/chats/{cid}/outputs.zip", "/api/artifacts/{aid}/v/{number}", "/api/artifacts/{aid}/v/{number}/source",
             "/api/artifacts/{aid}/v/{number}/export/{fmt}", "/api/native/snapshots/{name}", "/s/{token}"}
 

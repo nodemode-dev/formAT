@@ -23,7 +23,7 @@ def _agents():
 def test_the_shared_finder_matches_the_hash_recorded_for_its_version(app):
     module = _agents()
     version = re.search(r'^VERSION = "([^"]+)"$', (REPO / LOOKUP).read_text(encoding="utf-8"), re.M).group(1)
-    assert module.LOOKUP_HASHES[version] == hashlib.sha256((REPO / LOOKUP).read_bytes()).hexdigest()
+    assert module.LOOKUP_HASHES == {version: hashlib.sha256((REPO / LOOKUP).read_bytes()).hexdigest()} and version == "1.1.0"
     assert module.lookup_problems() == []
 
 
