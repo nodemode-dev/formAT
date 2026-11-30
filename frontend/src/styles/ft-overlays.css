@@ -14,6 +14,15 @@
   backdrop-filter: var(--glass-filter);
   font-family: var(--font-ui);
 }
+@property --ft-menu-more { syntax: '<number>'; inherits: false; initial-value: 0; }
+.ft-menu:not([hidden]) { display: flex; flex-direction: column; overflow: hidden; }
+.ft-menu-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; --ft-menu-more: 0; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - min(88px, 40%)), rgb(0 0 0 / calc(1 - var(--ft-menu-more))) calc(100% - min(22px, 10%))); mask-image: linear-gradient(to bottom, #000 calc(100% - min(88px, 40%)), rgb(0 0 0 / calc(1 - var(--ft-menu-more))) calc(100% - min(22px, 10%))); transition: --ft-menu-more 160ms ease-out; }
+.ft-menu-more { position: absolute; left: 50%; bottom: 6px; width: 56px; height: 12px; margin-left: -28px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--glass-border); border-radius: 999px; background: var(--glass-bg); color: var(--text-secondary); pointer-events: none; opacity: 0; transition: opacity 160ms ease-out; }
+.ft-menu-more svg { width: 12px; height: 8px; }
+.ft-menu.has-more > .ft-menu-list { --ft-menu-more: 1; scroll-padding-block-end: min(88px, 40%); transition-duration: 490ms; }
+.ft-menu.has-more > .ft-menu-more { opacity: 1; transition-duration: 490ms; }
+.ft-menu.no-fade > .ft-menu-list, .ft-menu.no-fade > .ft-menu-more { transition: none; }
+@media (prefers-reduced-motion: reduce) { .ft-menu-list, .ft-menu-more { transition: none; } }
 
 .ft-menu-item {
   display: flex;

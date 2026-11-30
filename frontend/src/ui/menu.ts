@@ -1,5 +1,6 @@
-import { el, esc } from './dom';
+import { el, esc, q } from './dom';
 import { ui, type UiIcon } from './icons-ft';
+import { MENU_BODY, showMore } from './menu-fit';
 
 export interface MenuItem {
   label?: string;
@@ -73,15 +74,17 @@ export function openMenu(anchor: HTMLElement, items: MenuItem[], placement: Plac
     outsideBound = true;
   }
   closeMenus(depth);
-  const menu = el(`<div class="ft-menu" role="menu"${title ? ` aria-label="${esc(title)}"` : ''}></div>`);
-  if (title) menu.appendChild(el(`<div class="ft-menu-note">${esc(title)}</div>`));
+  const menu = el(`<div class="ft-menu" role="menu"${title ? ` aria-label="${esc(title)}"` : ''}>${MENU_BODY}</div>`);
+  const list = q(menu, '.ft-menu-list');
+  list.addEventListener('scroll', () => showMore(menu, list), { passive: true });
+  if (title) list.appendChild(el(`<div class="ft-menu-note">${esc(title)}</div>`));
   items.forEach((item) => {
     if (item.divider) {
-      menu.appendChild(el('<div class="ft-menu-divider" role="separator"></div>'));
+      list.appendChild(el('<div class="ft-menu-divider" role="separator"></div>'));
       return;
     }
     if (item.note) {
-      menu.appendChild(el(`<div class="ft-menu-note">${esc(item.note)}</div>`));
+      list.appendChild(el(`<div class="ft-menu-note">${esc(item.note)}</div>`));
       return;
     }
     const row = el<HTMLButtonElement>(`<button type="button" class="ft-menu-item" ${item.toggle === undefined ? 'role="menuitem"' : `role="menuitemcheckbox" aria-checked="${item.toggle}"`}${item.disabled ? ' disabled' : ''}>
@@ -113,11 +116,12 @@ export function openMenu(anchor: HTMLElement, items: MenuItem[], placement: Plac
         item.action?.();
       });
     }
-    menu.appendChild(row);
+    list.appendChild(row);
   });
   menu.style.visibility = 'hidden';
   overlay().appendChild(menu);
   place(menu, anchor.getBoundingClientRect(), placement);
+  showMore(menu, list, true);
   menu.style.visibility = '';
   stack.push(menu);
   return menu;

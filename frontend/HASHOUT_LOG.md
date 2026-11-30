@@ -1030,6 +1030,18 @@ Mod+J opened the dock and moved focus into the shell, and then the same key coul
     b.menu.openAt(r.left, r.bottom + 4);
 ```
 
+### src/ui/menubar.ts, src/ui/menu.ts, src/ui/menu-fit.ts, src/styles/ft-overlays.css · the more-below hint
+- refers-to: src/ui/menu-fit.ts :: MENU_BODY, showMore; src/ui/menubar.ts :: PopupMenu.list, the constructor's scroll listener, setItems, items, showSub, openAt, openUnder, openBeside, PopupMenu.showMore; src/ui/menu.ts :: openMenu (list, its scroll listener, showMore after place); src/styles/ft-overlays.css :: @property --ft-menu-more, .ft-menu:not([hidden]), .ft-menu-list, .ft-menu-more, .has-more, .no-fade
+- kind: feature
+- logged: v0.33.0 · 2026-11-30
+
+A menu cut off by its cap now says that rows remain below: the bottom rows fade into the menu's own glass and a 56 by 12 px pill with a thin down chevron sits 6 px above the bottom edge. Port of FormVis 2.8.4 (FORM-MENU-OVERLAP-FIX 1.2.0, section 3a, the owner's chosen mockup). The menus are see-through glass, so a gradient painted over the rows would show as a band, and a mask on the scrolling card would fade its border and shadow too. So the card (`.ft-menu`) no longer scrolls: it holds `.ft-menu-list`, which scrolls and carries the mask, and the pill (`.ft-menu-more`, `pointer-events: none`). `max-height` stays on the card; rows, `items()`, `subTop` and every `scrollTop = 0` now use the list. Nothing outside the two menu files read a menu's children or `scrollTop`. `showMore` sets `has-more` while more than 1 px remains below; on opening it runs with `no-fade` and a forced style read, so the hint is there in the first painted frame and never fades in; on the list's `scroll` it runs plain, so the hint fades out in 160 ms at the last row and back in over 490 ms (the transition of the state being entered). `scroll-padding-block-end` keeps a focused row out of the fade while the hint shows. With reduced motion there is no fade. `--ft-menu-more` is a registered `@property` so the mask can animate; an engine without it switches the fade without animating. Popovers from `openMenu` get the same list, pill and calls; their cap stays the stylesheet's `min(70vh, 520px)`. The panel markup that went:
+
+```ts
+    this.panel = el<HTMLElement>('<div class="ft-menu ft-mainmenu" role="menu" hidden></div>');
+    this.panel.addEventListener('scroll', () => { if (this.panel.scrollTop !== this.subTop) this.closeSub(); }, { passive: true });
+```
+
 ## src/ui/prefs-window.ts and the settings window {#src-ui-prefs-window}
 
 ### src/ui/prefs-window.ts · settings are a window over the app
