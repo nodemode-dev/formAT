@@ -41,6 +41,7 @@ CRATE_NOTES = {
     "missing": ("Its source was not available in the local cargo registry where this file was generated, so its "
                 "licence files are not included; the SPDX licence and repository above are from crates.io."),
 }
+VENDORED_CRATES = os.path.join(REPO, "tools", "licence_texts", "crates")
 UPSTREAM_TEXTS = {"ctranslate2": "ctranslate2-LICENSE.txt", "flatbuffers": "flatbuffers-LICENSE.txt", "tokenizers": "tokenizers-LICENSE.txt"}
 Roots = Dict[str, Tuple[Optional[str], Tuple[str, ...]]]
 
@@ -208,9 +209,43 @@ def crate_sections(offline: bool, crate_src: Sequence[str]) -> List[Section]:
             print(f"kept from the previous file (not in the cargo registry here): {crate[0]} {crate[1]}", file=sys.stderr)
             sections.append(before[crate])
             continue
-        note = CRATE_NOTES.get(info["state"], "")
-        sections.append(Section("crate", crate[0], crate[1], info["licence"], info["source"], info["files"], note))
+        files, note = info["files"], CRATE_NOTES.get(info["state"], "")
+        vendored = vendored_crate_texts(crate) if info["state"] == "no-files" else None
+        if vendored is not None:
+            files, note = vendored
+        sections.append(Section("crate", crate[0], crate[1], info["licence"], info["source"], files, note))
     return sections
+
+
+def vendored_crate_texts(crate: notices_crates.Crate) -> Optional[Tuple[List[Tuple[str, str]], str]]:
+    """The licence texts kept in tools/licence_texts/crates/<name>-<version>/ for a crate that publishes none,
+    with a note naming where they came from (its SOURCE.txt)."""
+    folder = os.path.join(VENDORED_CRATES, f"{crate[0]}-{crate[1]}")
+    source_path = os.path.join(folder, "SOURCE.txt")
+    if not os.path.isfile(source_path):
+        return None
+    with open(source_path, encoding="utf-8") as handle:
+        source = handle.read()
+    files = []
+    for name in sorted(os.listdir(folder)):
+        if name != "SOURCE.txt" and os.path.isfile(os.path.join(folder, name)):
+            with open(os.path.join(folder, name), encoding="utf-8", errors="replace") as handle:
+                files.append((name, handle.read()))
+    return files, _vendored_note(source)
+
+
+def _vendored_note(source: str) -> str:
+    lines = source.splitlines()
+    field = lambda key: next((l.split(":", 1)[1].strip() for l in lines if l.startswith(key)), "")  # noqa: E731
+    if lines and lines[0].startswith("reconstructed from "):
+        spdx = lines[0][len("reconstructed from "):].split(",", 1)[0]
+        holders = field("Copyright holders")
+        named = f"; its Cargo.toml names {holders} as the authors" if holders else ""
+        return (f"The published crate and its repository carry no licence file; the text is reconstructed from the "
+                f"{spdx} standard text ({field('Standard text:') or 'the SPDX licence list'}){named}.")
+    urls = "; ".join(l.strip() for l in lines if re.match(r"\s+\S+: https://", l))
+    later = " (some were added to the repository after this release)" if "added to the repository later" in source else ""
+    return f"The published crate carries no licence file; the texts are its repository's licence files{later}: {urls}."
 
 
 def _previous() -> List[Section]:

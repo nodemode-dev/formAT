@@ -84,6 +84,18 @@ def test_every_section_carries_its_licence_text_or_says_why_not():
         assert section.files or section.note, f"{section.kind} {section.name} has neither licence text nor a note"
 
 
+def test_crates_published_without_a_licence_file_carry_the_vendored_text_and_its_source():
+    notices = notices_module()
+    sections = {(s.kind, s.name, s.version): s for s in notices._previous()}
+    assert not [k for k, s in sections.items() if s.note == notices.CRATE_NOTES["no-files"]]
+    vendored = sorted(p.name for p in (REPO / "tools" / "licence_texts" / "crates").iterdir())
+    assert vendored and all((REPO / "tools" / "licence_texts" / "crates" / v / "SOURCE.txt").is_file() for v in vendored)
+    upstream = sections[("crate", "alloc-stdlib", "0.3.0")]
+    assert "Redistribution and use" in upstream.files[0][1] and "https://github.com/dropbox/rust-alloc-no-stdlib/blob/" in upstream.note
+    rebuilt = sections[("crate", "selectors", "0.38.0")]
+    assert rebuilt.files[0][1].startswith("Mozilla Public License Version 2.0") and "reconstructed from the SPDX MPL-2.0" in rebuilt.note
+
+
 def test_the_engine_serves_the_notices_as_text_without_the_window_key(bare):
     res = bare.get("/api/notices")
     assert res.status_code == 200 and res.headers["content-type"].startswith("text/plain")
