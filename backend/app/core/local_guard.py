@@ -29,7 +29,7 @@ class LocalGuard:
         self.app = app
         self.allowed = {key for key in (_origin_key(o) for o in origins) if key is not None}
 
-    def _permitted(self, headers: dict[str, str], paired: bool = False) -> bool:
+    def _permitted(self, headers: dict[str, str], paired: bool = False, scheme: str = "http") -> bool:
         host = headers.get("host", "")
         if BROWSER_MARK in headers:
             return False
@@ -44,14 +44,15 @@ class LocalGuard:
         if key in self.allowed:
             return True
         own = _origin_key(f"{key[0]}://{host}")
-        return key[0] == "http" and own is not None and own == key
+        return key[0] == scheme and own is not None and own == key
 
     async def __call__(self, scope, receive, send) -> None:
         if scope["type"] not in ("http", "websocket"):
             await self.app(scope, receive, send)
             return
         headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers", [])}
-        if self._permitted(headers, scope.get("format.paired") is True):
+        scheme = "https" if scope.get("scheme") in ("https", "wss") else "http"
+        if self._permitted(headers, scope.get("format.paired") is True, scheme):
             await self.app(scope, receive, send)
             return
         if scope["type"] == "websocket":

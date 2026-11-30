@@ -136,6 +136,7 @@ export interface Settings {
   webTools?: boolean;
   workspaceTools?: boolean;
   toolAllow?: string[];
+  claudeCodeDomains?: string[];
   agentLimit?: number;
   agentModel?: string;
   artifactNetwork?: boolean;

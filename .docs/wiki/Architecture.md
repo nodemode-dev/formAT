@@ -32,8 +32,8 @@ The engine owns all state:
 
 | Where | Holds |
 | --- | --- |
-| `data/format.db` (SQLite, WAL, schema 8) | conversations, messages (a tree by `parent_id`), artifacts and versions, projects, connectors, schedules and runs, shares, `meta` key-values (settings, tasks, outputs) |
-| `data/` folders | uploads, memory, skills, plugins, exports, snapshots, the browser profile, the pairing secret, saved keys |
+| `data/format.db` (SQLite, WAL, schema 9) | conversations, messages (a tree by `parent_id`), artifacts and versions, projects, connectors, schedules and runs, shares, paired devices (a SHA-256 of each device token, never the token), `meta` key-values (settings, tasks, outputs) |
+| `data/` folders | uploads, memory, skills, plugins, exports, snapshots, the browser profile, the one-time pairing code (`pairing.json`), the devices listener's certificate and private key (`devices/`, 0600), saved keys |
 | `workspace/chats/<id>` | each chat's own folder for Claude's tools |
 
 Demo chats are ordinary rows: at start `engine/demos.py` reads each folder under `app/demos` and, once per data folder, writes its conversation, messages, artifact and output files (`conversations.demo` names the demo; `meta` key `demos.seeded` remembers which were added, so a deleted demo stays deleted until `demo.restore`). `meta` key `demos.shipped` records, per demo, a digest of the shipped `chat.json`, page and `files/` plus the title and file list it was made with. When the digest of the app's copy differs (or is missing, as in a data folder made before this existed) and the chat is still as made (title as shipped, only the recorded messages in one unbranched line ending in the recorded reply, only its own one-version artifact, no other files in its folder), `demos.update_if_stale` rebuilds it in place at the next start: same conversation id, pin, project and place in the list, share links moved to the new artifact. A chat the person renamed, continued, edited or branched is left alone. A demo is added by its folder alone: `chat.json` and the page, plus an optional `about.json` (`blurb`, one line for the Help menu, and `order`, an integer, 1000 when missing); `demo.list` returns them sorted by `order` and the window takes its list, menu entries and sidebar order from it.
@@ -51,4 +51,4 @@ The window keeps only view state, and layout state (sidebar, panel, terminal, si
 | Local dictation | `./format install-voice` | `engine/voice.py` |
 | Built-in browser | `./format install-browser` | `engine/browser.py` |
 | Native renderer | `./format native build`, `FORMAT_NATIVE=1` | `engine/native.py`, `native/format-render` |
-| Other devices | Settings, Other devices | `engine/devices.py` (second server on 8492) |
+| Other devices | Settings, Other devices | `engine/devices.py` (second server on 8492, https only), `engine/lan_cert.py`, `engine/device_tokens.py` |

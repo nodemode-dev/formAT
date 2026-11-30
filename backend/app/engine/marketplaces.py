@@ -430,7 +430,7 @@ def skill_offers() -> list[dict]:
     return out
 
 
-def install_skill(market: str, path: str) -> dict:
+def install_skill(market: str, path: str, overwrite: bool = False, rename: str | None = None) -> dict:
     from app.engine import skills
     e = _entry(market)
     folder = Path(e["folder"]).resolve()
@@ -438,7 +438,9 @@ def install_skill(market: str, path: str) -> dict:
     if folder not in sk.parents or not (sk / "SKILL.md").is_file():
         raise CommandError(f"No skill at {path} in the {market} marketplace", 404)
     try:
-        return skills.install_from(sk, {"marketplace": market, "official": _official(e)})
+        return skills.install_from(sk, {"marketplace": market, "official": _official(e)}, overwrite, rename)
+    except skills.SkillExists as exc:
+        raise CommandError(str(exc), 409, {"clash": {"name": exc.name, "suggested": exc.suggested}}) from None
     except skills.SkillError as exc:
         raise CommandError(str(exc)) from None
 
@@ -494,10 +496,12 @@ def skill_discover() -> dict:
     return {"skills": skill_offers()}
 
 
-@command("skill.installFrom", "Add a skill from a marketplace", {"marketplace": {"type": "string", "required": True}, "path": {"type": "string", "required": True, "description": "the skill's path from skill.discover"}},
-         description="Installs one skill from a marketplace on its own, without its plugin. It is listed under From Anthropic and partners when the marketplace is Anthropic's, otherwise From marketplaces.")
-def skill_install_from(marketplace: str, path: str) -> dict:
-    return install_skill(marketplace, path)
+@command("skill.installFrom", "Add a skill from a marketplace", {"marketplace": {"type": "string", "required": True}, "path": {"type": "string", "required": True, "description": "the skill's path from skill.discover"},
+                                                                  "overwrite": {"type": "boolean", "description": "true to replace a skill of the same name"},
+                                                                  "name": {"type": "string", "description": "install under this name instead, to keep both skills"}},
+         description="Installs one skill from a marketplace on its own, without its plugin. It is listed under From Anthropic and partners when the marketplace is Anthropic's, otherwise From marketplaces. A name already in use is refused with 409 and data.clash unless overwrite is true or name gives a new one.")
+def skill_install_from(marketplace: str, path: str, overwrite: bool | None = None, name: str | None = None) -> dict:
+    return install_skill(marketplace, path, bool(overwrite), (name or "").strip().lower() or None)
 
 
 @command("plugin.install", "Add a plugin from a marketplace", {"marketplace": {"type": "string", "required": True}, "plugin": {"type": "string", "required": True},

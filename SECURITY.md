@@ -30,9 +30,11 @@ something outside it could get in:
   reachable from another machine, or lets a web page on another origin drive it.
 - **Other devices** (off by default): the second listener on port 8492 that opens
   only while the person turns it on. Reaching chats from a device that is not paired,
-  guessing or reusing the pairing link, keeping access after Forget paired devices or
-  Close to other devices, or a share link opening more than the one artifact it was
-  made for, or still answering after Stop sharing.
+  guessing or reusing the pairing link, keeping access after Unpair, Forget paired
+  devices or Close to other devices, the listener answering without TLS or with a
+  certificate other than the one whose fingerprint the pairing code carries, or a
+  share link opening more than the one artifact it was made for, or still answering
+  after Stop sharing.
 - **Agents and the MCP server** (`/mcp`, and `./format mcp` over stdio): an agent
   acting before the person has allowed outside agents in Settings.
 - **Approvals and Claude's tools**: a command, file change, browser action or local
