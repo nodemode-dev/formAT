@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.33.1 · 2026-11-30
+
+A small fix release for Windows. 0.33.0 was never published, so this release also carries everything listed under it.
+
+- Windows: the app builds again. The step that packs the engine stopped with "unrecognized arguments" because the licence notices file and the option after it ran together into one argument.
+
 ## 0.33.0 · 2026-11-30
 
 - Menus from the menu bar (File, Edit, View, Go, Window, Help) always open just under the bar and are at most three quarters of the window tall; the rest scrolls. Before, a menu longer than the room under the bar was drawn from the top of the window, over the bar. Their submenus keep under the bar too.
