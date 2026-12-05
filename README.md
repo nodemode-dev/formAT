@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <a href="https://format.formai.studio/"><b>Download FormAT on formai.studio</b></a> · <a href="https://github.com/nodemode-dev/formcompiler/releases?q=format-v&expanded=true">Latest release</a> · <a href="#run-it-from-source">Run it from source</a>
+  <a href="https://format.formai.tools/"><b>Download FormAT on formai.tools</b></a> · <a href="https://github.com/nodemode-dev/formcompiler/releases?q=format-v&expanded=true">Latest release</a> · <a href="#run-it-from-source">Run it from source</a>
 </p>
 
 <p align="center">
@@ -107,9 +107,9 @@
 
 | Platform | Download | Release |
 |---|---|---|
-| macOS | [Download FormAT for macOS](https://formai.studio/get/format/macos) | [FormAT releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=format-v&expanded=true) |
-| Windows | [Download FormAT for Windows](https://formai.studio/get/format/windows) | [FormAT releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=format-v&expanded=true) |
-| Linux | [Download FormAT for Linux](https://formai.studio/get/format/linux) | [FormAT releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=format-v&expanded=true) |
+| macOS | [Download FormAT for macOS](https://formai.tools/get/format/macos) | [FormAT releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=format-v&expanded=true) |
+| Windows | [Download FormAT for Windows](https://formai.tools/get/format/windows) | [FormAT releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=format-v&expanded=true) |
+| Linux | [Download FormAT for Linux](https://formai.tools/get/format/linux) | [FormAT releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=format-v&expanded=true) |
 
 All FormAT builds are compiled and released from [FormCompiler](https://github.com/nodemode-dev/formcompiler); this repo holds the source.
 
