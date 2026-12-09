@@ -20,8 +20,8 @@ def test_the_window_gets_the_pairing_link(client, listening):
 
 
 @pytest.mark.parametrize("headers", [{"x-format-agent": "some agent"}, None])
-def test_an_outside_agent_never_gets_the_pairing_link(client, bare, listening, headers):
-    via = client if headers else bare
+def test_an_outside_agent_never_gets_the_pairing_link(client, agent, listening, headers):
+    via = client if headers else agent
     r = via.post("/api/commands/devices.status", json={}, headers=headers or {})
     assert r.status_code == 200
     assert r.json()["result"]["on"] is True

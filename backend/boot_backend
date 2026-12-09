@@ -4,4 +4,10 @@ cd "$(dirname "$0")"
 [ -f venv/bin/activate ] || { echo "[format] engine venv missing, run ./format install" >&2; exit 1; }
 # shellcheck disable=SC1091
 source venv/bin/activate
+if [ -z "${FORMAT_WINDOW_CLAIM:-}" ]; then
+  # shellcheck disable=SC1091
+  source ../setup/lib.sh
+  ft_window_claim
+  ft_window_link "http://localhost:$FORMAT_FRONTEND_PORT"
+fi
 exec uvicorn app.main:app --reload --reload-dir app --host 127.0.0.1 --port "${FORMAT_PORT:-8490}"

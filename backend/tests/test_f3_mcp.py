@@ -94,17 +94,18 @@ def test_blocked_outside_agents_are_refused(client, policy):
 def test_ask_waits_for_the_window_and_refuses_without_an_answer(client, policy, monkeypatch):
     policy("ask")
     monkeypatch.setattr(agents, "WAIT_SECONDS", 1)
+    monkeypatch.setattr(events, "own_watching", lambda: 1)
     seen = []
-    original = events.publish
+    original = events.publish_own
 
     def spy(kind, **data):
         seen.append(kind)
         return original(kind, **data)
 
-    monkeypatch.setattr(events, "publish", spy)
+    monkeypatch.setattr(events, "publish_own", spy)
     started = time.monotonic()
     result = call(client, READ_TOOL[0], READ_TOOL[1], session(client))
-    assert result["isError"] and "no answer yet" in result["content"][0]["text"]
+    assert result["isError"] and "Nobody answered" in result["content"][0]["text"]
     assert time.monotonic() - started >= 1
     assert "agents.consent" in seen
 
@@ -112,7 +113,15 @@ def test_ask_waits_for_the_window_and_refuses_without_an_answer(client, policy, 
 def test_ask_lets_the_call_through_once_the_person_allows(client, policy, monkeypatch):
     policy("ask")
     monkeypatch.setattr(agents, "WAIT_SECONDS", 10)
-    threading.Timer(0.5, lambda: set_policy("allowed")).start()
+    monkeypatch.setattr(events, "own_watching", lambda: 1)
+
+    def allow_once():
+        deadline = time.monotonic() + 5
+        while not agents.pending() and time.monotonic() < deadline:
+            time.sleep(0.05)
+        agents.answer(agents.pending()[0]["id"], "once")
+
+    threading.Thread(target=allow_once, daemon=True).start()
     result = call(client, READ_TOOL[0], READ_TOOL[1], session(client))
     assert not result.get("isError")
 

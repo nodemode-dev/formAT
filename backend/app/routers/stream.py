@@ -15,7 +15,7 @@ async def stream(ws: WebSocket, ticket: str = "") -> None:
         await ws.close(code=4403)
         return
     await ws.accept()
-    q = events.subscribe()
+    q = events.subscribe(own=not window_key.paired(ws.scope))
 
     async def outbound() -> None:
         await ws.send_text(json.dumps({"seq": 0, "type": "hello", "version": config.VERSION}))

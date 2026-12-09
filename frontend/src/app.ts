@@ -29,6 +29,7 @@ import { mountMenus, type AppMenus } from './ui/app-menu';
 import { formatKeys } from './ui/commands';
 import { demoConversation, demoPage, type DemoDef } from './demos';
 import { deleteChat } from './ui/confirm';
+import { AgentConsent, type ConsentRequest } from './ui/agent-consent';
 
 type Layout = 'sidebar' | 'panel' | 'term';
 const PREF: Record<Layout, string> = { sidebar: 'format.sidebar', panel: 'format.panel', term: 'format.terminal' };
@@ -55,6 +56,7 @@ export class App {
   private find: FindBar;
   private engineNote: EngineNote;
   private outputsSeq = 0;
+  private agentConsent = new AgentConsent();
   private prefs: PrefsWindow;
   private settingsView: SettingsView;
   private pages = new Map<View, HTMLElement>();
@@ -300,6 +302,7 @@ export class App {
     this.state.emit('keys');
     this.state.emit('view');
     this.stream.on((e) => this.onEvent(e));
+    this.stream.onState((s) => { if (s === 'open') void this.agentConsent.refresh(); });
     const off = this.stream.onState((s) => {
       if (s !== 'open') return;
       off();
@@ -356,31 +359,6 @@ export class App {
       (document.getElementById('overlay-root') as HTMLElement).appendChild(sheet);
     }
     sheet.hidden = !sheet.hidden;
-  }
-
-  private consent(client: string, channel: string): void {
-    let sheet = document.getElementById('ft-consent');
-    if (!sheet) {
-      sheet = el(`<div class="ft-sheet-scrim" id="ft-consent" hidden><div class="ft-sheet ft-consent" role="alertdialog" aria-labelledby="ft-consent-h" aria-describedby="ft-consent-p">
-        <h2 id="ft-consent-h">Let outside agents use FormAT?</h2>
-        <p id="ft-consent-p" class="ft-set-note"><b class="ft-consent-who"></b> <span class="ft-consent-via"></span> wants to use FormAT: chat with Claude on your key, publish artifacts and run any FormAT command. This applies to every agent on this computer until you change it in Settings, Outside agents.</p>
-        <div class="ft-set-actions"><button type="button" class="ft-btn ft-btn-primary" data-v="allowed">Allow</button><button type="button" class="ft-btn" data-v="blocked">Block</button></div>
-      </div></div>`);
-      const box = sheet;
-      box.addEventListener('click', (ev) => {
-        const v = (ev.target as HTMLElement).closest<HTMLElement>('[data-v]')?.dataset.v;
-        if (!v) return;
-        box.hidden = true;
-        void run('settings.set', { key: 'outsideAgents', value: v }).catch(() => undefined);
-      });
-      document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !box.hidden) box.hidden = true; });
-      (document.getElementById('overlay-root') as HTMLElement).appendChild(box);
-    }
-    setText(q(sheet, '.ft-consent-who'), client);
-    setText(q(sheet, '.ft-consent-via'), channel === 'stdio' ? '(through ./format mcp)' : '(through the MCP server)');
-    if (sheet.hidden) sheet.hidden = false;
-    this.settingsView.fillOutside();
-    q<HTMLElement>(sheet, '[data-v="allowed"]').focus();
   }
 
   openSettings(section?: 'account' | 'keys' | 'about'): void {
@@ -543,12 +521,13 @@ export class App {
     } else if (e.type === 'devices.changed') {
       void this.settingsView.refreshDevices();
     } else if (e.type === 'agents.consent') {
-      this.consent(String(e.client ?? 'An agent'), String(e.channel ?? ''));
+      this.agentConsent.asked(e.request as ConsentRequest);
+      this.settingsView.fillOutside();
+    } else if (e.type === 'agents.consent.done') {
+      this.agentConsent.done(String(e.id ?? ''));
     } else if (e.type === 'settings.changed') {
       this.state.settings = e.settings as Settings;
       this.state.emit('settings');
-      const sheet = document.getElementById('ft-consent');
-      if (sheet && !sheet.hidden && this.state.settings.outsideAgents !== 'ask') sheet.hidden = true;
     } else if (e.type === 'account.changed') {
       this.state.account = e.account as Account;
       this.sidebar.setAccount(this.state.account);

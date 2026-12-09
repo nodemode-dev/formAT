@@ -60,10 +60,19 @@ def _check(spec: Spec, params: dict) -> dict:
     return out
 
 
-def dispatch(cid: str, params: dict | None = None) -> Any:
+def _spec(cid: str) -> Spec:
     spec = REGISTRY.get(cid)
     if spec is None:
         raise CommandError(f"Unknown command: {cid}. List them with GET /api/commands or ./format cli list", 404)
+    return spec
+
+
+def validate(cid: str, params: dict | None = None) -> dict:
+    return _check(_spec(cid), params or {})
+
+
+def dispatch(cid: str, params: dict | None = None) -> Any:
+    spec = _spec(cid)
     args = _check(spec, params or {})
     accepted = inspect.signature(spec.fn).parameters
     return spec.fn(**{k: v for k, v in args.items() if k in accepted})

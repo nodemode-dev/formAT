@@ -14,9 +14,22 @@ USAGE = """usage: ./format cli <command> [key=value ...] [--json '{...}']
 """
 
 
+def agent_key() -> str:
+    given = os.environ.get("FORMAT_AGENT_KEY", "").strip()
+    if given:
+        return given
+    data = os.environ.get("FORMAT_DATA_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "backend", "data")
+    try:
+        with open(os.path.join(data, "agent.key"), encoding="utf-8") as handle:
+            return handle.read().strip()
+    except OSError:
+        return ""
+
+
 def call(method: str, path: str, body: dict | None = None) -> dict:
     data = json.dumps(body).encode() if body is not None else None
-    req = urllib.request.Request(BASE + path, data=data, method=method, headers={"Content-Type": "application/json"})
+    req = urllib.request.Request(BASE + path, data=data, method=method, headers={"Content-Type": "application/json", "x-format-agent-key": agent_key(),
+                                                                                  "x-format-run-command": "1"})
     try:
         with urllib.request.urlopen(req, timeout=600) as r:
             return json.loads(r.read().decode() or "{}")

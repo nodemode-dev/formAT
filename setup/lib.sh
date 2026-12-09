@@ -5,6 +5,19 @@ FORMAT_ENGINE_PORT="${FORMAT_PORT:-8490}"
 FORMAT_FRONTEND_PORT=5490
 export FORMAT_ENGINE_PORT FORMAT_FRONTEND_PORT
 ft_say() { printf '[format] %s\n' "$*"; }
+ft_window_claim() {
+  if [ -z "${FORMAT_WINDOW_CLAIM:-}" ]; then
+    FORMAT_WINDOW_CLAIM="$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')"
+    export FORMAT_WINDOW_CLAIM
+  fi
+}
+ft_window_link() {
+  if [ -t 1 ]; then
+    ft_say "open the window: $1/#claim=$FORMAT_WINDOW_CLAIM (the link works once per engine start; keep it to yourself)"
+  else
+    ft_say "the window's link is printed only to a terminal; run this from one to get it"
+  fi
+}
 ft_die() { printf '[format] error: %s\n' "$*" >&2; exit 1; }
 ft_os() {
   case "$(uname -s 2>/dev/null)" in

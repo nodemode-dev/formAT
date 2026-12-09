@@ -189,3 +189,13 @@ def test_forgetting_devices_while_an_allowed_device_collects_its_token_leaves_it
     assert run(client, "devices.list")["devices"] == []
     token = next((c for c in _cookies_set(sent[0]) if c.startswith(f"{devices.COOKIE}=")), "").split(";", 1)[0]
     assert not _through_gate("/api/commands", token or None)[0]
+
+
+def test_a_paired_device_cannot_change_or_answer_for_outside_agents(app, client, clean):
+    _, pair = _pair()
+    phone = _phone(app, pair)
+    r = phone.post("/api/commands/settings.set", json={"key": "outsideAgents", "value": "allowed"})
+    assert r.status_code == 403, r.text
+    assert run(client, "settings.get")["outsideAgents"] == "ask"
+    assert phone.get("/api/agents/consent").status_code == 403
+    assert phone.post("/api/agents/consent/x", json={"answer": "always"}).status_code == 403
