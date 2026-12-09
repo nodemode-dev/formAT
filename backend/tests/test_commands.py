@@ -3,7 +3,7 @@ import subprocess
 import sys
 import urllib.request
 
-from conftest import BACKEND, MCP_PATH, REPO, set_policy
+from conftest import BACKEND, MCP_PATH, REPO, WINDOW_CLAIM, set_policy
 
 from app.engine.commands import REGISTRY, catalogue
 
@@ -13,7 +13,9 @@ _KEYS: dict = {}
 
 def _key(base):
     if base not in _KEYS:
-        with urllib.request.urlopen(urllib.request.Request(f"{base}/api/window/key", method="POST"), timeout=30) as r:
+        claim = urllib.request.Request(f"{base}/api/window/key", data=json.dumps({"code": WINDOW_CLAIM}).encode(), method="POST",
+                                       headers={"content-type": "application/json"})
+        with urllib.request.urlopen(claim, timeout=30) as r:
             _KEYS[base] = json.loads(r.read())["key"]
     return _KEYS[base]
 
@@ -28,9 +30,9 @@ def _window(base, cid, params):
         return exc.code, json.loads(exc.read())
 
 
-def _cli(base, cid, params):
+def _cli(engine, cid, params):
     args = [sys.executable, str(REPO / "setup" / "cli.py"), cid, "--json", json.dumps(params)]
-    proc = subprocess.run(args, capture_output=True, text=True, timeout=60, env={**__import__("os").environ, "FORMAT_ENGINE_URL": base}, cwd=REPO)
+    proc = subprocess.run(args, capture_output=True, text=True, timeout=60, env={**engine["env"], "FORMAT_ENGINE_URL": engine["base"]}, cwd=REPO)
     return proc.returncode, proc.stdout
 
 
@@ -53,7 +55,7 @@ def test_the_window_route_the_cli_and_mcp_return_the_same_result(client, engine)
     _window(base, "settings.set", {"key": "outsideAgents", "value": "allowed"})
     status, window = _window(base, "settings.set", {"key": "effort", "value": "high"})
     assert status == 200 and window["ok"]
-    code, out = _cli(base, "settings.get", {})
+    code, out = _cli(engine, "settings.get", {})
     assert code == 0, out
     from_cli = json.loads(out)
     status, from_window = _window(base, "settings.get", {})
@@ -68,12 +70,12 @@ def test_the_window_route_the_cli_and_mcp_return_the_same_result(client, engine)
 def test_a_bad_call_fails_the_same_way_everywhere(client, engine):
     set_policy("allowed")
     _window(engine["base"], "settings.set", {"key": "outsideAgents", "value": "allowed"})
-    status, window = _window(engine["base"], "settings.set", {"key": "effort", "value": "loud"})
+    status, window = _window(engine["base"], "conversation.list", {"limit": "many"})
     assert status == 400 and not window["ok"]
     message = window["error"]
-    code, out = _cli(engine["base"], "settings.set", {"key": "effort", "value": "loud"})
+    code, out = _cli(engine, "conversation.list", {"limit": "many"})
     assert message in out
-    mcp = _mcp(client, "settings.set", {"key": "effort", "value": "loud"})
+    mcp = _mcp(client, "conversation.list", {"limit": "many"})
     assert mcp["isError"] and message.split(": ", 1)[1] in mcp["content"][0]["text"]
     status, unknown = _window(engine["base"], "settings.set", {"key": "effort", "value": "low", "extra": 1})
     assert status == 400 and "unknown parameter extra" in unknown["error"]

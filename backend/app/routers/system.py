@@ -31,9 +31,15 @@ def notices() -> str:
 
 
 @router.post("/window/key")
-def claim_window_key(request: Request) -> dict:
-    if window_key.stdout_mode() or window_key.paired(request.scope):
+async def claim_window_key(request: Request) -> dict:
+    if not window_key.claim_open() or window_key.paired(request.scope):
         raise HTTPException(404, "Not Found")
+    try:
+        body = await request.json()
+    except ValueError:
+        body = {}
+    if request.headers.get("x-format-agent") or not window_key.claim_code_ok(body.get("code") if isinstance(body, dict) else None):
+        raise HTTPException(403, "Open FormAT's window from the link its launcher printed in your terminal")
     key = window_key.claim()
     if key is None:
         raise HTTPException(409, "Another window already holds this engine's window key; use that window, or restart FormAT")

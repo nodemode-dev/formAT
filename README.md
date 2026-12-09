@@ -94,7 +94,7 @@
 ./format mcp                                   # MCP server on stdio for Claude Code, Codex, Cursor and Antigravity
 ```
 
-`.mcp.json`, `.codex/config.toml`, `.cursor/mcp.json` and `.agents/mcp_config.json` (Antigravity) are already wired in this repo. FormAT's window asks before an outside agent does anything, and the command line counts as one: under the default, Ask me, these calls wait for your answer in the window. `./format agents sync` regenerates the agent files and `agents/manifest.json`, and `--check` reports any that are out of date. See [`AGENTS.md`](AGENTS.md).
+`.mcp.json`, `.codex/config.toml`, `.cursor/mcp.json` and `.agents/mcp_config.json` (Antigravity) are already wired in this repo. They run `./format mcp`, which sends the agent key FormAT writes to its data folder at start. FormAT's window asks before an outside agent does anything, and the command line counts as one: under the default, Ask me, each call waits for your answer in the window (deny, once, or always for that tool). `./format agents sync` regenerates the agent files and `agents/manifest.json`, and `--check` reports any that are out of date. See [`AGENTS.md`](AGENTS.md).
 
 ## Under the hood
 
@@ -123,7 +123,7 @@ Prefer it in your browser, or want to contribute? Run the web UI straight from t
 git clone git@github.com:nodemode-dev/formAT.git
 cd formAT
 ./format_oc_install   # engine venv, frontend packages, backend/.env from the example
-./format              # engine on 127.0.0.1:8490, web UI at http://localhost:5490
+./format              # engine on 127.0.0.1:8490; open the http://localhost:5490/#claim=... link it prints
 ```
 
 `./format desktop dev` opens the desktop window instead, and `./build_app` builds the desktop app on macOS or Linux.
@@ -134,7 +134,7 @@ On Windows run `.\format.bat install` then `.\format.bat`, never a bare `format`
 |---|---|---|
 | Engine | http://127.0.0.1:8490 | FastAPI; `FORMAT_PORT` overrides |
 | Window (dev) | http://localhost:5490 | Vite, proxies `/api` and `/api/events` |
-| MCP for agents | http://127.0.0.1:8490/mcp | Streamable HTTP; `./format mcp` serves stdio |
+| MCP for agents | http://127.0.0.1:8490/mcp | Streamable HTTP with the `x-format-agent-key` header; `./format mcp` serves stdio and sends it |
 
 Add `ANTHROPIC_API_KEY` in `backend/.env` or in Settings. No key? If Claude Code is installed and signed in, FormAT answers through it on your Claude plan.
 

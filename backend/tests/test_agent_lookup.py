@@ -86,7 +86,10 @@ def test_agents_install_for_every_folder_adds_format_to_antigravitys_file_and_ke
     assert json.loads(cfg.read_text(encoding="utf-8")) == {"mcpServers": {"format": {"serverUrl": "https://example.invalid/mcp"}}}
 
 
-def test_the_project_file_for_antigravity_names_the_engines_mcp_address():
+def test_the_project_file_for_antigravity_runs_the_stdio_bridge_that_sends_the_agent_key():
     data = json.loads((REPO / ".agents" / "mcp_config.json").read_text(encoding="utf-8"))
-    assert data == {"mcpServers": {"format": {"serverUrl": "http://127.0.0.1:8490/mcp"}}}
+    assert data == {"mcpServers": {"format": {"command": "./format", "args": ["mcp"]}}}
+    for name in (".mcp.json", ".cursor/mcp.json"):
+        entry = json.loads((REPO / name).read_text(encoding="utf-8"))["mcpServers"]["format"]
+        assert entry["command"] == "./format" and entry["args"] == ["mcp"] and "url" not in entry, name
     assert subprocess.run(["git", "check-ignore", "-q", ".agents/mcp_config.json"], cwd=REPO).returncode == 1

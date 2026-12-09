@@ -9,13 +9,20 @@ from mcp.server.caching import CacheHint
 from app.agent_guide import command_of, for_agents, tool_name, when
 from app.core import config
 
-Caller = Callable[[str, dict, str], Awaitable[Any]]
+Caller = Callable[..., Awaitable[Any]]
 Catalogue = Callable[[], Awaitable[list[dict]]]
 RESULT_CAP = 60_000
-DESTRUCTIVE = ("delete", "clear", "removeFile", "stop", "close")
+ADDITIVE = frozenset({
+    "artifact.publish", "artifact.share", "artifact.write", "browser.open", "chat.branch", "chat.edit", "chat.send", "connector.connect",
+    "connector.signin", "conversation.create", "conversation.move", "conversation.pin", "conversation.rename", "devices.start", "message.add",
+    "plugin.addConnector", "project.addFile", "project.create", "schedule.create", "schedule.run", "terminal.resize", "terminal.snapshot",
+})
+OPEN_WORLD = ("chat.", "browser.", "marketplace.", "connector.")
+OPEN_WORLD_IDS = frozenset({"plugin.install", "models.list", "schedule.run"})
 IDEMPOTENT = ("get", "list", "read", "status", "set", "update", "rename", "pin", "enable", "move", "connect", "wait", "pending", "info")
+RUN_COMMAND_ARGS = ("id", "params")
 
-INSTRUCTIONS = """Format is the person's local chat and agent workspace on the Claude API. Every tool here is one Format engine command, the same ones its window uses, so what you do appears live in the person's open window. To talk to Claude in Format: send_message (omit conversationId to start a chat), then wait_for_reply with the conversationId it returned. To put a page in front of the person: publish_artifact into a chat (create_conversation first if there is none). list_conversations and get_conversation read chats; run_command runs any command by its dotted id with params. Ids come back in every result; pass them on rather than guessing. Never approve tool calls or answer Claude's questions for the person unless they told you to. Resources hold chat transcripts (format://conversation/{id}) and artifact pages (format://artifact/{id})."""
+INSTRUCTIONS = """Format is the person's local chat and agent workspace on the Claude API. Every tool here is one Format engine command, the same ones its window uses, so what you do appears live in the person's open window. To talk to Claude in Format: send_message (omit conversationId to start a chat), then wait_for_reply with the conversationId it returned. To put a page in front of the person: publish_artifact into a chat (create_conversation first if there is none). list_conversations and get_conversation read chats; run_command runs any command by its dotted id with params. Ids come back in every result; pass them on rather than guessing. Never approve tool calls or answer Claude's questions for the person unless they told you to. Unless the person allowed outside agents in Settings, each call waits while FormAT's window asks the person (deny, once, or always for that tool); terminal, key, setting and approval tools ask every time. A refusal says whether to retry. Resources hold chat transcripts (format://conversation/{id}) and artifact pages (format://artifact/{id})."""
 
 PROMPTS = [
     ("ask_claude_in_format", "Ask Claude something in a new Format chat and bring back the reply", [("question", "What to ask", True)]),
@@ -36,32 +43,63 @@ def _schema(params: dict[str, dict]) -> dict:
         props[name] = p or {}
         if spec.get("required"):
             required.append(name)
-    out: dict = {"type": "object", "properties": props}
+    out: dict = {"type": "object", "properties": props, "additionalProperties": False}
     if required:
         out["required"] = required
     return out
 
 
+def ann(title: str, *, readOnlyHint: bool, destructiveHint: bool, idempotentHint: bool, openWorldHint: bool) -> types.ToolAnnotations:
+    hints = (readOnlyHint, destructiveHint, idempotentHint, openWorldHint)
+    if not isinstance(title, str) or not title.strip():
+        raise TypeError("every MCP tool needs a title")
+    if not all(isinstance(v, bool) for v in hints):
+        raise TypeError(f"{title}: readOnlyHint, destructiveHint, idempotentHint and openWorldHint are each true or false")
+    if readOnlyHint and destructiveHint:
+        raise TypeError(f"{title}: a read-only tool cannot be destructive")
+    return types.ToolAnnotations(title=title, read_only_hint=readOnlyHint, destructive_hint=destructiveHint, idempotent_hint=idempotentHint, open_world_hint=openWorldHint)
+
+
+def hints_of(c: dict) -> types.ToolAnnotations:
+    cid, mutates = c["id"], bool(c["mutates"])
+    return ann(c["label"], readOnlyHint=not mutates, destructiveHint=mutates and cid not in ADDITIVE,
+               idempotentHint=(not mutates) or cid.split(".")[-1].startswith(IDEMPOTENT),
+               openWorldHint=cid.startswith(OPEN_WORLD) or cid in OPEN_WORLD_IDS)
+
+
 def to_tools(catalogue: list[dict]) -> list[types.Tool]:
     tools = []
     for c in catalogue:
-        verb = c["id"].split(".")[-1]
         tools.append(types.Tool(
             name=tool_name(c["id"]), title=c["label"],
             description=describe(c),
             input_schema=_schema(c.get("params") or {}),
-            annotations=types.ToolAnnotations(title=c["label"], read_only_hint=not c["mutates"],
-                                              destructive_hint=c["mutates"] and verb.startswith(DESTRUCTIVE),
-                                              idempotent_hint=(not c["mutates"]) or verb.startswith(IDEMPOTENT), open_world_hint=c["id"].startswith("chat.")),
+            annotations=hints_of(c),
         ))
     tools.append(types.Tool(
         name="run_command", title="Run any Format command",
         description="Runs one Format engine command by its dotted id (for example chat.send, the command behind send_message) with its params object. Use only for a command no other tool here covers; every tool's description ends with its command id.",
         input_schema={"type": "object", "properties": {"id": {"type": "string", "description": "The dotted command id, shown at the end of each tool's description"},
-                                                         "params": {"type": "object", "description": "The command's parameters"}}, "required": ["id"]},
-        annotations=types.ToolAnnotations(title="Run any Format command", read_only_hint=False, destructive_hint=True, idempotent_hint=False),
+                                                         "params": {"type": "object", "description": "The command's parameters"}}, "required": ["id"], "additionalProperties": False},
+        annotations=ann("Run any Format command", readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=True),
     ))
     return tools
+
+
+def unknown_args(tool: str, given: dict, takes) -> str | None:
+    extra = sorted(set(given) - set(takes))
+    if not extra:
+        return None
+    return f"{tool} takes {', '.join(takes) or 'no arguments'}; it has no {', '.join(extra)}. Call it again with only those."
+
+
+def _result(result: Any) -> types.CallToolResult:
+    structured = result if isinstance(result, dict) else {"value": result}
+    return types.CallToolResult(content=[types.TextContent(type="text", text=_text(result))], structured_content=structured)
+
+
+def _error(text: str) -> types.CallToolResult:
+    return types.CallToolResult(content=[types.TextContent(type="text", text=text)], structured_content={"error": text}, is_error=True)
 
 
 def _text(result: Any) -> str:
@@ -100,17 +138,26 @@ def build(call: Caller, catalogue: Catalogue) -> Server:
 
     async def call_tool(ctx, params: types.CallToolRequestParams) -> types.CallToolResult:
         args = dict(params.arguments or {})
+        known = {c["id"]: c for c in await catalogue()}
         if params.name == "run_command":
+            wrong = unknown_args("run_command", args, RUN_COMMAND_ARGS)
+            if wrong:
+                return _error(wrong)
             cid, cparams = str(args.get("id") or ""), args.get("params") or {}
+            if not isinstance(cparams, dict):
+                return _error("run_command: params is an object of the command's parameters")
         else:
-            cid, cparams = command_of(params.name, [c["id"] for c in await catalogue()]), args
-        if not cid:
-            return types.CallToolResult(content=[types.TextContent(type="text", text=f"Format has no tool {params.name}; list the tools again, or use run_command with a dotted command id")], is_error=True)
+            cid, cparams = command_of(params.name, list(known)), args
+        if not cid or cid not in known:
+            return _error(f"Format has no tool {params.name if params.name != 'run_command' else cid}; list the tools again, or use run_command with a dotted command id")
+        wrong = unknown_args(params.name if params.name != "run_command" else cid, cparams, list(known[cid].get("params") or {}))
+        if wrong:
+            return _error(wrong)
         try:
-            result = await call(cid, cparams, client_of(ctx))
+            result = await call(cid, cparams, client_of(ctx), generic=params.name == "run_command")
         except Exception as exc:
-            return types.CallToolResult(content=[types.TextContent(type="text", text=for_agents(str(exc)))], is_error=True)
-        return types.CallToolResult(content=[types.TextContent(type="text", text=_text(result))])
+            return _error(for_agents(str(exc)))
+        return _result(result)
 
     async def list_resources(ctx, params) -> types.ListResourcesResult:
         out: list[types.Resource] = []

@@ -42,6 +42,7 @@ VERSION_SITES = [
     ("src-tauri/tauri.conf.json", r'^  "version": "([^"]+)"'),
 ]
 STRIP_EXEMPT = []
+WINDOW_CLAIM = "a1b2c3d4e5f60718293a4b5c6d7e8f90"
 
 
 def tool_catalogue():
@@ -142,6 +143,27 @@ def bare(app, client):
     return TestClient(app, base_url=own_origin())
 
 
+class _Agent:
+    def __init__(self, client, headers):
+        self.client, self.headers = client, headers
+
+    def request(self, method, url, **kw):
+        return self.client.request(method, url, **{**kw, "headers": {**self.headers, **(kw.get("headers") or {})}})
+
+    def get(self, url, **kw):
+        return self.request("GET", url, **kw)
+
+    def post(self, url, **kw):
+        return self.request("POST", url, **kw)
+
+
+@pytest.fixture(scope="session")
+def agent(client):
+    from app.core import window_key
+
+    return _Agent(client, {window_key.HEADER: "", window_key.AGENT_HEADER: window_key.AGENT_KEY})
+
+
 @pytest.fixture(scope="session")
 def repo_versions():
     found = {}
@@ -173,7 +195,7 @@ def engine():
     port = free_port()
     data = _SANDBOX / "engine-data"
     data.mkdir()
-    env = dict(os.environ, **{DATA_ENV: str(data), PORT_ENV: str(port)})
+    env = dict(os.environ, **{DATA_ENV: str(data), PORT_ENV: str(port), "FORMAT_WINDOW_CLAIM": WINDOW_CLAIM})
     module = APP_MODULE
     proc = subprocess.Popen(
         [sys.executable, "-m", "uvicorn", module, "--host", "127.0.0.1", "--port", str(port)],

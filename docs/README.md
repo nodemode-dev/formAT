@@ -26,7 +26,7 @@ This manual is for people using FormAT. People changing FormAT's code want the d
 
 ```bash
 ./format_oc_install     # once: the engine and the window
-./format                # start; open http://localhost:5490
+./format                # start; open the http://localhost:5490/#claim=... link it prints
 ```
 
 Add your Anthropic key in Settings, API keys, then type in the composer and press Enter.

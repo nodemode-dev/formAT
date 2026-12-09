@@ -20,7 +20,6 @@ MIRROR = ROOT / ".agents" / "skills"
 MANIFEST = ROOT / "agents" / "manifest.json"
 APP = "format"
 DOCK = {"present": False, "positions": [], "tabs": []}
-MCP_URL = "http://127.0.0.1:8490/mcp"
 LOOKUP = ROOT / "backend" / "app" / "engine" / "agent_lookup.py"
 LOOKUP_HASHES = {"1.1.0": "313fcd40541199c920314516026a0b225aeb4915e9a5dc26bf51d1ba05f1da8e"}
 GROUPS = {
@@ -243,7 +242,8 @@ def install(user: bool) -> None:
     from app.engine import agent_lookup
     found = agent_lookup.check(agent_lookup.find("claude", override_vars=("FORMAT_CLAUDE_BIN",)))
     if found.state == "runs":
-        r = agent_lookup.run([found.path, "mcp", "add", "--scope", "user", "--transport", "http", "format", MCP_URL], agent_lookup.child_env(found.path), 60)
+        launcher = ROOT / ("format.bat" if os.name == "nt" else "format")
+        r = agent_lookup.run([found.path, "mcp", "add", "--scope", "user", "format", "--", launcher.as_posix(), "mcp"], agent_lookup.child_env(found.path), 60)
         print(f"[format] Claude Code: {(r.stdout or r.stderr).strip().splitlines()[0] if (r.stdout or r.stderr).strip() else 'done'}")
     else:
         print(f"[format] {agent_lookup.sentence(found, agent_lookup.install('claude'), 'set FORMAT_CLAUDE_BIN to its path')} This repo's .mcp.json covers Claude Code here")

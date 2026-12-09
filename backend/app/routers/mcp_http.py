@@ -10,10 +10,10 @@ _app = None
 _server = None
 
 
-async def _call(cid: str, params: dict, client: str):
+async def _call(cid: str, params: dict, client: str, generic: bool = False):
     def run():
-        agents.require_outside(client, "http", cid, params)
-        agents.refuse_window_only(cid)
+        agents.refuse_window_only(cid, params)
+        agents.require_outside(client, "http", cid, params, generic)
         return agents.outside_result(cid, dispatch(cid, params))
     return await anyio.to_thread.run_sync(run)
 

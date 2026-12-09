@@ -25,9 +25,9 @@ ID_READS = {"/api/uploads/{fid}", "/api/chats/{cid}/files/{rel}", "/api/chats/{c
 
 
 def test_the_open_lists_are_exactly_the_named_routes():
-    assert set(window_key.OPEN) == {"/mcp", "/api/window/key"}
-    assert window_key.OPEN_PREFIXES == ("/api/commands/",)
-    assert set(window_key.PRIVATE_READS) == {"/api/browser/frame"}
+    assert set(window_key.OPEN) == {"/api/window/key"}
+    assert window_key.MCP == "/mcp" and window_key.AGENT_PREFIXES == ("/api/commands/",)
+    assert set(window_key.PRIVATE_READS) == {"/api/browser/frame", "/api/agents/consent"}
 
 
 def test_every_read_route_is_public_addressed_by_a_random_id_or_refused_without_the_window_key(app, bare):
@@ -45,19 +45,20 @@ def test_the_window_reads_the_built_in_browser_frame_with_its_key(client, bare):
     assert bare.get("/api/health").status_code == 200
 
 
-def test_a_command_without_the_window_key_is_an_outside_agent(bare, client):
+def test_a_command_without_the_window_key_is_an_outside_agent(bare, agent, client):
     set_policy("blocked")
     try:
-        answered = [c["id"] for c in catalogue() if bare.post(f"/api/commands/{c['id']}", json={}).status_code != 403]
+        assert [c["id"] for c in catalogue() if bare.post(f"/api/commands/{c['id']}", json={}).status_code != 403] == []
+        answered = [c["id"] for c in catalogue() if agent.post(f"/api/commands/{c['id']}", json={}).status_code != 403]
         assert answered == []
         assert client.post("/api/commands/settings.get", json={}).status_code == 200
     finally:
         set_policy("allowed")
 
 
-def test_an_outside_caller_cannot_change_the_outside_agent_choice(bare):
+def test_an_outside_caller_cannot_change_the_outside_agent_choice(agent):
     set_policy("allowed")
-    r = bare.post("/api/commands/settings.set", json={"key": "outsideAgents", "value": "blocked"})
+    r = agent.post("/api/commands/settings.set", json={"key": "outsideAgents", "value": "blocked"})
     assert r.status_code == 403 and "window" in r.json()["error"]
 
 

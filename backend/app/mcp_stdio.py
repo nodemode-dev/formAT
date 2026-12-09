@@ -6,8 +6,10 @@ import anyio
 import httpx
 
 from app import mcp_server
+from app.core import config, window_key
 
 BASE = os.environ.get("FORMAT_ENGINE_URL", f"http://127.0.0.1:{os.environ.get('FORMAT_PORT', '8490')}")
+GENERIC_HEADER = "x-format-run-command"
 _catalogue: list[dict] | None = None
 
 
@@ -15,8 +17,9 @@ class EngineError(Exception):
     pass
 
 
-async def _request(method: str, path: str, body: dict | None = None, client: str = "") -> dict:
-    headers = {"content-type": "application/json", "x-format-agent": client or "an outside agent"}
+async def _request(method: str, path: str, body: dict | None = None, client: str = "", generic: bool = False) -> dict:
+    headers = {"content-type": "application/json", "x-format-agent": client or "an outside agent",
+               window_key.AGENT_HEADER: window_key.read_agent_key(config.data_dir())} | ({GENERIC_HEADER: "1"} if generic else {})
     try:
         async with httpx.AsyncClient(timeout=600) as http:
             r = await http.request(method, BASE + path, content=json.dumps(body) if body is not None else None, headers=headers)
@@ -28,10 +31,10 @@ async def _request(method: str, path: str, body: dict | None = None, client: str
         raise EngineError(f"Format's engine answered {r.status_code} without JSON") from None
 
 
-async def call(cid: str, params: dict, client: str):
-    out = await _request("POST", f"/api/commands/{cid}", params or {}, client)
+async def call(cid: str, params: dict, client: str, generic: bool = False):
+    out = await _request("POST", f"/api/commands/{cid}", params or {}, client, generic)
     if not out.get("ok"):
-        raise EngineError(out.get("error") or f"{cid} failed")
+        raise EngineError(out.get("error") or out.get("detail") or f"{cid} failed")
     return out.get("result")
 
 

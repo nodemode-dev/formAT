@@ -525,7 +525,7 @@ Changes any of the profile fields; the rest stay as they are. voiceEngine picks 
 
 ### get_agent_access
 
-Whether outside agents (coding agents over MCP) may use Format (outsideAgents: ask, allowed or blocked) and which ones have called since the engine started. Use when a call was refused and you need to know whether outside agents are allowed.
+Whether outside agents (coding agents over MCP) may use Format (outsideAgents: ask, allowed or blocked), which ones have called since the engine started (names as each agent reported them), and which tools the person allowed always for this run. Use when a call was refused and you need to know whether outside agents are allowed.
 
 - read-only · command `agents.status` · params: none
 

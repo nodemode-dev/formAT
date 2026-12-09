@@ -91,6 +91,9 @@ def set_(key: str, value: object) -> dict:
             store.run("DELETE FROM meta WHERE key = ?", (f"setting.{seal.FIELD}",))
         else:
             store.run("INSERT INTO meta(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", (f"setting.{seal.FIELD}", json.dumps(stamp)))
+    if key == "outsideAgents":
+        from app.engine import agents
+        agents.forget_always()
     settings = current()
     events.publish("settings.changed", settings=settings)
     if key == "permissionMode" and value == "auto":
