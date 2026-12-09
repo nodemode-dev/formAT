@@ -1,5 +1,7 @@
+import inspect
 import json
 import os
+import re
 import stat
 import threading
 import time
@@ -415,3 +417,40 @@ def test_the_stdio_bridge_sends_the_agent_key_from_the_data_folder(engine):
 def test_the_stdio_bridge_without_the_key_is_refused(engine):
     got = _stdio_call(engine, {window_key.AGENT_ENV: "not-the-key"})
     assert got["isError"] and "agent key" in got["content"][0]["text"]
+
+
+@pytest.mark.parametrize("url,host", [
+    ("https://evil.example#@good.example/x", "evil.example"),
+    ("https://evil.example?@good.example/x", "evil.example"),
+    ("https://evil.example\\@good.example/x", "evil.example"),
+    ("https://u:p@good.example:8443/p?a=1&api_key=k9", "good.example:8443"),
+])
+def test_a_url_question_shows_the_host_the_connector_will_use(url, host):
+    shown = json.loads(agents.describe_args("connector.add", {"name": "n", "url": url}))["url"]
+    assert host in shown
+    if "#" in url.split("://", 1)[1].split("@")[0] or "?" in url.split("://", 1)[1].split("@")[0] or "\\" in url:
+        assert shown == url
+    else:
+        assert "k9" not in shown and ":p@" not in shown and "/p?a=1&api_key=" in shown
+
+
+CODE_MARKERS = re.compile(r"connectors?\.(add|update|connect|_start)|connect\(|install|subprocess|Popen|terminal\.|schedules\.|\.enable|enabled")
+
+
+def test_every_command_that_starts_wires_or_schedules_code_asks_every_call():
+    from app.engine.commands import REGISTRY
+    missing = []
+    for spec in REGISTRY.values():
+        if not spec.mutates or spec.window_only:
+            continue
+        group = spec.id.split(".")[0]
+        if group in agents.CODE_GROUPS or CODE_MARKERS.search(inspect.getsource(spec.fn)) and spec.id not in agents.NOT_CODE:
+            if not agents.always_asks(spec.id):
+                missing.append(spec.id)
+    assert missing == []
+
+
+@pytest.mark.parametrize("cid", ["plugin.enable", "skill.enable", "skill.create", "skill.add", "browser.install", "schedule.create",
+                                 "schedule.update", "schedule.run", "conversation.setConnector", "connector.signin", "marketplace.sync"])
+def test_code_wiring_commands_ask_every_call(cid):
+    assert agents.always_asks(cid)

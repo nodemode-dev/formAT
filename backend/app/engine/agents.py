@@ -4,6 +4,7 @@ import secrets
 import threading
 import time
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from app.engine import events
 from app.engine.commands import CommandError, command, validate
@@ -14,18 +15,16 @@ OFFERS = ("deny", "once", "always")
 ARGS_CAP = 20_000
 EXEMPT: frozenset[str] = frozenset()
 ALWAYS_ASK_PREFIXES = ("terminal.",)
+CODE_GROUPS = frozenset({"connector", "plugin", "marketplace", "skill", "schedule"})
 ALWAYS_ASK = frozenset({
-    "keys.set", "keys.clear", "tool.approve", "tool.answer", "conversation.allowAll", "settings.set",
-    "connector.add", "connector.update", "connector.connect", "plugin.add", "plugin.install", "plugin.create", "plugin.addConnector",
-    "marketplace.add", "marketplace.update", "skill.installFrom",
+    "keys.set", "keys.clear", "tool.approve", "tool.answer", "conversation.allowAll", "conversation.setConnector", "settings.set", "browser.install",
 })
+NOT_CODE = frozenset({"chat.send"})
 SECRET_ARGS = {"keys.set": {"key"}, "marketplace.add": {"token"}, "connector.add": {"token", "clientSecret"}, "connector.update": {"token"}}
 MAP_ARGS = {"connector.add": {"env", "headers"}}
 URL_ARGS = {"connector.add": {"url"}, "marketplace.add": {"source"}}
 _URL = re.compile(r"^(https?|ssh|git)://", re.I)
 SECRET_NAME = re.compile(r"(?i)token|key|secret|password|passwd|authorization|cookie|credential")
-_USERINFO = re.compile(r"(://)[^/@\s]+@")
-_QUERY_SECRET = re.compile(r"(?i)([?&][^=&#]*(?:token|key|secret|password|auth)[^=&#]*=)[^&#]*")
 _INVISIBLE = re.compile(r"[\u0000-\u0008\u000b-\u001f\u007f​-‏‪-‮⁠-⁩﻿]")
 _REF_SHORT = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:[@#].+)?$")
 _REMOTE = re.compile(r"^(https?|ssh|git)://|^git@")
@@ -62,14 +61,45 @@ def note(client: str, channel: str) -> None:
         entry["calls"] += 1
 
 
+def _mutates(cid: str) -> bool:
+    from app.engine.commands import REGISTRY
+    spec = REGISTRY.get(cid)
+    return spec is None or spec.mutates
+
+
 def always_asks(cid: str) -> bool:
-    return cid in ALWAYS_ASK or cid.startswith(ALWAYS_ASK_PREFIXES)
+    if cid in ALWAYS_ASK or cid.startswith(ALWAYS_ASK_PREFIXES):
+        return True
+    return cid.split(".")[0] in CODE_GROUPS and _mutates(cid)
+
+
+def _mask_query(query: str) -> str:
+    parts = []
+    for part in query.split("&"):
+        name, eq, _ = part.partition("=")
+        parts.append(f"{name}=(hidden)" if eq and SECRET_NAME.search(name) else part)
+    return "&".join(parts)
 
 
 def _mask_url(text: str) -> str:
-    if not _URL.match(text) or any(ch.isspace() for ch in text):
+    if not _URL.match(text) or any(ch.isspace() or ch == "\\" for ch in text):
         return text
-    return _QUERY_SECRET.sub(r"\1(hidden)", _USERINFO.sub(r"\1(hidden)@", text))
+    authority = text.split("://", 1)[1].split("/", 1)[0]
+    if "@" in authority and any(ch in authority.rsplit("@", 1)[0] for ch in "#?"):
+        return text
+    try:
+        parts = urlsplit(text)
+        parts.port
+    except ValueError:
+        return text
+    host = parts.netloc.rsplit("@", 1)[-1]
+    user = ""
+    if "@" in parts.netloc:
+        name, colon, _ = parts.netloc.rsplit("@", 1)[0].partition(":")
+        user = f"{name}:(hidden)@" if colon else "(hidden)@"
+    query = f"?{_mask_query(parts.query)}" if parts.query else ""
+    fragment = f"#{parts.fragment}" if parts.fragment else ""
+    return f"{parts.scheme}://{user}{host}{parts.path}{query}{fragment}"
 
 
 def _shown(cid: str, name: str, value):
