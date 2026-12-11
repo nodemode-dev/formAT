@@ -1509,3 +1509,10 @@ FormAT has its own dock, not the family's shared module, so the shared dock's ag
 - logged: 0.34.0 · 2026-12-11
 
 An engine left running (an app that did not close cleanly, or one started from the Start menu during an update) holds `format-engine.exe` open, so the NSIS installer stopped with an error that the file could not be written. Before installing and before uninstalling, the installer now runs `%SYSDIR%\taskkill.exe /F /T /IM format-engine.exe` (the sidecar's name once Tauri drops the target triple), discards its exit code (none running is fine) and waits 800 ms for Windows to release the file. The family's pattern, as in formpdf. Not run on Windows here.
+
+### src-tauri/src/system_wayland.rs, main.rs · the Linux AppImage uses the system's Wayland libraries
+- refers-to: src-tauri/src/system_wayland.rs `use_system_wayland`; src-tauri/src/main.rs `main`
+- kind: bug-fix
+- logged: 0.34.0 · 2026-12-11
+
+The AppImage carries libwayland from the machine it was built on, and a newer system's Mesa EGL driver needs its own newer copy, so WebKitGTK stopped at start with "Could not create default EGL display: EGL_BAD_PARAMETER" on Wayland desktops. The family's file from FormVis 2.10.1 is copied with its names changed (`FORMAT_BUNDLED_WAYLAND`, the `format:` message) and called first in `main()` on Linux, before the splash's launch mark: inside an AppImage it starts the app once more with the system's libwayland copies in LD_PRELOAD (the loader reads it only at start), and does nothing for deb, rpm and Flatpak or when `FORMAT_BUNDLED_WAYLAND=1`. Not run on a real Wayland desktop here.

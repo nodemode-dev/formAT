@@ -15,6 +15,8 @@ use tauri_plugin_updater::UpdaterExt;
 
 mod engine_start;
 mod reveal;
+#[cfg(target_os = "linux")]
+mod system_wayland;
 #[cfg(windows)]
 mod win_job;
 
@@ -217,6 +219,8 @@ fn open_main(handle: &tauri::AppHandle, port: u16, key: &str) {
 }
 
 fn main() {
+    #[cfg(target_os = "linux")]
+    system_wayland::use_system_wayland();
     reveal::mark_launch();
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| focus_running(app)))
