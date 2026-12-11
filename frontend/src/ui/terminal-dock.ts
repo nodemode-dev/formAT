@@ -59,6 +59,10 @@ export class TerminalDock {
     q(this.root, '.ft-dock-restart').addEventListener('click', () => void this.restart());
     this.ro = new ResizeObserver(() => this.fitActive());
     this.ro.observe(this.stage);
+    document.addEventListener('nm:ui-settings-changed', () => {
+      const theme = this.theme();
+      for (const t of this.tabs.values()) t.term.options.theme = theme;
+    });
   }
 
   async ensure(first?: { kind: ProgramKind; install: boolean }): Promise<void> {
