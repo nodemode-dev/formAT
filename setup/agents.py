@@ -5,6 +5,7 @@ import os
 import re
 import shutil
 import sys
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -221,13 +222,201 @@ def install_antigravity(home: Path, launcher: Path) -> None:
         print(f"[format] added Format to {cfg} (Antigravity)")
 
 
+def launcher_path() -> Path:
+    return ROOT / ("format.bat" if os.name == "nt" else "format")
+
+
+def ours(have, launcher: Path) -> bool:
+    return isinstance(have, dict) and have.get("args") == ["mcp"] and Path(str(have.get("command", ""))).name == launcher.name
+
+
+def grok_config(home: Path, env: dict | None = None) -> Path:
+    env = os.environ if env is None else env
+    return Path(env["GROK_HOME"]) / "config.toml" if env.get("GROK_HOME") else home / ".grok" / "config.toml"
+
+
+def codex_config(home: Path) -> Path:
+    return home / ".codex" / "config.toml"
+
+
+def antigravity_config(home: Path) -> Path:
+    return home / ".gemini" / "config" / "mcp_config.json"
+
+
+def backup(cfg: Path) -> None:
+    if cfg.is_file():
+        kept = cfg.with_name(cfg.name + ".format-backup")
+        shutil.copy2(cfg, kept)
+        print(f"[format] kept the file as it was in {kept}")
+
+
+def write_file(cfg: Path, text: str) -> None:
+    cfg.parent.mkdir(parents=True, exist_ok=True)
+    part = cfg.with_name(cfg.name + f".part-{os.getpid()}")
+    part.write_text(text, encoding="utf-8")
+    if cfg.exists():
+        shutil.copymode(cfg, part)
+    os.replace(part, cfg)
+
+
+def toml_read(cfg: Path) -> tuple[str, dict | None]:
+    try:
+        text = cfg.read_text(encoding="utf-8") if cfg.exists() else ""
+        return text, tomllib.loads(text)
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+        return "", None
+
+
+def toml_value(value) -> str:
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, list):
+        return "[" + ", ".join(toml_value(v) for v in value) + "]"
+    return json.dumps(str(value), ensure_ascii=False)
+
+
+def toml_table(name: str, entry: dict) -> str:
+    return f"[mcp_servers.{name}]\n" + "".join(f"{key} = {toml_value(value)}\n" for key, value in entry.items())
+
+
+def without_table(text: str, name: str) -> str:
+    mine = re.compile(r"""^[ \t]*\[[ \t]*mcp_servers[ \t]*\.[ \t]*(?:%s|"%s"|'%s')[ \t]*(?:\.[^\]\n]*)?\][ \t]*(?:#.*)?$""" % ((re.escape(name),) * 3))
+    out, skipping = [], False
+    for line in text.splitlines(keepends=True):
+        if re.match(r"^[ \t]*\[", line):
+            skipping = bool(mine.match(line.rstrip("\r\n")))
+        if not skipping:
+            out.append(line)
+    return "".join(out)
+
+
+def toml_servers_only(data: dict, name: str, entry: dict | None) -> dict:
+    data = dict(data)
+    servers = {k: v for k, v in data.get("mcp_servers", {}).items() if k != name}
+    if entry is not None:
+        servers[name] = entry
+    if servers:
+        data["mcp_servers"] = servers
+    else:
+        data.pop("mcp_servers", None)
+    return data
+
+
+def toml_change(cfg: Path, launcher: Path, who: str, entry: dict | None) -> None:
+    text, data = toml_read(cfg)
+    servers = None if data is None else data.get("mcp_servers", {})
+    if not isinstance(servers, dict):
+        print(f"[format] {cfg} is not a TOML file with MCP servers Format can read; left alone")
+        return
+    have = servers.get(APP)
+    if have == entry:
+        print(f"[format] {cfg} {'already lists' if entry else 'does not list'} Format ({who})")
+        return
+    if have is not None and not ours(have, launcher):
+        print(f"[format] {cfg} has a server named {APP} that Format did not write; left alone ({who})")
+        return
+    kept = without_table(text, APP).rstrip()
+    if entry is not None:
+        kept = (kept + "\n\n" if kept else "") + toml_table(APP, entry)
+    elif kept:
+        kept += "\n"
+    try:
+        parsed = tomllib.loads(kept)
+        got = toml_servers_only(parsed, APP, parsed.get("mcp_servers", {}).get(APP))
+    except (tomllib.TOMLDecodeError, AttributeError):
+        got = None
+    if got != toml_servers_only(data, APP, entry):
+        print(f"[format] {cfg} does not keep its {APP} server in one [mcp_servers.{APP}] table Format can change alone; left alone ({who})")
+        return
+    backup(cfg)
+    write_file(cfg, kept)
+    print(f"[format] {'added Format to' if entry else 'took Format out of'} {cfg} ({who})")
+
+
+def grok_entry(launcher: Path) -> dict:
+    return {"command": launcher.as_posix(), "args": ["mcp"], "enabled": True}
+
+
+def install_grok(home: Path, launcher: Path) -> None:
+    toml_change(grok_config(home), launcher, "Grok Build", grok_entry(launcher))
+
+
+def uninstall_grok(home: Path, launcher: Path) -> None:
+    toml_change(grok_config(home), launcher, "Grok Build", None)
+
+
+def uninstall_antigravity(home: Path, launcher: Path) -> None:
+    cfg = antigravity_config(home)
+    try:
+        data = json.loads(cfg.read_text(encoding="utf-8") or "{}") if cfg.exists() else {}
+    except (OSError, ValueError):
+        data = None
+    if not isinstance(data, dict) or not isinstance(data.get("mcpServers", {}), dict):
+        print(f"[format] {cfg} is not an MCP servers file Format can read; left alone")
+        return
+    have = data.get("mcpServers", {}).get(APP)
+    if have is None:
+        print(f"[format] {cfg} does not list Format (Antigravity)")
+    elif not ours(have, launcher):
+        print(f"[format] {cfg} has a server named {APP} that Format did not write; left alone (Antigravity)")
+    else:
+        del data["mcpServers"][APP]
+        backup(cfg)
+        write_file(cfg, json.dumps(data, indent=2) + "\n")
+        print(f"[format] took Format out of {cfg} (Antigravity)")
+
+
+def user_files(home: Path) -> list:
+    return [("Claude Code", home / ".claude.json", "mcpServers"), ("Codex", codex_config(home), "mcp_servers"),
+            ("Antigravity", antigravity_config(home), "mcpServers"), ("Grok Build", grok_config(home), "mcp_servers")]
+
+
+def status() -> None:
+    launcher = launcher_path()
+    for who, cfg, key in user_files(Path.home()):
+        if not cfg.is_file():
+            print(f"[format] {who}: {cfg} is not there; Format is not registered for every folder")
+            continue
+        if cfg.suffix == ".toml":
+            data = toml_read(cfg)[1]
+        else:
+            try:
+                data = json.loads(cfg.read_text(encoding="utf-8") or "{}")
+            except (OSError, ValueError):
+                data = None
+        servers = data.get(key, {}) if isinstance(data, dict) else None
+        if not isinstance(servers, dict):
+            print(f"[format] {who}: {cfg} cannot be read")
+        elif APP not in servers:
+            print(f"[format] {who}: {cfg} does not list Format")
+        elif ours(servers[APP], launcher):
+            print(f"[format] {who}: {cfg} lists Format ({servers[APP].get('command')} mcp)")
+        else:
+            print(f"[format] {who}: {cfg} has a server named {APP} that Format did not write")
+
+
+def uninstall() -> None:
+    home, launcher = Path.home(), launcher_path()
+    toml_change(codex_config(home), launcher, "Codex", None)
+    uninstall_antigravity(home, launcher)
+    uninstall_grok(home, launcher)
+    from app.engine import agent_lookup
+    found = agent_lookup.check(agent_lookup.find("claude", override_vars=("FORMAT_CLAUDE_BIN",)))
+    if found.state == "runs":
+        r = agent_lookup.run([found.path, "mcp", "remove", "--scope", "user", APP], agent_lookup.child_env(found.path), 60)
+        print(f"[format] Claude Code: {(r.stdout or r.stderr).strip().splitlines()[0] if (r.stdout or r.stderr).strip() else 'done'}")
+    else:
+        print(f"[format] Claude Code was not changed: {agent_lookup.sentence(found, agent_lookup.install('claude'), 'set FORMAT_CLAUDE_BIN to its path')}")
+    print("[format] this repository's own files (.mcp.json, .codex/config.toml, .cursor/mcp.json, .agents/mcp_config.json) are kept")
+
+
 def install(user: bool) -> None:
     sync()
-    for f, who in ((".mcp.json", "Claude Code (project server; approve it once when asked)"), (".codex/config.toml", "Codex (read when you trust this project)"),
+    for f, who in ((".mcp.json", "Claude Code (project server; approve it once when asked) and Grok Build"), (".codex/config.toml", "Codex (read when you trust this project)"),
                    (".cursor/mcp.json", "Cursor"), (".agents/mcp_config.json", "Antigravity (its agy program, in this folder)")):
         print(f"[format] {'ok  ' if (ROOT / f).is_file() else 'MISSING'} {f}: {who}")
     if not user:
-        print("[format] add --user to also register Format for every folder: Claude Code's user scope if it is installed, Codex's ~/.codex/config.toml and Antigravity's ~/.gemini/config/mcp_config.json; Cursor uses this folder's .cursor/mcp.json")
+        print("[format] add --user to also register Format for every folder: Claude Code's user scope if it is installed, Codex's ~/.codex/config.toml, Antigravity's ~/.gemini/config/mcp_config.json and Grok Build's ~/.grok/config.toml; Cursor uses this folder's .cursor/mcp.json")
         return
     codex = Path.home() / ".codex" / "config.toml"
     text = codex.read_text(encoding="utf-8") if codex.is_file() else ""
@@ -240,6 +429,7 @@ def install(user: bool) -> None:
             f.write(f'\n[mcp_servers.format]\ncommand = "{launcher.as_posix()}"\nargs = ["mcp"]\n')
         print(f"[format] added Format to {codex}")
     install_antigravity(Path.home(), ROOT / ("format.bat" if os.name == "nt" else "format"))
+    install_grok(Path.home(), launcher_path())
     from app.engine import agent_lookup
     found = agent_lookup.check(agent_lookup.find("claude", override_vars=("FORMAT_CLAUDE_BIN",)))
     if found.state == "runs":
@@ -259,8 +449,12 @@ def main() -> None:
         sync()
     elif sub == "install":
         install("--user" in args)
+    elif sub == "uninstall":
+        uninstall()
+    elif sub == "status":
+        status()
     else:
-        raise SystemExit("usage: ./format agents [sync [--check]|install [--user]]")
+        raise SystemExit("usage: ./format agents [sync [--check]|install [--user]|uninstall [--user]|status]")
 
 
 if __name__ == "__main__":
