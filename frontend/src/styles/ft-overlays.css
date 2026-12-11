@@ -146,7 +146,7 @@
 .ft-find .ft-icon-btn { width: var(--ctl-md); height: var(--ctl-md); }
 .ft-find-prev svg { transform: rotate(180deg); }
 ::highlight(ft-find) { background-color: var(--accent-color-dim); color: inherit; }
-::highlight(ft-find-current) { background-color: var(--accent-color); color: var(--surface-0); }
+::highlight(ft-find-current) { background-color: var(--accent-color); color: var(--accent-contrast); }
 
 #toast-root { bottom: var(--space-4); }
 .ft-toast { max-width: 380px; padding: var(--space-2) var(--space-3); border: 1px solid var(--border-light); border-radius: var(--radius-md); background: var(--bg-secondary); color: var(--text-primary); font: var(--fs-12) var(--font-ui); box-shadow: var(--shadow-lg); opacity: 0; transform: translateY(4px); transition: opacity var(--transition-fast), transform var(--transition-fast); overflow-wrap: anywhere; }

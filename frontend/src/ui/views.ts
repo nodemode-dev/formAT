@@ -7,7 +7,10 @@ import { el, esc, modKey, q, setText } from './dom';
 import { ui } from './icons-ft';
 import { openMenu } from './menu';
 import type { PrefsWindow } from './prefs-window';
+import { DEFAULT_ACCENT, THEMES, readChoice, setAccent, setTheme } from './themes';
 import { UI_SCALE_EVENT, UI_SCALE_PRESETS, readScale, setScale } from './ui-scale';
+
+const THEME_IDS = Object.keys(THEMES);
 
 function when(ts: number): string {
   const d = new Date(ts * 1000);
@@ -124,6 +127,14 @@ export class SettingsView {
       <div class="ft-set-actions"><button type="button" class="ft-btn ft-btn-primary ft-save-account">Save</button><span class="ft-saved" aria-live="polite"></span></div>`);
     prefs.add('Appearance', 'palette', `
       <section class="ft-prefs-group">
+        <h3 class="ft-prefs-label">Theme</h3>
+        <div class="ft-prefs-cols">
+          <label class="ft-field"><span>Theme</span><select class="ft-input ft-theme-pick">${THEME_IDS.map((id) => `<option value="${id}">${esc(THEMES[id].label)}</option>`).join('')}</select></label>
+          <div class="ft-field"><span>Accent colour</span><div class="ft-accent-row"><input class="ft-accent-pick" type="color" aria-label="Accent colour"><button type="button" class="ft-btn ft-accent-reset">FormAT gold</button></div></div>
+        </div>
+        <small class="ft-set-note">FORM-DARK and AMOLED Black keep every surface true black. Text on the accent colour turns black or white, whichever reads better.</small>
+      </section>
+      <section class="ft-prefs-group">
         <h3 class="ft-prefs-label">Interface size</h3>
         <div class="ft-prefs-cols">
           <label class="ft-field"><span>Interface size</span><select class="ft-input ft-scale-preset">${UI_SCALE_PRESETS.map((p) => `<option value="${p}">${Math.round(p * 100)}%</option>`).join('')}<option value="custom">Custom</option></select></label>
@@ -232,6 +243,18 @@ export class SettingsView {
         <details class="ft-notices"><summary>Third-party notices</summary><pre class="ft-notices-text" tabindex="0">Loading the notices...</pre></details>
       </section>`);
     prefs.arrange(SECTION_ORDER);
+    const themePick = q<HTMLSelectElement>(this.root, '.ft-theme-pick');
+    const accentPick = q<HTMLInputElement>(this.root, '.ft-accent-pick');
+    const showTheme = (): void => {
+      const now = readChoice();
+      if (themePick.value !== now.theme && THEMES[now.theme]) themePick.value = now.theme;
+      const hex = /^#[0-9a-f]{6}$/i.test(now.accentColor) ? now.accentColor.toLowerCase() : DEFAULT_ACCENT;
+      if (accentPick.value !== hex) accentPick.value = hex;
+    };
+    showTheme();
+    themePick.addEventListener('change', () => setTheme(themePick.value));
+    accentPick.addEventListener('input', () => setAccent(accentPick.value));
+    q(this.root, '.ft-accent-reset').addEventListener('click', () => { setAccent(DEFAULT_ACCENT); showTheme(); });
     const preset = q<HTMLSelectElement>(this.root, '.ft-scale-preset');
     const custom = q<HTMLInputElement>(this.root, '.ft-scale-custom');
     const showScale = (scale: number): void => {

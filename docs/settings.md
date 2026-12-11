@@ -18,6 +18,8 @@ The sections, in order: Account, Appearance, API keys, Tools, Long chats, Memory
 
 | Setting | Does |
 | --- | --- |
+| Theme | 26 themes, six of them light: FORM-DARK (the default for new installs), AMOLED Black, Studio Dark and the rest of the Form family's set; FORM-DARK and AMOLED Black keep every surface true black |
+| Accent colour | the colour of buttons, selections and marks; FormAT gold is the default for new installs, and text on it turns black or white, whichever reads better |
 | Interface size | 75, 90, 100, 110, 125 or 150%, or Custom; everything in the window grows or shrinks together |
 | Custom size, 50 to 200% | any size in that range; Mod+= and Mod+- step by 10%, Mod+0 goes back to 100%, and View has the same three |
 

@@ -30,6 +30,15 @@
   --ft-title-bg: linear-gradient(to bottom, var(--surface-2), var(--surface-1));
   --ft-focus-ring: 2px solid var(--accent-color);
   --ft-side-motion: 180ms var(--ease-glass);
+  --text-on-accent: var(--accent-contrast, #ffffff);
+}
+
+:root[data-oled] {
+  --surface-1: #000000;
+  --surface-raised: #000000;
+  --bg-input: #000000;
+  --group-head: #000000;
+  --ft-title-bg: #000000;
 }
 
 @media (prefers-reduced-motion: reduce) {
