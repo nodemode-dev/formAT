@@ -44,6 +44,9 @@
       "hardenedRuntime": true,
       "entitlements": "entitlements.plist"
     },
+    "windows": {
+      "nsis": { "installerHooks": "./windows/hooks.nsh" }
+    },
     "linux": {
       "deb": { "section": "devel", "recommends": ["gstreamer1.0-plugins-base", "gstreamer1.0-plugins-good", "gstreamer1.0-libav"] },
       "rpm": { "recommends": ["gstreamer1-plugins-base", "gstreamer1-plugins-good"] },

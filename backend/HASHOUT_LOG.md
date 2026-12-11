@@ -1502,3 +1502,10 @@ FormAT has its own dock, not the family's shared module, so the shared dock's ag
 - logged: 0.34.0 · 2026-12-11
 
 `terminal.install {kind, cols, rows}` opens a shell-kind tab titled "Install <Program>" in the workspace that runs `agent_lookup.install_argv(kind)`: the maker's line through PowerShell on Windows (an .exe, so cmd.exe never reads it) and through the login shell with `-l -c` elsewhere. The line is shown dimmed as the tab's first line (kept for restart), so the person sees what runs. A program with no line for this system is refused (409), an unknown kind 404. The window watches the tab end, asks `claudecode.status` again and opens the program when it now runs. It is a `terminal.` command, so an outside agent's call asks every time; Format never installs anything without a person's click or answer.
+
+### src-tauri/windows/hooks.nsh, src-tauri/tauri.conf.json · the Windows installer stops a running engine first
+- refers-to: src-tauri/windows/hooks.nsh `NSIS_HOOK_PREINSTALL`, `NSIS_HOOK_PREUNINSTALL`; src-tauri/tauri.conf.json `bundle.windows.nsis.installerHooks`
+- kind: bug-fix
+- logged: 0.34.0 · 2026-12-11
+
+An engine left running (an app that did not close cleanly, or one started from the Start menu during an update) holds `format-engine.exe` open, so the NSIS installer stopped with an error that the file could not be written. Before installing and before uninstalling, the installer now runs `%SYSDIR%\taskkill.exe /F /T /IM format-engine.exe` (the sidecar's name once Tauri drops the target triple), discards its exit code (none running is fine) and waits 800 ms for Windows to release the file. The family's pattern, as in formpdf. Not run on Windows here.
