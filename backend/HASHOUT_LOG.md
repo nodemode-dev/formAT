@@ -1523,3 +1523,10 @@ The AppImage carries libwayland from the machine it was built on, and a newer sy
 - logged: 0.34.0 · 2026-12-11
 
 An AppImage has no installer, so it never appeared in the applications menu. At start on Linux, after the Wayland restart, `setup` manages the module's state and calls `sync` with `DESKTOP` (`ai.nodemode.format`, the bundle identifier, so the icon name and StartupWMClass match the deb and rpm; the catalogue's one-line summary; Development and Utility). Inside an AppImage it writes `~/.local/share/applications/ai.nodemode.format.desktop` and the hicolor icons, and refreshes them when the AppImage moves; outside one it does nothing. `desktop_entry_status` and `desktop_entry_set(on)` are registered for every system (elsewhere they answer outcome none, appimage false), listed in `APP_COMMANDS` and allowed in the capability, because the window is a remote origin to Tauri. Turning it off writes `desktop-entry-off` in the config folder and removes the entry and icons.
+
+### src-tauri/src/ui_scale.rs, main.rs, build.rs, capabilities/default.json · the interface size is the main window's page zoom
+- refers-to: src-tauri/src/ui_scale.rs (the family's file, unchanged); src-tauri/src/main.rs `on_page_load`, `invoke_handler`; src-tauri/build.rs `APP_COMMANDS`; src-tauri/capabilities/default.json
+- kind: decision
+- logged: 0.34.0 · 2026-12-11
+
+The family's interface size: `ui-scale.json` in the app's config folder (0.5 to 2), applied with `set_zoom` from the builder's `on_page_load`, so a reload paints at the saved size from the first frame; page zoom keeps text sharp and each monitor's own scaling still applies on top. The hook applies it only to the `main` window: the splash is a fixed 360 by 200 card that a zoom would cut off. `ui_scale_get` and `ui_scale_set` are in `APP_COMMANDS` and allowed in the capability with `core:webview:allow-set-webview-zoom`.

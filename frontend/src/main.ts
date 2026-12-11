@@ -3,7 +3,11 @@ import { health, run } from './engine-client/api';
 import { EventStream } from './engine-client/events';
 import { loadWindowKey } from './engine-client/window-key';
 import { mountBootFrame } from './ui/boot-frame';
+import { bootScale, syncScale } from './ui/ui-scale';
 import { VERSION } from './version';
+
+bootScale();
+void syncScale();
 
 interface AppInfo {
   version: string;

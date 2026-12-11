@@ -1318,3 +1318,10 @@ FormAT's dock is its own, not the family's shared module, so the shared dock 2.3
 - logged: 0.34.0 · 2026-12-11
 
 After the first load the window asks the shell `desktop_entry_status` (only in the desktop app; the page has no Tauri there otherwise and the call is skipped). When the outcome is `added`, FormAT's own toast shows one notice with Remove and a dismiss button: "FormAT was added to your applications menu. You can remove it now or turn this off at any time in Settings." The action toast is the existing toast with a button (`notice`): it sits in the fixed toast root, so nothing in the page moves, and unlike the text toast it takes clicks and stays until answered. Settings, About gets a Desktop app group with the switch "Add to the applications menu (AppImage)", hidden unless the app runs as an AppImage; its state comes from the same answer before Settings is first opened, and a failed change puts the switch back.
+
+### src/ui/ui-scale.ts, src/main.ts · the interface size engine
+- refers-to: src/ui/ui-scale.ts (the family's file, unchanged); src/main.ts `bootScale`, `syncScale`
+- kind: decision
+- logged: 0.34.0 · 2026-12-11
+
+`main.ts` calls `bootScale()` before anything else of its own runs, while `#app` is still hidden, so the first painted frame has the saved size. In the desktop app the shell has already set the page zoom and `bootScale` does nothing; in a browser tab it sets CSS `zoom` on the root (`formai.uiScale` in localStorage). `syncScale()` copies the shell's saved value into localStorage so the Settings control shows it.
