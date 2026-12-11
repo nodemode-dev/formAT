@@ -1459,3 +1459,10 @@ Window key claim. `POST /api/window/key` used to hand the key to the first calle
 Free-text and generic calls. `run_command` over MCP, the stdio bridge's `x-format-run-command` and `./format cli` mark a call generic: its question never offers always. Arguments over 20000 characters are refused before asking rather than shown cut.
 
 Not done here: the `format_` name prefix (renaming 118 tools is the owner's call; `command_of` already accepts the underscored ids as a second name); capability URLs (`/api/chats/{id}/files`, `/api/artifacts/{id}`, `/api/uploads/{id}`) stay readable without a key because iframes and images cannot send headers, and their ids are random.
+
+### app/engine/agent_lookup.py and setup/agents.py · the shared finder is the family's 1.2.0
+- refers-to: app/engine/agent_lookup.py (whole file, version 1.2.0); setup/agents.py `LOOKUP_HASHES`; tests/test_agent_lookup.py
+- kind: decision
+- logged: 0.34.0 · 2026-12-11
+
+The family's finder 1.2.0 replaces 1.1.0 byte for byte (SHA-256 83cce4f6826747d70ade7f0340e69602187ca27b8e386e0f913ac06b5bfd911b). It adds Grok (xAI's `grok` program, Grok Build) as the fifth program with its install lines and folders (`~/.grok/bin`; on Windows `%USERPROFILE%\.grok\bin` and `%LOCALAPPDATA%\Programs\grok`), Cursor's own Windows install line, `install_argv` (PowerShell on Windows, the login shell elsewhere) for the Install tabs, and in `start_argv` a retry with Windows short (8.3) names when the program's path and another word both have a space, before a .cmd or .bat start is refused. `LOOKUP_HASHES` now keeps every released version's hash (1.1.0 and 1.2.0), as the family's sprint asks; the file must still match the hash of the version it states.
