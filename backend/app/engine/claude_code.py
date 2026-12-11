@@ -1,5 +1,7 @@
 import json
 import logging
+import os
+import secrets
 import subprocess
 import threading
 import time
@@ -172,21 +174,51 @@ def _system(conversation_id: str) -> str:
     return "\n\n".join(parts)
 
 
-def launch_args(program: str, model_id: str, settings: dict, system: str, launch: Path, servers: dict, blocked: list[str], session: str | None) -> list[str]:
+def private_file(stem: str, suffix: str, text: str) -> Path:
+    from app.engine import lan_cert
+    path = claude_code_sandbox.launch_dir() / f"{stem}-{secrets.token_hex(8)}{suffix}"
+    lan_cert.write_private(path, text.encode("utf-8"))
+    return path
+
+
+def launch_args(program: str, model_id: str, settings: dict, system: str, launch: Path, mcp: Path | None, blocked: list[str], session: str | None,
+                note: Path | None = None, where=str) -> list[str]:
     args = [program, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
             "--permission-prompt-tool", "stdio", "--model", model_id, "--permission-mode", MODES.get(settings.get("permissionMode", "ask"), "manual"),
-            "--settings", str(launch), "--setting-sources", "user",
-            "--append-system-prompt", system, "--add-dir", str(uploads.root()), "--add-dir", str(skills.root())]
+            "--settings", where(launch), "--setting-sources", "user",
+            *(["--append-system-prompt-file", where(note)] if note else ["--append-system-prompt", system]),
+            "--add-dir", where(uploads.root()), "--add-dir", where(skills.root())]
     if settings.get("effort") in ("low", "medium", "high", "xhigh", "max"):
         args += ["--effort", settings["effort"]]
-    if servers:
-        args += ["--mcp-config", json.dumps({"mcpServers": servers})]
+    if mcp:
+        args += ["--mcp-config", where(mcp)]
     if blocked:
         args += ["--disallowedTools", *blocked]
     if session:
         args += ["--resume", session, "--fork-session"]
     claude_code_sandbox.check_args(args)
     return args
+
+
+def start_words(program: str, model_id: str, settings: dict, system: str, launch: Path, mcp: Path | None, blocked: list[str], session: str | None,
+                folder: str, env: dict, made: list[Path]) -> list[str]:
+    args = launch_args(program, model_id, settings, system, launch, mcp, blocked, session)
+    try:
+        return agent_lookup.start_argv(args, env)
+    except agent_lookup.CommandLineRefused:
+        if not agent_lookup.windows():
+            raise
+    note = private_file("note", ".txt", system)
+    made.append(note)
+    try:
+        return agent_lookup.start_argv(launch_args(program, model_id, settings, system, launch, mcp, blocked, session, note), env)
+    except agent_lookup.CommandLineRefused as refused:
+        last = refused
+    try:
+        near = launch_args(program, model_id, settings, system, launch, mcp, blocked, session, note, lambda p: os.path.relpath(p, folder))
+    except ValueError:
+        raise last from None
+    return agent_lookup.start_argv(near, env)
 
 
 def _text_of(c) -> str:
@@ -383,6 +415,7 @@ def run(conversation_id: str, mid: str, model: dict, settings: dict, cancel: thr
     found = info()
     boxed = claude_code_sandbox.support()
     launch: Path | None = None
+    made: list[Path] = []
     from app.engine import connectors
     servers, blocked = connectors.claude_code_servers(settings.get("connectorsOff"))
     meta["claudeCode"] = {"version": found.get("version"), "resumed": session, "sandboxed": boxed["available"]}
@@ -402,9 +435,12 @@ def run(conversation_id: str, mid: str, model: dict, settings: dict, cancel: thr
         if not found["installed"]:
             raise providers.ProviderError(found.get("said") or "Claude Code is not installed: install it from https://claude.com/claude-code and sign in once with `claude`")
         launch = claude_code_sandbox.write_launch(claude_code_sandbox.settings_for(Path(folder), list(settings.get("claudeCodeDomains") or []), [uploads.root(), skills.root()], boxed, claude_code_sandbox.hidden_paths()))
-        args = launch_args(found["path"] or "claude", model["id"], settings, _system(conversation_id), launch, servers, blocked, session)
+        mcp = private_file("mcp", ".json", json.dumps({"mcpServers": servers})) if servers else None
+        if mcp:
+            made.append(mcp)
         run_env = child_env(found["path"])
-        proc = subprocess.Popen(agent_lookup.start_argv(args, run_env), cwd=folder, env=run_env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
+        words = start_words(found["path"] or "claude", model["id"], settings, _system(conversation_id), launch, mcp, blocked, session, folder, run_env, made)
+        proc = subprocess.Popen(words, cwd=folder, env=run_env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
         threading.Thread(target=drain, daemon=True).start()
         threading.Thread(target=watch, daemon=True).start()
         send({"type": "control_request", "request_id": "format-init", "request": {"subtype": "initialize", "hooks": None}})
@@ -473,8 +509,8 @@ def run(conversation_id: str, mid: str, model: dict, settings: dict, cancel: thr
     finally:
         if proc and proc.poll() is None:
             proc.terminate()
-        if launch:
-            launch.unlink(missing_ok=True)
+        for done in ([launch] if launch else []) + made:
+            done.unlink(missing_ok=True)
         chat._close_open_calls(blocks, meta)
         message = update(mid, blocks, meta)
         chat.RUNS.pop(conversation_id, None)

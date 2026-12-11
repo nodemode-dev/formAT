@@ -1473,3 +1473,10 @@ The family's finder 1.2.0 replaces 1.1.0 byte for byte (SHA-256 83cce4f6826747d7
 - logged: 0.34.0 · 2026-12-11
 
 `claudecode.status` reports `grok` after Antigravity, found by finder 1.2.0 or named by `FORMAT_GROK_BIN`. Grok Build reads a project's `.mcp.json` in Claude Code's format, so this repo's `.mcp.json` (the stdio bridge) already connects it to Format; the docs and the Outside agents note name it with the other four. The test stand-ins gain a `grok` program so the status test still starts nothing real.
+
+### app/engine/claude_code.py :: private_file, launch_args, start_words · the Claude Code chat run starts on Windows
+- refers-to: app/engine/claude_code.py `private_file`, `launch_args`, `start_words`, `run`
+- kind: bug-fix
+- logged: 0.34.0 · 2026-12-11
+
+On Windows Claude Code installed by npm is a .cmd shim; when the finder cannot follow it to node, it goes through cmd.exe, which the finder refuses for any word holding `"`, `&`, `%`, a line break and the like. The run passed the connectors as inline JSON (`--mcp-config {"mcpServers": ...}`), always full of double quotes, and the system prompt inline, which has line breaks, so a chat with any connector, and in practice every chat, failed there with CommandLineRefused. The connectors now always go in a private file (0600, `lan_cert.write_private`, in `data/claude-code/` beside the launch settings) whose path is passed; the system prompt stays inline where it passes and otherwise goes in a private note file through `--append-system-prompt-file`. Paths with spaces (`C:\Users\Jane Doe\...`) are first given by their short names inside finder 1.2.0's `start_argv`; where the volume keeps none, the settings, note, connector and `--add-dir` paths are passed relative to the chat's folder, which is the working folder and shares the data folder with them, so no word but the program's path has a space. A refusal is shown only when all three routes fail. Every file made for a run is removed when it ends. The person's message never was a word: it goes to `claude -p --input-format stream-json` on stdin, and still does.
