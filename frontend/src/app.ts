@@ -14,6 +14,7 @@ import { Sidebar } from './ui/sidebar';
 import { AGENT_PROGRAMS, TerminalDock, type ProgramKind } from './ui/terminal-dock';
 import { ArtifactPanel } from './ui/artifact-panel';
 import { FilesPane } from './ui/files-pane';
+import { announceEntry } from './ui/desktop-entry';
 import { interceptDownloads, setDesktop } from './ui/save';
 import { BrowserPane, type BrowserStatus } from './ui/browser-pane';
 import { ProjectsView } from './ui/projects-view';
@@ -299,6 +300,7 @@ export class App {
     this.sidebar.setAccount(account);
     this.settingsView.fill(info, voice.engines);
     setDesktop(!!info.desktop);
+    void announceEntry(() => this.settingsView.fillEntry({ outcome: 'off', appimage: true, enabled: false, path: '' })).then((found) => this.settingsView.fillEntry(found));
     await this.loadModels();
     void this.gallery.refresh();
     this.state.emit('conversations');

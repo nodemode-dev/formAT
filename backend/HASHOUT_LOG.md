@@ -1516,3 +1516,10 @@ An engine left running (an app that did not close cleanly, or one started from t
 - logged: 0.34.0 · 2026-12-11
 
 The AppImage carries libwayland from the machine it was built on, and a newer system's Mesa EGL driver needs its own newer copy, so WebKitGTK stopped at start with "Could not create default EGL display: EGL_BAD_PARAMETER" on Wayland desktops. The family's file from FormVis 2.10.1 is copied with its names changed (`FORMAT_BUNDLED_WAYLAND`, the `format:` message) and called first in `main()` on Linux, before the splash's launch mark: inside an AppImage it starts the app once more with the system's libwayland copies in LD_PRELOAD (the loader reads it only at start), and does nothing for deb, rpm and Flatpak or when `FORMAT_BUNDLED_WAYLAND=1`. Not run on a real Wayland desktop here.
+
+### src-tauri/src/desktop_entry.rs, main.rs, build.rs, capabilities/default.json · the AppImage adds itself to the applications menu
+- refers-to: src-tauri/src/desktop_entry.rs (the family's file, unchanged); src-tauri/src/main.rs `DESKTOP`, `desktop_entry_status`, `desktop_entry_set`, `NoDesktopEntry`, `setup`; src-tauri/build.rs `APP_COMMANDS`; src-tauri/capabilities/default.json
+- kind: decision
+- logged: 0.34.0 · 2026-12-11
+
+An AppImage has no installer, so it never appeared in the applications menu. At start on Linux, after the Wayland restart, `setup` manages the module's state and calls `sync` with `DESKTOP` (`ai.nodemode.format`, the bundle identifier, so the icon name and StartupWMClass match the deb and rpm; the catalogue's one-line summary; Development and Utility). Inside an AppImage it writes `~/.local/share/applications/ai.nodemode.format.desktop` and the hicolor icons, and refreshes them when the AppImage moves; outside one it does nothing. `desktop_entry_status` and `desktop_entry_set(on)` are registered for every system (elsewhere they answer outcome none, appimage false), listed in `APP_COMMANDS` and allowed in the capability, because the window is a remote origin to Tauri. Turning it off writes `desktop-entry-off` in the config folder and removes the entry and icons.

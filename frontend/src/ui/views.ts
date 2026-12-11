@@ -1,6 +1,7 @@
 import { notices, run } from '../engine-client/api';
 import type { AppState, ArtifactSummary, KeyStatus, VoiceEngines } from '../state/app-state';
 import { askDeleteArtifact } from './confirm';
+import { setEntry, type EntryStatus } from './desktop-entry';
 import { el, esc, modKey, q, setText } from './dom';
 import { ui } from './icons-ft';
 import { openMenu } from './menu';
@@ -209,6 +210,11 @@ export class SettingsView {
           <div><dt>Native renderer</dt><dd data-k="native">checking</dd></div>
         </dl>
       </section>
+      <section class="ft-prefs-group ft-entry-group" hidden>
+        <h3 class="ft-prefs-label">Desktop app</h3>
+        <label class="ft-field ft-check"><input type="checkbox" class="ft-entry-on"><span>Add to the applications menu (AppImage)</span></label>
+        <small class="ft-set-note">FormAT keeps its entry in your applications menu pointing at this AppImage. Turn this off to remove the entry and its icon.</small>
+      </section>
       <section class="ft-prefs-group">
         <h3 class="ft-prefs-label">Licences</h3>
         <p class="ft-set-note">FormAT is Apache-2.0. The full licence texts of the software and data that ship with it are below and in THIRD-PARTY-NOTICES.txt beside the app.</p>
@@ -366,6 +372,19 @@ export class SettingsView {
     const none = q(this.root, '.ft-dev-none');
     if (none.hidden === !!devices.length) return;
     none.hidden = !!devices.length;
+  }
+
+  fillEntry(found: EntryStatus | null): void {
+    const group = q(this.root, '.ft-entry-group');
+    const box = q<HTMLInputElement>(group, '.ft-entry-on');
+    if (group.hidden !== !found?.appimage) group.hidden = !found?.appimage;
+    if (box.checked !== !!found?.enabled) box.checked = !!found?.enabled;
+    if (box.dataset.bound) return;
+    box.dataset.bound = '1';
+    box.addEventListener('change', () => {
+      const want = box.checked;
+      void setEntry(want).then((done) => { if (!done) box.checked = !want; });
+    });
   }
 
   fillOutside(): void {

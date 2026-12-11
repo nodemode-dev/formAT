@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The window talks HTTP to its engine; the shell owns the windows, the engine sidecar, downloads, external links and updates. The page the engine serves on 127.0.0.1 is a remote origin to Tauri, so the capability lists that address: on macOS the page sets its menus in the system menu bar (core:default includes the core menu permissions), and the Window and File menus minimize, zoom and close the window.",
+  "description": "The window talks HTTP to its engine; the shell owns the windows, the engine sidecar, downloads, external links and updates. The page the engine serves on 127.0.0.1 is a remote origin to Tauri, so the capability lists that address: on macOS the page sets its menus in the system menu bar (core:default includes the core menu permissions), and the Window and File menus minimize, zoom and close the window. desktop_entry_status and desktop_entry_set say, in a Linux AppImage, whether the app added itself to the applications menu and turn that entry off or on; elsewhere they answer that there is none.",
   "windows": ["splash", "main"],
   "remote": { "urls": ["http://127.0.0.1:*"] },
   "permissions": [
@@ -9,6 +9,8 @@
     "core:window:allow-minimize",
     "core:window:allow-toggle-maximize",
     "core:window:allow-close",
-    "allow-app-ready"
+    "allow-app-ready",
+    "allow-desktop-entry-status",
+    "allow-desktop-entry-set"
   ]
 }
