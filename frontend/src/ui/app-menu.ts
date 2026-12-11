@@ -4,6 +4,7 @@ import { Commands, type Command } from './commands';
 import { isMac } from './dom';
 import { MenuBar, type MenuDef } from './menubar';
 import { MENUS_IN_WINDOW_KEY, NativeMenus, OS_ITEMS, desktopWindow, isMacDesktop, menusInWindow, wantsNativeMenus } from './native-menu';
+import { AGENT_PROGRAMS } from './terminal-dock';
 
 type Layout = 'sidebar' | 'panel' | 'term';
 
@@ -28,6 +29,7 @@ export interface MenuHost {
   compact(): void;
   shortcuts(): void;
   openDemo(id: string): void;
+  agentTab(kind: string, install: boolean): void;
 }
 
 export interface AppMenus {
@@ -137,12 +139,15 @@ export function mountMenus(bar: HTMLElement, host: MenuHost): AppMenus {
 
     { id: 'shortcuts', label: 'Keyboard Shortcuts', keys: ['Mod+/'], run: () => host.shortcuts() },
     { id: 'about', label: 'About FormAT', run: () => host.openSettings('about') },
+    ...AGENT_PROGRAMS.map(([kind, title]): Command => ({ id: `agent-${kind}`, label: `Open ${title}`, run: () => host.agentTab(kind, false) })),
+    ...AGENT_PROGRAMS.map(([kind, title]): Command => ({ id: `install-${kind}`, label: `Install ${title}`, run: () => host.agentTab(kind, true) })),
   );
 
   const menus: MenuDef[] = [
     { label: 'File', items: ['new-chat', 'new-project', 'new-task', '-', 'add-files', '-', { label: 'Settings', items: ['settings', '-', 'settings-account', 'settings-keys'] }, '-', 'close-window'] },
     { label: 'Edit', items: ['undo', 'redo', '-', 'cut', 'copy', 'paste', 'select-all', '-', 'find', '-', 'compact'] },
-    { label: 'View', items: () => ['toggle-sidebar', 'toggle-outputs', 'toggle-terminal', '-', 'toggle-files', 'toggle-browser', 'toggle-background', ...(isMacDesktop() ? ['-', 'menus-in-window'] : [])] },
+    { label: 'View', items: () => ['toggle-sidebar', 'toggle-outputs', 'toggle-terminal',
+      { label: 'Agent Programs', items: [...AGENT_PROGRAMS.map(([kind]) => `agent-${kind}`), '-', ...AGENT_PROGRAMS.map(([kind]) => `install-${kind}`)] }, '-','toggle-files', 'toggle-browser', 'toggle-background', ...(isMacDesktop() ? ['-', 'menus-in-window'] : [])] },
     { label: 'Go', items: ['home', 'palette', '-', 'go-chat', 'go-projects', 'go-artifacts', 'go-scheduled', 'go-customize'] },
     { label: 'Window', items: ['window-minimize', 'window-zoom'] },
     { label: 'Help', items: () => ['shortcuts', '-', ...(demoList().length ? [{ label: 'Demos', items: demoList().map((d) => demoCommand(d.id)) }, '-'] : []), 'about'] },

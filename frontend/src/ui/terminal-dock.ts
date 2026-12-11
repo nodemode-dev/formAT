@@ -5,6 +5,13 @@ import { run } from '../engine-client/api';
 import { socketTicket } from '../engine-client/window-key';
 import { el, esc, modKey, q, setText } from './dom';
 import { ui } from './icons-ft';
+import { openMenu, type MenuItem } from './menu';
+import { notify } from './save';
+
+export const AGENT_PROGRAMS = [['claude', 'Claude Code'], ['codex', 'Codex'], ['cursor', 'Cursor'], ['antigravity', 'Antigravity'], ['grok', 'Grok']] as const;
+export type ProgramKind = (typeof AGENT_PROGRAMS)[number][0];
+
+interface ProgramRow { installed: boolean; finding: string; version?: string | null; said: string }
 
 interface Tab {
   id: string;
@@ -15,6 +22,7 @@ interface Tab {
   tab: HTMLElement;
   socket: WebSocket | null;
   agent: boolean;
+  install?: ProgramKind;
 }
 
 function token(name: string, fallback: string): string {
@@ -28,12 +36,15 @@ export class TerminalDock {
   private tabs = new Map<string, Tab>();
   private active: string | null = null;
   private ro: ResizeObserver;
+  private programs: Record<string, ProgramRow> | null = null;
+  private installing: ProgramKind | null = null;
 
   constructor(onClose: () => void, private appKey: (e: KeyboardEvent) => boolean = () => false) {
     this.root = el(`<section class="ft-dock" aria-label="Terminal">
       <div class="ft-dock-head">
         <div class="ft-dock-tabs" role="tablist"></div>
         <span class="ft-dock-spacer"></span>
+        <button type="button" class="ft-text-btn ft-dock-agents" aria-haspopup="menu" title="Open or install Claude Code, Codex, Cursor, Antigravity or Grok in a tab">${ui('terminal', 16)}<span>Agents</span></button>
         <button type="button" class="ft-icon-btn ft-dock-new" aria-label="New terminal" title="New terminal">${ui('plus', 16)}</button>
         <button type="button" class="ft-text-btn ft-dock-restart" aria-label="Restart terminal" title="Restart this terminal's shell">${ui('retry', 16)}<span>Restart</span></button>
         <button type="button" class="ft-text-btn ft-dock-close" aria-label="Hide terminal" title="Hide terminal (${modKey}J); the shells keep running">${ui('hide', 16)}<span>Hide</span></button>
@@ -43,21 +54,94 @@ export class TerminalDock {
     this.tabsEl = q(this.root, '.ft-dock-tabs');
     this.stage = q(this.root, '.ft-dock-stage');
     q(this.root, '.ft-dock-new').addEventListener('click', () => void this.open());
+    q(this.root, '.ft-dock-agents').addEventListener('click', (e) => void this.agentsMenu(e.currentTarget as HTMLElement));
     q(this.root, '.ft-dock-close').addEventListener('click', onClose);
     q(this.root, '.ft-dock-restart').addEventListener('click', () => void this.restart());
     this.ro = new ResizeObserver(() => this.fitActive());
     this.ro.observe(this.stage);
   }
 
-  async ensure(): Promise<void> {
+  async ensure(first?: { kind: ProgramKind; install: boolean }): Promise<void> {
     const listed = await run<{ terminals: Array<{ id: string; title: string; kind?: string; alive?: boolean }> }>('terminal.list').catch(() => ({ terminals: [] }));
     for (const t of listed.terminals) {
       if (t.kind === 'agent') this.adopt(t);
       else if (t.alive !== false && !this.tabs.has(t.id)) this.mount(t, false, true);
     }
-    if (![...this.tabs.values()].some((t) => !t.agent)) await this.open();
-    else this.fitActive();
+    if (first) {
+      if (first.install) await this.install(first.kind);
+      else await this.program(first.kind);
+      if (![...this.tabs.values()].some((t) => !t.agent)) await this.open();
+    } else if (![...this.tabs.values()].some((t) => !t.agent)) {
+      const found = await this.status().catch(() => null);
+      if (!found?.claude?.installed || !(await this.program('claude', true))) await this.open();
+    } else this.fitActive();
     this.focus();
+  }
+
+  private async status(fresh = false): Promise<Record<string, ProgramRow>> {
+    if (!this.programs || fresh) {
+      const got = await run<{ programs: Record<string, ProgramRow> }>('claudecode.status');
+      this.programs = got.programs;
+    }
+    return this.programs;
+  }
+
+  private size(): { cols: number; rows: number } {
+    const t = this.active ? this.tabs.get(this.active) : null;
+    return { cols: t?.term.cols ?? 100, rows: t?.term.rows ?? 24 };
+  }
+
+  async program(kind: ProgramKind, quiet = false): Promise<boolean> {
+    try {
+      const info = await run<{ id: string; title: string }>('terminal.program', { kind, ...this.size() });
+      this.mount(info, false, true);
+      return true;
+    } catch (err) {
+      if (!quiet) notify(err instanceof Error ? err.message : String(err));
+      this.programs = null;
+      return false;
+    }
+  }
+
+  async install(kind: ProgramKind): Promise<void> {
+    if (this.installing) {
+      const t = [...this.tabs.values()].find((x) => x.install === this.installing);
+      if (t) this.select(t.id);
+      return;
+    }
+    this.installing = kind;
+    try {
+      const info = await run<{ id: string; title: string }>('terminal.install', { kind, ...this.size() });
+      this.mount(info, false, true, kind);
+    } catch (err) {
+      this.installing = null;
+      notify(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  private async installed(t: Tab): Promise<void> {
+    const kind = t.install;
+    if (!kind || this.installing !== kind) return;
+    this.installing = null;
+    const found = await this.status(true).catch(() => null);
+    if (found?.[kind]?.installed) await this.program(kind);
+  }
+
+  private async agentsMenu(anchor: HTMLElement): Promise<void> {
+    const found = this.programs ?? (await this.status().catch(() => null));
+    if (!found) {
+      notify('FormAT could not check which agent programs are installed.');
+      return;
+    }
+    const items = AGENT_PROGRAMS.map(([kind, title]): MenuItem => {
+      const row = found[kind];
+      if (row?.installed) return { label: title, desc: row.version ? `Version ${row.version}` : 'Installed', action: () => void this.program(kind) };
+      if (this.installing === kind) return { label: title, desc: 'Installing in its own tab', chip: 'Installing', chipTone: 'plain', disabled: true };
+      const broken = row?.finding === 'broken';
+      return { label: title, desc: broken ? 'Found but does not start; install it again' : 'Not installed', chip: 'Install', chipTone: broken ? 'warn' : 'plain', action: () => void this.install(kind) };
+    });
+    openMenu(anchor, items, 'up', 0, 'Agent programs');
+    void this.status(true).catch(() => undefined);
   }
 
   adopt(info: { id: string; title: string }): void {
@@ -84,7 +168,7 @@ export class TerminalDock {
     this.mount(info, false, true);
   }
 
-  private mount(info: { id: string; title: string }, agent: boolean, show: boolean): void {
+  private mount(info: { id: string; title: string }, agent: boolean, show: boolean, install?: ProgramKind): void {
     const term = new Terminal({
       fontFamily: token('--font-mono', 'monospace'), fontSize: 13, lineHeight: 1.25, cursorBlink: !agent, disableStdin: agent,
       scrollback: 5000, allowProposedApi: false, theme: this.theme(), overviewRuler: { width: 0 },
@@ -100,7 +184,7 @@ export class TerminalDock {
     });
     this.stage.appendChild(host);
     this.tabsEl.appendChild(tab);
-    const t: Tab = { id: info.id, title: info.title, term, fit, host, tab, socket: null, agent };
+    const t: Tab = { id: info.id, title: info.title, term, fit, host, tab, socket: null, agent, install };
     this.tabs.set(info.id, t);
     term.attachCustomKeyEventHandler((e) => !this.appKey(e));
     term.open(host);
@@ -124,6 +208,7 @@ export class TerminalDock {
       const data = String(msg.data);
       if (data.startsWith('{"type": "exit"}') || data === '{"type":"exit"}') {
         t.term.write('\r\n\x1b[2m[shell exited]\x1b[0m\r\n');
+        void this.installed(t);
         return;
       }
       t.term.write(data);
@@ -176,6 +261,7 @@ export class TerminalDock {
     t.host.remove();
     t.tab.remove();
     this.tabs.delete(id);
+    if (t.install && this.installing === t.install) this.installing = null;
     await run('terminal.close', { id }).catch(() => undefined);
     if (this.active === id) {
       const next = [...this.tabs.keys()].pop();

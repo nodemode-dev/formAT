@@ -12,7 +12,7 @@ export function setDesktop(on: boolean): void {
   else delete document.documentElement.dataset.ftDesktop;
 }
 
-function notify(text: string): void {
+export function notify(text: string): void {
   const host = document.getElementById('toast-root');
   if (!host) return;
   if (!toast) {

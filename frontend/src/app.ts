@@ -11,7 +11,7 @@ import { Palette } from './ui/palette';
 import { type OutputFile, SidePanel, type Used } from './ui/side-panel';
 import type { TaskItem } from './ui/tool-cards';
 import { Sidebar } from './ui/sidebar';
-import { TerminalDock } from './ui/terminal-dock';
+import { AGENT_PROGRAMS, TerminalDock, type ProgramKind } from './ui/terminal-dock';
 import { ArtifactPanel } from './ui/artifact-panel';
 import { FilesPane } from './ui/files-pane';
 import { interceptDownloads, setDesktop } from './ui/save';
@@ -42,6 +42,7 @@ export class App {
   private composer: Composer;
   private chat: ChatView;
   private dock: TerminalDock;
+  private firstTab: { kind: ProgramKind; install: boolean } | undefined;
   private palette: Palette;
   private panel: SidePanel;
   private artifact: ArtifactPanel;
@@ -174,6 +175,8 @@ export class App {
       { label: 'Summarize earlier messages', icon: 'compress', run: () => this.compactNow() },
       { label: 'Account', icon: 'user', run: () => this.openSettings('account') },
       { label: 'Toggle terminal', icon: 'terminal', hint: this.menus.keyLabel('toggle-terminal'), run: () => this.toggle('term') },
+      ...AGENT_PROGRAMS.map(([kind, title]) => ({ label: `Open ${title}`, icon: 'terminal' as const, run: () => this.agentTab(kind, false) })),
+      ...AGENT_PROGRAMS.map(([kind, title]) => ({ label: `Install ${title}`, icon: 'download' as const, run: () => this.agentTab(kind, true) })),
       { label: 'Settings', icon: 'settings', run: () => this.openSettings() },
       { label: 'Customize', icon: 'customize', run: () => this.setView('customize') },
     ], (id) => void this.openChat(id));
@@ -242,6 +245,7 @@ export class App {
       compact: () => this.compactNow(),
       shortcuts: () => this.shortcuts(),
       openDemo: (id) => void this.openDemo(id),
+      agentTab: (kind, install) => this.agentTab(kind as ProgramKind, install),
     });
     document.addEventListener('keydown', (e) => this.keys(e));
     interceptDownloads();
@@ -559,10 +563,20 @@ export class App {
     writePref(PREF[which], next);
     if (which === 'term') {
       this.sidebar.setTerminalOpen(next === 'open');
-      if (next === 'open') void this.dock.ensure();
+      const first = this.firstTab;
+      this.firstTab = undefined;
+      if (next === 'open') void this.dock.ensure(first);
       else this.composer.focus();
     }
     this.syncToggles();
+  }
+
+  agentTab(kind: ProgramKind, install: boolean): void {
+    if (this.layout('term') === 'open') void (install ? this.dock.install(kind) : this.dock.program(kind));
+    else {
+      this.firstTab = { kind, install };
+      this.toggle('term', true);
+    }
   }
 
   private syncToggles(): void {
