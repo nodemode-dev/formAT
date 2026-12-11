@@ -467,7 +467,7 @@ Starts the person's login shell in a real terminal (default folder: the workspac
 
 ### open_agent_program
 
-Starts an agent program (Claude Code, Codex, Cursor, Antigravity or Grok) in a new terminal tab, in its own folder under the workspace, and returns the tab. Claude Code and Grok get FormAT as an MCP server for that tab (entry format_tab), taken out when the tab closes. Refused when the program is not installed or does not start; claudecode.status says which are. Use only when the person asks to start Claude Code, Codex, Cursor, Antigravity or Grok in a terminal tab.
+Starts an agent program (Claude Code, Codex, Cursor, Antigravity or Grok) in a new terminal tab, in its own folder under the workspace, and returns the tab. Each program gets FormAT as an MCP server for that tab (entry format_tab, with the agent key), taken out when the tab closes: Claude Code through --mcp-config, Codex through -c overrides, Grok, Cursor and Antigravity through their project file in the tab's folder (.mcp.json, .cursor/mcp.json, .agents/mcp_config.json), merged with what is there. Refused when the program is not installed or does not start; claudecode.status says which are. Use only when the person asks to start Claude Code, Codex, Cursor, Antigravity or Grok in a terminal tab.
 
 - changes state · command `terminal.program` · params: `kind` string, `cols?` integer, `rows?` integer
 
