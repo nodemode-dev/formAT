@@ -36,6 +36,19 @@ def program(kind: str, cols: int | None = None, rows: int | None = None) -> dict
         raise CommandError(str(exc), 409) from None
 
 
+@command("terminal.install", "Install an agent program", {"kind": {"type": "string", "required": True, "description": "claude, codex, cursor, antigravity or grok"},
+                                                          "cols": {"type": "integer"}, "rows": {"type": "integer"}},
+         description="Runs the maker's install command for an agent program on this computer (PowerShell on Windows, the login shell elsewhere) in a new terminal tab titled Install <program>, shows the command first, and returns the tab. Refused for a program with no install command on this system.")
+def install(kind: str, cols: int | None = None, rows: int | None = None) -> dict:
+    from app.engine import agent_tabs
+    try:
+        return agent_tabs.install(kind, cols, rows).describe()
+    except agent_tabs.TabError as exc:
+        raise CommandError(str(exc), exc.status) from None
+    except OSError as exc:
+        raise CommandError(str(exc), 409) from None
+
+
 @command("terminal.list", "Terminals", mutates=False, description="Open terminals with their ids, titles, folders and whether the shell is still running. kind is shell, or agent for the read-only Claude tab where every bash command Claude runs, and its output, appears live.")
 def list_() -> dict:
     items = [s.describe() for s in terminal.SESSIONS.values()]

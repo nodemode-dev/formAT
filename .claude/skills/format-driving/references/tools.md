@@ -447,6 +447,12 @@ Ends the shell and closes the terminal. Use when a terminal you opened is no lon
 
 - changes state · command `terminal.close` · params: `id` string
 
+### install_agent_program
+
+Runs the maker's install command for an agent program on this computer (PowerShell on Windows, the login shell elsewhere) in a new terminal tab titled Install [program], shows the command first, and returns the tab. Refused for a program with no install command on this system. Use only when the person asks to install Claude Code, Codex, Cursor, Antigravity or Grok on this computer.
+
+- changes state · command `terminal.install` · params: `kind` string, `cols?` integer, `rows?` integer
+
 ### list_terminals
 
 Open terminals with their ids, titles, folders and whether the shell is still running. kind is shell, or agent for the read-only Claude tab where every bash command Claude runs, and its output, appears live. Use to find terminal ids, including the read-only Claude tab.

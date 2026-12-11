@@ -109,3 +109,14 @@ def open_program(kind: str, cols: int | None = None, rows: int | None = None) ->
         raise
     session.on_close.extend(undo)
     return session
+
+
+def install(kind: str, cols: int | None = None, rows: int | None = None) -> terminal.Session:
+    if kind not in claude_code.PROGRAMS:
+        raise TabError(f"No agent program {kind}; one of {', '.join(claude_code.PROGRAMS)}", 404)
+    env = terminal._env()
+    words = agent_lookup.install_argv(kind, env)
+    if not words:
+        raise TabError(f"FormAT has no install command for {title(kind)} on this system", 409)
+    shown = f"\x1b[2m{agent_lookup.install(kind)}\x1b[0m\r\n"
+    return terminal.open_session(str(config.workspace_dir()), cols or 100, rows or 30, f"Install {title(kind)}", words, env, "shell", shown)

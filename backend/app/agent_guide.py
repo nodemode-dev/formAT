@@ -111,6 +111,7 @@ GUIDE: dict[str, tuple[str, str]] = {
     "terminal.close": ("close_terminal", "Use when a terminal you opened is no longer needed."),
     "terminal.list": ("list_terminals", "Use to find terminal ids, including the read-only Claude tab."),
     "terminal.open": ("open_terminal", "Use when you need a shell the person can watch live in Format's terminal dock."),
+    "terminal.install": ("install_agent_program", "Use only when the person asks to install Claude Code, Codex, Cursor, Antigravity or Grok on this computer."),
     "terminal.program": ("open_agent_program", "Use only when the person asks to start Claude Code, Codex, Cursor, Antigravity or Grok in a terminal tab."),
     "terminal.read": ("read_terminal", "Use after write_terminal, to read what the command printed."),
     "terminal.resize": ("resize_terminal", "Use rarely; the window keeps terminal sizes in step itself."),
