@@ -16,8 +16,9 @@ from app.harness import content
 
 log = logging.getLogger("format.claude_code")
 KEEP_ENV = frozenset({"CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CONFIG_DIR"})
-PROGRAMS = ("claude", "codex", "cursor", "antigravity")
-OVERRIDES = {"claude": ("FORMAT_CLAUDE_BIN",), "codex": ("FORMAT_CODEX_BIN",), "cursor": ("FORMAT_CURSOR_BIN",), "antigravity": ("FORMAT_ANTIGRAVITY_BIN",)}
+PROGRAMS = ("claude", "codex", "cursor", "antigravity", "grok")
+OVERRIDES = {"claude": ("FORMAT_CLAUDE_BIN",), "codex": ("FORMAT_CODEX_BIN",), "cursor": ("FORMAT_CURSOR_BIN",), "antigravity": ("FORMAT_ANTIGRAVITY_BIN",),
+             "grok": ("FORMAT_GROK_BIN",)}
 ALLOW_NAMES = {"Bash": "bash", "Write": "write", "Edit": "edit", "MultiEdit": "edit", "NotebookEdit": "edit"}
 FILE_TOOLS = {"Bash", "Write", "Edit", "MultiEdit", "NotebookEdit"}
 MODES = {"ask": "manual", "auto": "acceptEdits", "plan": "plan"}
@@ -101,7 +102,7 @@ def decision_for(short: str, settings: dict, conversation_id: str | None = None)
 
 
 @command("claudecode.status", "Claude Code", mutates=False,
-         description="Whether the Claude Code CLI is installed (its path and version) and which engine answers chats now: api (the Anthropic API key) or claude-code (the person's own Claude Code sign-in). programs says the same for each agent program FormAT looks for: claude, codex, cursor and antigravity (finding is runs, broken or missing; said is the sentence to show). sandbox says whether Claude Code's own sandbox is on for its commands here (sandboxed, the host names they may reach from setting claudeCodeDomains, and note, the sentence to show).")
+         description="Whether the Claude Code CLI is installed (its path and version) and which engine answers chats now: api (the Anthropic API key) or claude-code (the person's own Claude Code sign-in). programs says the same for each agent program FormAT looks for: claude, codex, cursor, antigravity and grok (finding is runs, broken or missing; said is the sentence to show). sandbox says whether Claude Code's own sandbox is on for its commands here (sandboxed, the host names they may reach from setting claudeCodeDomains, and note, the sentence to show).")
 def status() -> dict:
     found = info(fresh=True)
     try:

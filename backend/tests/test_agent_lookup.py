@@ -10,7 +10,7 @@ import sys
 from conftest import AGENT_CALLS, REPO
 
 LOOKUP = "backend/app/engine/agent_lookup.py"
-FOUR = ["claude", "codex", "cursor", "antigravity"]
+FIVE = ["claude", "codex", "cursor", "antigravity", "grok"]
 
 
 def _agents():
@@ -49,21 +49,21 @@ def test_the_shared_finder_imports_nothing_from_the_app():
     assert not [name for name in imports if name.split(".")[0] == "app"]
 
 
-def test_the_status_reports_the_four_agent_programs_and_starts_only_stand_ins(app):
+def test_the_status_reports_the_five_agent_programs_and_starts_only_stand_ins(app):
     if sys.platform == "win32":
         return
     before = len(AGENT_CALLS.read_text(encoding="utf-8").splitlines()) if AGENT_CALLS.exists() else 0
     status = importlib.import_module("app.engine.commands").dispatch("claudecode.status", {})
     programs = status["programs"]
-    assert list(programs) == FOUR
-    assert [programs[k]["title"] for k in FOUR] == ["Claude Code", "Codex", "Cursor", "Antigravity"]
-    for kind, name in zip(FOUR, ("claude", "codex", "cursor-agent", "agy")):
+    assert list(programs) == FIVE
+    assert [programs[k]["title"] for k in FIVE] == ["Claude Code", "Codex", "Cursor", "Antigravity", "Grok"]
+    for kind, name in zip(FIVE, ("claude", "codex", "cursor-agent", "agy", "grok")):
         row = programs[kind]
         assert row["finding"] == "runs" and row["installed"] is True and row["version"] == "0.0.0", row
         assert row["path"].endswith("/bin/" + name) and row["how"] == "path" and row["signedIn"] is None and row["install"]
     assert status["installed"] is True and status["path"] == programs["claude"]["path"] and status["version"] == "0.0.0"
     started = AGENT_CALLS.read_text(encoding="utf-8").splitlines()[before:]
-    assert started and set(started) <= {"claude --version", "codex --version", "cursor-agent --version", "agy --version"}
+    assert started and set(started) <= {"claude --version", "codex --version", "cursor-agent --version", "agy --version", "grok --version"}
 
 
 def test_agents_install_for_every_folder_adds_format_to_antigravitys_file_and_keeps_the_rest(tmp_path):

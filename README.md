@@ -91,7 +91,7 @@
 ./format cli list                              # every engine command
 ./format cli chat.send text="..."              # chat from a terminal or an agent
 ./format cli chat.wait conversationId=...      # wait for the reply
-./format mcp                                   # MCP server on stdio for Claude Code, Codex, Cursor and Antigravity
+./format mcp                                   # MCP server on stdio for Claude Code, Codex, Cursor, Antigravity and Grok
 ```
 
 `.mcp.json`, `.codex/config.toml`, `.cursor/mcp.json` and `.agents/mcp_config.json` (Antigravity) are already wired in this repo. They run `./format mcp`, which sends the agent key FormAT writes to its data folder at start. FormAT's window asks before an outside agent does anything, and the command line counts as one: under the default, Ask me, each call waits for your answer in the window (deny, once, or always for that tool). `./format agents sync` regenerates the agent files and `agents/manifest.json`, and `--check` reports any that are out of date. See [`AGENTS.md`](AGENTS.md).

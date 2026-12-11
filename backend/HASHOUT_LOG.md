@@ -1466,3 +1466,10 @@ Not done here: the `format_` name prefix (renaming 118 tools is the owner's call
 - logged: 0.34.0 · 2026-12-11
 
 The family's finder 1.2.0 replaces 1.1.0 byte for byte (SHA-256 83cce4f6826747d70ade7f0340e69602187ca27b8e386e0f913ac06b5bfd911b). It adds Grok (xAI's `grok` program, Grok Build) as the fifth program with its install lines and folders (`~/.grok/bin`; on Windows `%USERPROFILE%\.grok\bin` and `%LOCALAPPDATA%\Programs\grok`), Cursor's own Windows install line, `install_argv` (PowerShell on Windows, the login shell elsewhere) for the Install tabs, and in `start_argv` a retry with Windows short (8.3) names when the program's path and another word both have a space, before a .cmd or .bat start is refused. `LOOKUP_HASHES` now keeps every released version's hash (1.1.0 and 1.2.0), as the family's sprint asks; the file must still match the hash of the version it states.
+
+### app/engine/claude_code.py :: PROGRAMS, OVERRIDES · Grok is the fifth agent program
+- refers-to: app/engine/claude_code.py `PROGRAMS`, `OVERRIDES`, `status`; tests/conftest.py `AGENT_STAND_INS`; tests/test_agent_lookup.py
+- kind: decision
+- logged: 0.34.0 · 2026-12-11
+
+`claudecode.status` reports `grok` after Antigravity, found by finder 1.2.0 or named by `FORMAT_GROK_BIN`. Grok Build reads a project's `.mcp.json` in Claude Code's format, so this repo's `.mcp.json` (the stdio bridge) already connects it to Format; the docs and the Outside agents note name it with the other four. The test stand-ins gain a `grok` program so the status test still starts nothing real.
