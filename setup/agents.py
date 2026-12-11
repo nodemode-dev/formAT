@@ -21,7 +21,8 @@ MANIFEST = ROOT / "agents" / "manifest.json"
 APP = "format"
 DOCK = {"present": False, "positions": [], "tabs": []}
 LOOKUP = ROOT / "backend" / "app" / "engine" / "agent_lookup.py"
-LOOKUP_HASHES = {"1.1.0": "313fcd40541199c920314516026a0b225aeb4915e9a5dc26bf51d1ba05f1da8e"}
+LOOKUP_HASHES = {"1.1.0": "313fcd40541199c920314516026a0b225aeb4915e9a5dc26bf51d1ba05f1da8e",
+                 "1.2.0": "83cce4f6826747d70ade7f0340e69602187ca27b8e386e0f913ac06b5bfd911b"}
 GROUPS = {
     "chat": "Chat with Claude", "conversation": "Chats", "message": "Chats", "artifact": "Artifacts", "files": "Chat files and outputs", "outputs": "Chat files and outputs",
     "tasks": "Chat files and outputs", "project": "Projects", "memory": "Memory", "skill": "Skills", "connector": "Connectors", "schedule": "Scheduled tasks",

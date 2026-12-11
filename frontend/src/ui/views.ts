@@ -1,10 +1,16 @@
 import { notices, run } from '../engine-client/api';
 import type { AppState, ArtifactSummary, KeyStatus, VoiceEngines } from '../state/app-state';
+import { formatKeys } from './commands';
 import { askDeleteArtifact } from './confirm';
+import { setEntry, type EntryStatus } from './desktop-entry';
 import { el, esc, modKey, q, setText } from './dom';
 import { ui } from './icons-ft';
 import { openMenu } from './menu';
 import type { PrefsWindow } from './prefs-window';
+import { DEFAULT_ACCENT, THEMES, readChoice, setAccent, setTheme } from './themes';
+import { UI_SCALE_EVENT, UI_SCALE_PRESETS, readScale, setScale } from './ui-scale';
+
+const THEME_IDS = Object.keys(THEMES);
 
 function when(ts: number): string {
   const d = new Date(ts * 1000);
@@ -98,9 +104,9 @@ interface PairedDevice { id: string; name: string; created: number; seen: number
 interface PairRequest { id: string; name: string; check: string; created: number }
 interface DevicesStatus { on: boolean; port: number; urls: string[]; pairUrl: string | null; qr: string | null; pairExpiresIn?: number | null; fingerprint?: string | null; devices?: PairedDevice[]; pending?: PairRequest[] }
 
-export type SettingsSection = 'Account' | 'API keys' | 'Tools' | 'Long chats' | 'Memory' | 'Voice' | 'Other devices' | 'Outside agents' | 'About';
+export type SettingsSection = 'Account' | 'Appearance' | 'API keys' | 'Tools' | 'Long chats' | 'Memory' | 'Voice' | 'Other devices' | 'Outside agents' | 'About';
 
-const SECTION_ORDER: SettingsSection[] = ['Account', 'API keys', 'Tools', 'Long chats', 'Memory', 'Voice', 'Other devices', 'Outside agents', 'About'];
+const SECTION_ORDER: SettingsSection[] = ['Account', 'Appearance', 'API keys', 'Tools', 'Long chats', 'Memory', 'Voice', 'Other devices', 'Outside agents', 'About'];
 
 export class SettingsView {
   private root: HTMLElement;
@@ -119,6 +125,23 @@ export class SettingsView {
         <label class="ft-field"><span>Send with</span><select class="ft-input" data-a="sendKey"><option value="enter">Enter (Shift+Enter for a new line)</option><option value="modEnter">${esc(modKey)}Enter (Enter for a new line)</option></select></label>
       </section>
       <div class="ft-set-actions"><button type="button" class="ft-btn ft-btn-primary ft-save-account">Save</button><span class="ft-saved" aria-live="polite"></span></div>`);
+    prefs.add('Appearance', 'palette', `
+      <section class="ft-prefs-group">
+        <h3 class="ft-prefs-label">Theme</h3>
+        <div class="ft-prefs-cols">
+          <label class="ft-field"><span>Theme</span><select class="ft-input ft-theme-pick">${THEME_IDS.map((id) => `<option value="${id}">${esc(THEMES[id].label)}</option>`).join('')}</select></label>
+          <div class="ft-field"><span>Accent colour</span><div class="ft-accent-row"><input class="ft-accent-pick" type="color" aria-label="Accent colour"><button type="button" class="ft-btn ft-accent-reset">FormAT gold</button></div></div>
+        </div>
+        <small class="ft-set-note">FORM-DARK and AMOLED Black keep every surface true black. Text on the accent colour turns black or white, whichever reads better.</small>
+      </section>
+      <section class="ft-prefs-group">
+        <h3 class="ft-prefs-label">Interface size</h3>
+        <div class="ft-prefs-cols">
+          <label class="ft-field"><span>Interface size</span><select class="ft-input ft-scale-preset">${UI_SCALE_PRESETS.map((p) => `<option value="${p}">${Math.round(p * 100)}%</option>`).join('')}<option value="custom">Custom</option></select></label>
+          <label class="ft-field"><span>Custom size, 50 to 200%</span><input class="ft-input ft-scale-custom" type="number" min="50" max="200" step="5" inputmode="numeric"></label>
+        </div>
+        <small class="ft-set-note">${esc(formatKeys('Mod+='))} and ${esc(formatKeys('Mod+-'))} make everything larger or smaller, and ${esc(formatKeys('Mod+0'))} goes back to 100%. View has the same three.</small>
+      </section>`);
     prefs.add('Voice', 'mic', `
       <section class="ft-prefs-group">
         <h3 class="ft-prefs-label">Dictation</h3>
@@ -172,7 +195,7 @@ export class SettingsView {
         <small class="ft-set-note ft-dev-none">No devices are paired.</small>
       </section>`);
     prefs.add('Outside agents', 'plug', `
-      <p class="ft-set-note">While FormAT runs it is an MCP server at <code>http://127.0.0.1:8490/mcp</code>, and <code>./format mcp</code> serves the same over stdio, so Claude Code, Codex, Cursor, Antigravity and other agents on this computer can chat, publish artifacts and run any FormAT command. Agents need the agent key FormAT writes to its data folder at start, which <code>./format mcp</code> sends for them. Ask shows a prompt here for each call, naming the tool and its arguments: deny it, allow it once, or always allow that tool until FormAT restarts. Terminal, key, setting and approval tools ask every time, even when Allowed.</p>
+      <p class="ft-set-note">While FormAT runs it is an MCP server at <code>http://127.0.0.1:8490/mcp</code>, and <code>./format mcp</code> serves the same over stdio, so Claude Code, Codex, Cursor, Antigravity, Grok and other agents on this computer can chat, publish artifacts and run any FormAT command. Agents need the agent key FormAT writes to its data folder at start, which <code>./format mcp</code> sends for them. Ask shows a prompt here for each call, naming the tool and its arguments: deny it, allow it once, or always allow that tool until FormAT restarts. Terminal, key, setting and approval tools ask every time, even when Allowed.</p>
       <section class="ft-prefs-group">
         <h3 class="ft-prefs-label">Access</h3>
         <label class="ft-field"><span>Agents on this computer</span><select class="ft-input" data-g="outsideAgents"><option value="ask">Ask me</option><option value="allowed">Allowed</option><option value="blocked">Blocked</option></select></label>
@@ -209,12 +232,45 @@ export class SettingsView {
           <div><dt>Native renderer</dt><dd data-k="native">checking</dd></div>
         </dl>
       </section>
+      <section class="ft-prefs-group ft-entry-group" hidden>
+        <h3 class="ft-prefs-label">Desktop app</h3>
+        <label class="ft-field ft-check"><input type="checkbox" class="ft-entry-on"><span>Add to the applications menu (AppImage)</span></label>
+        <small class="ft-set-note">FormAT keeps its entry in your applications menu pointing at this AppImage. Turn this off to remove the entry and its icon.</small>
+      </section>
       <section class="ft-prefs-group">
         <h3 class="ft-prefs-label">Licences</h3>
         <p class="ft-set-note">FormAT is Apache-2.0. The full licence texts of the software and data that ship with it are below and in THIRD-PARTY-NOTICES.txt beside the app.</p>
         <details class="ft-notices"><summary>Third-party notices</summary><pre class="ft-notices-text" tabindex="0">Loading the notices...</pre></details>
       </section>`);
     prefs.arrange(SECTION_ORDER);
+    const themePick = q<HTMLSelectElement>(this.root, '.ft-theme-pick');
+    const accentPick = q<HTMLInputElement>(this.root, '.ft-accent-pick');
+    const showTheme = (): void => {
+      const now = readChoice();
+      if (themePick.value !== now.theme && THEMES[now.theme]) themePick.value = now.theme;
+      const hex = /^#[0-9a-f]{6}$/i.test(now.accentColor) ? now.accentColor.toLowerCase() : DEFAULT_ACCENT;
+      if (accentPick.value !== hex) accentPick.value = hex;
+    };
+    showTheme();
+    themePick.addEventListener('change', () => setTheme(themePick.value));
+    accentPick.addEventListener('input', () => setAccent(accentPick.value));
+    q(this.root, '.ft-accent-reset').addEventListener('click', () => { setAccent(DEFAULT_ACCENT); showTheme(); });
+    const preset = q<HTMLSelectElement>(this.root, '.ft-scale-preset');
+    const custom = q<HTMLInputElement>(this.root, '.ft-scale-custom');
+    const showScale = (scale: number): void => {
+      const value = (UI_SCALE_PRESETS as readonly number[]).includes(scale) ? String(scale) : 'custom';
+      if (preset.value !== value) preset.value = value;
+      const pct = String(Math.round(scale * 100));
+      if (custom.value !== pct) custom.value = pct;
+    };
+    showScale(readScale());
+    preset.addEventListener('change', () => { if (preset.value !== 'custom') void setScale(Number(preset.value)); else custom.focus(); });
+    custom.addEventListener('change', () => {
+      const pct = Number(custom.value);
+      if (Number.isFinite(pct) && custom.value !== '') void setScale(pct / 100);
+      else custom.value = String(Math.round(readScale() * 100));
+    });
+    document.addEventListener(UI_SCALE_EVENT, (e) => showScale((e as CustomEvent<{ scale: number }>).detail.scale));
     const shown = q<HTMLDetailsElement>(this.root, '.ft-notices');
     let asked = false;
     shown.addEventListener('toggle', () => {
@@ -366,6 +422,19 @@ export class SettingsView {
     const none = q(this.root, '.ft-dev-none');
     if (none.hidden === !!devices.length) return;
     none.hidden = !!devices.length;
+  }
+
+  fillEntry(found: EntryStatus | null): void {
+    const group = q(this.root, '.ft-entry-group');
+    const box = q<HTMLInputElement>(group, '.ft-entry-on');
+    if (group.hidden !== !found?.appimage) group.hidden = !found?.appimage;
+    if (box.checked !== !!found?.enabled) box.checked = !!found?.enabled;
+    if (box.dataset.bound) return;
+    box.dataset.bound = '1';
+    box.addEventListener('change', () => {
+      const want = box.checked;
+      void setEntry(want).then((done) => { if (!done) box.checked = !want; });
+    });
   }
 
   fillOutside(): void {

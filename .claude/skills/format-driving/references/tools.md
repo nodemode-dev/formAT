@@ -447,6 +447,12 @@ Ends the shell and closes the terminal. Use when a terminal you opened is no lon
 
 - changes state · command `terminal.close` · params: `id` string
 
+### install_agent_program
+
+Runs the maker's install command for an agent program on this computer (PowerShell on Windows, the login shell elsewhere) in a new terminal tab titled Install [program], shows the command first, and returns the tab. Refused for a program with no install command on this system. Use only when the person asks to install Claude Code, Codex, Cursor, Antigravity or Grok on this computer.
+
+- changes state · command `terminal.install` · params: `kind` string, `cols?` integer, `rows?` integer
+
 ### list_terminals
 
 Open terminals with their ids, titles, folders and whether the shell is still running. kind is shell, or agent for the read-only Claude tab where every bash command Claude runs, and its output, appears live. Use to find terminal ids, including the read-only Claude tab.
@@ -458,6 +464,12 @@ Open terminals with their ids, titles, folders and whether the shell is still ru
 Starts the person's login shell in a real terminal (default folder: the workspace) and returns its id. Use when you need a shell the person can watch live in Format's terminal dock.
 
 - changes state · command `terminal.open` · params: `cwd?` string, `cols?` integer, `rows?` integer, `title?` string
+
+### open_agent_program
+
+Starts an agent program (Claude Code, Codex, Cursor, Antigravity or Grok) in a new terminal tab, in its own folder under the workspace, and returns the tab. Claude Code and Grok get FormAT as an MCP server for that tab (entry format_tab), taken out when the tab closes. Refused when the program is not installed or does not start; claudecode.status says which are. Use only when the person asks to start Claude Code, Codex, Cursor, Antigravity or Grok in a terminal tab.
+
+- changes state · command `terminal.program` · params: `kind` string, `cols?` integer, `rows?` integer
 
 ### read_terminal
 
@@ -567,7 +579,7 @@ Whether the built-in browser is installed and open, and its current page (url, t
 
 ### get_claude_code_status
 
-Whether the Claude Code CLI is installed (its path and version) and which engine answers chats now: api (the Anthropic API key) or claude-code (the person's own Claude Code sign-in). programs says the same for each agent program FormAT looks for: claude, codex, cursor and antigravity (finding is runs, broken or missing; said is the sentence to show). sandbox says whether Claude Code's own sandbox is on for its commands here (sandboxed, the host names they may reach from setting claudeCodeDomains, and note, the sentence to show). Use when chats run without an API key, to see whether Claude Code is installed and whether it or the API key answers.
+Whether the Claude Code CLI is installed (its path and version) and which engine answers chats now: api (the Anthropic API key) or claude-code (the person's own Claude Code sign-in). programs says the same for each agent program FormAT looks for: claude, codex, cursor, antigravity and grok (finding is runs, broken or missing; said is the sentence to show). sandbox says whether Claude Code's own sandbox is on for its commands here (sandboxed, the host names they may reach from setting claudeCodeDomains, and note, the sentence to show). Use when chats run without an API key, to see whether Claude Code is installed and whether it or the API key answers.
 
 - read-only · command `claudecode.status` · params: none
 

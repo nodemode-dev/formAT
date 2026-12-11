@@ -14,6 +14,9 @@ Mod is Cmd on macOS and Ctrl elsewhere. Mod+/ shows this list in FormAT.
 | Mod+/ | keyboard shortcuts |
 | Alt+Mod+H | Home: a new chat |
 | Mod+, | Settings |
+| Mod+= (or Mod++) | zoom in: a larger interface |
+| Mod+- | zoom out: a smaller interface |
+| Mod+0 | actual size (100%) |
 | F10, or Alt and a menu's first letter | open the menu bar (Windows, Linux and the browser; on macOS the menus are in the system menu bar) |
 | Enter | send (or Mod+Enter, per Settings, Account) |
 | Shift+Enter | new line |

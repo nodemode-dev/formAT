@@ -36,6 +36,8 @@
 }
 
 .ft-wordmark-mark { display: block; flex: none; }
+.ft-wordmark-home > .ft-label { display: grid; min-width: 0; line-height: 1.15; }
+.ft-wordmark-by { display: block; overflow: hidden; color: var(--text-muted); font-size: var(--fs-10); font-weight: 400; letter-spacing: 0; text-overflow: ellipsis; }
 
 .ft-seg {
   display: inline-flex;

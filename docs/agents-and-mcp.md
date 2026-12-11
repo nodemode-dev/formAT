@@ -34,9 +34,10 @@ FormAT's window asks before an outside agent does anything. The choice is in Set
 - **Codex**: `.codex/config.toml` (read once you trust the project) and the skills in `.agents/skills`.
 - **Cursor**: `.cursor/mcp.json`.
 - **Antigravity** (Google's `agy` program): `.agents/mcp_config.json` in this repository. Antigravity asks you itself before it uses a tool it has no rule for; FormAT's own question is separate.
+- **Grok** (xAI's `grok` program, Grok Build): it reads this repository's `.mcp.json`, the same file as Claude Code.
 - **Everywhere**: `./format agents install --user` adds FormAT to your user configuration for Claude Code (when it is installed), Codex and Antigravity (`~/.gemini/config/mcp_config.json`, other servers in that file are kept); Cursor uses this repository's `.cursor/mcp.json`.
 
-FormAT looks for four agent programs on your computer: Claude Code, Codex, Cursor and Antigravity. It finds them however it was started (it also reads the PATH of your login shell), and the `claudecode.status` command says for each whether it runs, where it is and which version. Chats can be answered through Claude Code; the other three use FormAT as an MCP server.
+FormAT looks for five agent programs on your computer: Claude Code, Codex, Cursor, Antigravity and Grok. It finds them however it was started (it also reads the PATH of your login shell), and the `claudecode.status` command says for each whether it runs, where it is and which version. Chats can be answered through Claude Code; the other four use FormAT as an MCP server.
 
 ## The command line
 

@@ -11,9 +11,11 @@ import { Palette } from './ui/palette';
 import { type OutputFile, SidePanel, type Used } from './ui/side-panel';
 import type { TaskItem } from './ui/tool-cards';
 import { Sidebar } from './ui/sidebar';
-import { TerminalDock } from './ui/terminal-dock';
+import { AGENT_PROGRAMS, TerminalDock, type ProgramKind } from './ui/terminal-dock';
 import { ArtifactPanel } from './ui/artifact-panel';
 import { FilesPane } from './ui/files-pane';
+import { announceEntry } from './ui/desktop-entry';
+import { scaleChord, zoomIn, zoomOut, zoomReset } from './ui/ui-scale';
 import { interceptDownloads, setDesktop } from './ui/save';
 import { BrowserPane, type BrowserStatus } from './ui/browser-pane';
 import { ProjectsView } from './ui/projects-view';
@@ -42,6 +44,7 @@ export class App {
   private composer: Composer;
   private chat: ChatView;
   private dock: TerminalDock;
+  private firstTab: { kind: ProgramKind; install: boolean } | undefined;
   private palette: Palette;
   private panel: SidePanel;
   private artifact: ArtifactPanel;
@@ -174,7 +177,12 @@ export class App {
       { label: 'Summarize earlier messages', icon: 'compress', run: () => this.compactNow() },
       { label: 'Account', icon: 'user', run: () => this.openSettings('account') },
       { label: 'Toggle terminal', icon: 'terminal', hint: this.menus.keyLabel('toggle-terminal'), run: () => this.toggle('term') },
+      ...AGENT_PROGRAMS.map(([kind, title]) => ({ label: `Open ${title}`, icon: 'terminal' as const, run: () => this.agentTab(kind, false) })),
+      ...AGENT_PROGRAMS.map(([kind, title]) => ({ label: `Install ${title}`, icon: 'download' as const, run: () => this.agentTab(kind, true) })),
       { label: 'Settings', icon: 'settings', run: () => this.openSettings() },
+      { label: 'Zoom in', icon: 'plus', hint: this.menus.keyLabel('zoom-in'), run: () => void zoomIn() },
+      { label: 'Zoom out', icon: 'search', hint: this.menus.keyLabel('zoom-out'), run: () => void zoomOut() },
+      { label: 'Actual size', icon: 'search', hint: this.menus.keyLabel('zoom-reset'), run: () => void zoomReset() },
       { label: 'Customize', icon: 'customize', run: () => this.setView('customize') },
     ], (id) => void this.openChat(id));
 
@@ -242,6 +250,7 @@ export class App {
       compact: () => this.compactNow(),
       shortcuts: () => this.shortcuts(),
       openDemo: (id) => void this.openDemo(id),
+      agentTab: (kind, install) => this.agentTab(kind as ProgramKind, install),
     });
     document.addEventListener('keydown', (e) => this.keys(e));
     interceptDownloads();
@@ -295,6 +304,7 @@ export class App {
     this.sidebar.setAccount(account);
     this.settingsView.fill(info, voice.engines);
     setDesktop(!!info.desktop);
+    void announceEntry(() => this.settingsView.fillEntry({ outcome: 'off', appimage: true, enabled: false, path: '' })).then((found) => this.settingsView.fillEntry(found));
     await this.loadModels();
     void this.gallery.refresh();
     this.state.emit('conversations');
@@ -352,7 +362,7 @@ export class App {
     let sheet = document.getElementById('ft-shortcuts');
     if (!sheet) {
       const key = (id: string): string => this.menus.keyLabel(id);
-      const rows: Array<[string, string]> = [['New chat', key('new-chat')], ['Command palette and search', key('palette')], ['Sidebar open or rail', key('toggle-sidebar')], ['Terminal', key('toggle-terminal')], ['Outputs', key('toggle-outputs')], ['Add files', key('add-files')], ['Find in page', key('find')], ['Keyboard shortcuts', key('shortcuts')], ['Home', key('home')], ['Settings', key('settings')], ['Send', formatKeys('Enter')], ['New line', formatKeys('Shift+Enter')], ['Close a menu or dialog', formatKeys('Escape')]];
+      const rows: Array<[string, string]> = [['New chat', key('new-chat')], ['Command palette and search', key('palette')], ['Sidebar open or rail', key('toggle-sidebar')], ['Terminal', key('toggle-terminal')], ['Outputs', key('toggle-outputs')], ['Add files', key('add-files')], ['Find in page', key('find')], ['Keyboard shortcuts', key('shortcuts')], ['Home', key('home')], ['Settings', key('settings')], ['Zoom in', key('zoom-in')], ['Zoom out', key('zoom-out')], ['Actual size', key('zoom-reset')], ['Send', formatKeys('Enter')], ['New line', formatKeys('Shift+Enter')], ['Close a menu or dialog', formatKeys('Escape')]];
       sheet = el(`<div class="ft-sheet-scrim" id="ft-shortcuts" hidden><div class="ft-sheet" role="dialog" aria-label="Keyboard shortcuts"><h2>Keyboard shortcuts</h2><dl>${rows.map(([a, k]) => `<dt>${a}</dt><dd>${k}</dd>`).join('')}</dl></div></div>`);
       sheet.addEventListener('pointerdown', (e) => { if (e.target === sheet) sheet!.hidden = true; });
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet && !sheet.hidden) sheet.hidden = true; });
@@ -559,10 +569,20 @@ export class App {
     writePref(PREF[which], next);
     if (which === 'term') {
       this.sidebar.setTerminalOpen(next === 'open');
-      if (next === 'open') void this.dock.ensure();
+      const first = this.firstTab;
+      this.firstTab = undefined;
+      if (next === 'open') void this.dock.ensure(first);
       else this.composer.focus();
     }
     this.syncToggles();
+  }
+
+  agentTab(kind: ProgramKind, install: boolean): void {
+    if (this.layout('term') === 'open') void (install ? this.dock.install(kind) : this.dock.program(kind));
+    else {
+      this.firstTab = { kind, install };
+      this.toggle('term', true);
+    }
   }
 
   private syncToggles(): void {
@@ -797,6 +817,10 @@ export class App {
   }
 
   private keys(e: KeyboardEvent): void {
+    if (!e.defaultPrevented && scaleChord(e)) {
+      e.preventDefault();
+      return;
+    }
     this.menus.key(e);
   }
 }

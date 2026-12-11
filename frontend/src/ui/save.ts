@@ -1,5 +1,6 @@
 import { run } from '../engine-client/api';
-import { el, setText } from './dom';
+import { el, q, setText } from './dom';
+import { ui } from './icons-ft';
 
 let desktop = false;
 let toastTimer = 0;
@@ -12,7 +13,7 @@ export function setDesktop(on: boolean): void {
   else delete document.documentElement.dataset.ftDesktop;
 }
 
-function notify(text: string): void {
+export function notify(text: string): void {
   const host = document.getElementById('toast-root');
   if (!host) return;
   if (!toast) {
@@ -23,6 +24,22 @@ function notify(text: string): void {
   toast.classList.add('is-on');
   window.clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => toast?.classList.remove('is-on'), 4000);
+}
+
+export function notice(text: string, label: string, act: () => void): void {
+  const host = document.getElementById('toast-root');
+  if (!host) return;
+  const box = el(`<div class="ft-toast ft-toast-act" role="status" aria-live="polite"><span class="ft-toast-text"></span><button type="button" class="ft-btn ft-toast-btn"></button><button type="button" class="ft-icon-btn ft-toast-x" aria-label="Dismiss">${ui('close', 12)}</button></div>`);
+  setText(q(box, '.ft-toast-text'), text);
+  setText(q(box, '.ft-toast-btn'), label);
+  const hide = (): void => {
+    box.classList.remove('is-on');
+    window.setTimeout(() => box.remove(), 200);
+  };
+  q(box, '.ft-toast-btn').addEventListener('click', () => { act(); hide(); });
+  q(box, '.ft-toast-x').addEventListener('click', hide);
+  host.appendChild(box);
+  requestAnimationFrame(() => box.classList.add('is-on'));
 }
 
 function isDownload(a: HTMLAnchorElement): boolean {

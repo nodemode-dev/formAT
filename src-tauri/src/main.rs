@@ -13,8 +13,13 @@ use tauri_plugin_shell::process::{CommandChild, CommandEvent};
 use tauri_plugin_shell::ShellExt;
 use tauri_plugin_updater::UpdaterExt;
 
+#[cfg(target_os = "linux")]
+mod desktop_entry;
 mod engine_start;
 mod reveal;
+#[cfg(target_os = "linux")]
+mod system_wayland;
+mod ui_scale;
 #[cfg(windows)]
 mod win_job;
 
@@ -24,6 +29,50 @@ const FALLBACK_LOGICAL: (f64, f64) = (1440.0, 900.0);
 const MIN_LOGICAL: (f64, f64) = (960.0, 620.0);
 const SCREEN_FRACTION: f64 = 0.88;
 const LOG_TAIL: usize = 40;
+#[cfg(target_os = "linux")]
+const DESKTOP: desktop_entry::Spec = desktop_entry::Spec {
+    id: "ai.nodemode.format",
+    name: "FormAT",
+    comment: "A chat and agent workspace for the Claude API with artifacts, projects, a real terminal and an MCP server.",
+    categories: "Development;Utility;",
+};
+
+#[cfg(target_os = "linux")]
+#[tauri::command]
+fn desktop_entry_status(app: tauri::AppHandle, state: tauri::State<'_, desktop_entry::DesktopEntry>) -> desktop_entry::Status {
+    desktop_entry::status(&app, &state, &DESKTOP)
+}
+
+#[cfg(target_os = "linux")]
+#[tauri::command]
+fn desktop_entry_set(app: tauri::AppHandle, on: bool) -> Result<desktop_entry::Outcome, String> {
+    desktop_entry::set_enabled(&app, &DESKTOP, on)
+}
+
+#[cfg(not(target_os = "linux"))]
+#[derive(serde::Serialize)]
+struct NoDesktopEntry {
+    outcome: &'static str,
+    appimage: bool,
+    enabled: bool,
+    path: &'static str,
+}
+
+#[cfg(not(target_os = "linux"))]
+const NO_DESKTOP_ENTRY: NoDesktopEntry = NoDesktopEntry { outcome: "none", appimage: false, enabled: false, path: "" };
+
+#[cfg(not(target_os = "linux"))]
+#[tauri::command]
+fn desktop_entry_status() -> NoDesktopEntry {
+    NO_DESKTOP_ENTRY
+}
+
+#[cfg(not(target_os = "linux"))]
+#[tauri::command]
+fn desktop_entry_set(on: bool) -> NoDesktopEntry {
+    let _ = on;
+    NO_DESKTOP_ENTRY
+}
 
 fn kill_backend(handle: &tauri::AppHandle) {
     let child = handle.state::<Backend>().0.lock().ok().and_then(|mut slot| slot.take());
@@ -217,6 +266,8 @@ fn open_main(handle: &tauri::AppHandle, port: u16, key: &str) {
 }
 
 fn main() {
+    #[cfg(target_os = "linux")]
+    system_wayland::use_system_wayland();
     reveal::mark_launch();
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| focus_running(app)))
@@ -225,9 +276,19 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(Backend(Mutex::new(None)))
-        .invoke_handler(tauri::generate_handler![reveal::app_ready])
+        .invoke_handler(tauri::generate_handler![reveal::app_ready, desktop_entry_status, desktop_entry_set, ui_scale::ui_scale_get, ui_scale::ui_scale_set])
+        .on_page_load(|webview, _payload| {
+            if webview.label() == "main" {
+                ui_scale::apply(webview);
+            }
+        })
         .setup(|app| {
             let handle = app.handle().clone();
+            #[cfg(target_os = "linux")]
+            {
+                app.manage(desktop_entry::DesktopEntry::default());
+                desktop_entry::sync(&handle, &DESKTOP);
+            }
             reveal::round_splash(&handle);
             let spawned = app.shell().sidecar("format-engine").and_then(|command| {
                 command

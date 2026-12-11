@@ -496,7 +496,7 @@
 .ft-attach.is-error .ft-attach-type { color: var(--danger-text); }
 .ft-attach.is-comment { border-color: var(--accent-line); }
 .ft-attach.is-comment .ft-attach-type { color: var(--accent-ink); }
-.ft-dock-close { gap: var(--space-1); }
+.ft-dock-close, .ft-dock-agents { gap: var(--space-1); }
 
 .ft-code .hljs-keyword, .ft-code .hljs-selector-tag, .ft-code .hljs-literal, .ft-code .hljs-meta .hljs-keyword { color: var(--ft-syn-keyword); }
 .ft-code .hljs-string, .ft-code .hljs-regexp, .ft-code .hljs-template-string, .ft-code .hljs-addition { color: var(--ft-syn-string); }

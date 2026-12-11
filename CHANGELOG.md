@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.34.0 · 2026-12-11
+
+- Grok (xAI's `grok` program, Grok Build) is the fifth agent program FormAT finds, beside Claude Code, Codex, Cursor and Antigravity. It reads this repository's `.mcp.json` like Claude Code.
+- The terminal dock has **Agents**: open Claude Code, Codex, Cursor, Antigravity or Grok in a new tab, each in its own folder. A program that is not on your computer shows **Install**: one click runs its maker's install command in a new tab (PowerShell on Windows, your login shell elsewhere) with the command shown, and opens the program when it is found afterwards. The same choices are in View, Agent Programs and the command palette. Claude Code and Grok tabs reach FormAT as an MCP server while the tab is open, under your Outside agents choice. Grok's sign-in needs a SuperGrok or X Premium+ plan.
+- When the dock opens with no tab of its own, it now starts Claude Code if it is installed, and a shell otherwise.
+- Windows: chats answered through Claude Code start again when Claude Code is an npm install. Its connectors were passed as inline JSON and its instructions as one long argument, which the command interpreter refuses; they now go in private files, and paths with spaces fall back to short names or paths relative to the chat's folder. Your message still goes to Claude Code on its input, never as an argument.
+- Windows: the installer stops a FormAT engine that is still running before it replaces files, so an update no longer stops with a file-in-use error.
+- Fixed: Linux AppImage no longer crashes at start on Wayland desktops; it uses the system's Wayland libraries when present; FORMAT_BUNDLED_WAYLAND=1 keeps the AppImage's own copies; deb, rpm and Flatpak are not affected.
+- Linux AppImage: FormAT adds itself to your applications menu, with its icon, the first time it starts, and says so once with a Remove button. Settings, About has the switch Add to the applications menu (AppImage) to turn it off or on at any time.
+- Settings has a new **Appearance** section. Theme offers the Form family's 26 themes, six of them light, including FORM-DARK and AMOLED Black, which keep every surface true black. Accent colour sets the colour of buttons and marks, and text on it turns black or white, whichever reads better. New installs start on FORM-DARK with FormAT gold (`#e6c34a`); if you already saved a theme or accent, it stays as it was, and you can switch at any time.
+- Interface size: 75, 90, 100, 110, 125 or 150%, or any size from 50 to 200%, in Settings, Appearance. Mod+= and Mod+- make everything larger or smaller and Mod+0 goes back to 100%; View has Zoom In, Zoom Out and Actual Size. In the desktop app the size is the window's own zoom, so text stays sharp, and it is applied before the window first shows.
+- The sidebar's header reads FormAT by nodemode.ai, as across the Form family. Open terminal tabs now take a new theme's colours at once.
+- The README's status badge is the family's green Live badge, and the status note says FormAT is built and released for macOS, Windows and Linux.
+- Not checked for this version: nothing was run on Windows or macOS, on a real Wayland desktop or from a real AppImage; none of the five agent programs was really installed (stand-ins were used); no signed build was made. The window was checked headless in Chromium at 75, 100 and 150%.
+- Engine: two new commands, `terminal.program` and `terminal.install` (120 now); the shared finder is 1.2.0.
+
 ## 0.33.1 · 2026-11-30
 
 A small fix release for Windows. 0.33.0 was never published, so this release also carries everything listed under it.

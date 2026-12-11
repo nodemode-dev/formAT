@@ -15,7 +15,7 @@ The director's gate holds for every change in the release.
 
 ## Procedure
 
-1. **Version** everywhere at once: `backend/app/__init__.py`, `frontend/src/version.ts`, `frontend/package.json`, both version fields in `frontend/package-lock.json`, the README badge, and the crate's `Cargo.toml` when the crate changed. Patch for fixes, minor for features, a new minor per DEV_PLAN phase.
+1. **Version** everywhere at once: `backend/app/__init__.py`, `frontend/src/version.ts`, `frontend/package.json`, both version fields in `frontend/package-lock.json`, the README badges (version and the green status badge, Live - vX.Y.Z), and the crate's `Cargo.toml` when the crate changed. Patch for fixes, minor for features, a new minor per DEV_PLAN phase.
 2. **Docs.** CHANGELOG entry (what the person gets, then an Engine line with new commands and the count), README status, CLAUDE.md when architecture changed, HASHOUT header lines.
 3. **Commits.** Conventional Commits, one per side (engine, frontend, native), then `chore(release): v[x.y.z]`. Author `nodemode-ai <mackin@nodemode.ai>` via `git -c user.name=nodemode-ai -c user.email=mackin@nodemode.ai`. Bodies say what changed and how it was verified, with numbers, and carry no Co-Authored-By or Claude-Session trailers.
 4. **Compile branch.** After the version bump lands on main, push `compile_v[x.y.z]` cut from that commit; formcompiler (`nodemode-dev/formcompiler`) builds and drafts the release `format-v[x.y.z]`.
