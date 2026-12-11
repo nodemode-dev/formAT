@@ -16,7 +16,7 @@
   <img alt="Python and FastAPI" src="https://img.shields.io/badge/Python-FastAPI-009688?style=flat-square">
   <img alt="macOS, Windows and Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
   <img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: released" src="https://img.shields.io/badge/status-released-d69e2e?style=flat-square">
+  <img alt="Status: Live - v0.34.0" src="https://img.shields.io/badge/status-Live%20--%20v0.34.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -37,7 +37,7 @@
   <tr>
     <td width="25%" valign="top"><h3>Your key, your data</h3>Chats, files and memory live in a local data folder; the API key stays on your computer.</td>
     <td width="25%" valign="top"><h3>Artifacts beside the chat</h3>Claude publishes pages, documents, sheets and slides that open next to the conversation, with versions.</td>
-    <td width="25%" valign="top"><h3>Real terminals</h3>A dock of real shells sits under the chat, and Claude's own commands run live in a read-only tab.</td>
+    <td width="25%" valign="top"><h3>Real terminals</h3>A dock of real shells sits under the chat, opens Claude Code, Codex, Cursor, Antigravity or Grok in a tab (or installs one with a click), and Claude's own commands run live in a read-only tab.</td>
     <td width="25%" valign="top"><h3>Agent-ready</h3>The same engine commands run from the window, the CLI and an MCP server for coding agents.</td>
   </tr>
 </table>
@@ -139,7 +139,7 @@ On Windows run `.\format.bat install` then `.\format.bat`, never a bare `format`
 Add `ANTHROPIC_API_KEY` in `backend/.env` or in Settings. No key? If Claude Code is installed and signed in, FormAT answers through it on your Claude plan.
 
 > [!IMPORTANT]
-> **Status:** released. FormAT is built and bundled for macOS, Windows and Linux and has been tested on all three. The native renderer is optional and off by default, and the window's terminal stays the browser one. See [`CHANGELOG.md`](CHANGELOG.md).
+> **Status:** live. FormAT is built and released for macOS, Windows and Linux. The native renderer is optional and off by default, and the window's terminal stays the browser one. See [`CHANGELOG.md`](CHANGELOG.md).
 
 **Contributing:** branch from `main`, keep changes to source here, and leave packaging and releases to FormCompiler. See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), [`BRANCHING.md`](BRANCHING.md) and [`AGENTS.md`](AGENTS.md). Report security issues privately as [`SECURITY.md`](SECURITY.md) describes.
 
@@ -169,4 +169,4 @@ Code owners are set in [`.github/CODEOWNERS`](.github/CODEOWNERS).
 
 FormAT is licensed under the Apache License 2.0 ([`LICENSE`](LICENSE), SPDX `Apache-2.0`). Copyright 2026 NodeAgentc, Inc. Third-party notices: [`NOTICE.md`](NOTICE.md) (what each component is and why) and [`THIRD-PARTY-NOTICES.txt`](THIRD-PARTY-NOTICES.txt) (their full licence texts).
 
-<sub>FormAT is an independent project and is not affiliated with or endorsed by Anthropic, OpenAI or Cursor.</sub>
+<sub>FormAT is an independent project and is not affiliated with or endorsed by Anthropic, OpenAI, Cursor, Google or xAI.</sub>
