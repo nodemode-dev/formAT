@@ -34,6 +34,10 @@ class Session:
         self.rows = 30
         self.kind = "shell"
         self.conversation_id: str | None = None
+        self.argv: list[str] | None = None
+        self.env: dict | None = None
+        self.shown = ""
+        self.on_close: list = []
 
     def describe(self) -> dict:
         return {"id": self.id, "title": self.title, "cwd": self.cwd, "alive": self.alive, "kind": self.kind, "conversationId": self.conversation_id}
@@ -117,14 +121,18 @@ def _pump(session: Session, proc=None, gen: int = 0) -> None:
     events.publish("terminal.exited", terminal=session.describe())
 
 
-def open_session(cwd: str | None = None, cols: int = 100, rows: int = 30, title: str | None = None) -> Session:
+def open_session(cwd: str | None = None, cols: int = 100, rows: int = 30, title: str | None = None, argv: list[str] | None = None,
+                 env: dict | None = None, kind: str = "shell", shown: str = "") -> Session:
     where = cwd or str(config.workspace_dir())
     if not os.path.isdir(where):
         raise FileNotFoundError(f"No folder {where}")
-    proc = PtyProcess.spawn(_shell(), cwd=where, env=_env(), dimensions=(max(4, rows), max(10, cols)))
+    proc = PtyProcess.spawn(list(argv or _shell()), cwd=where, env=env or _env(), dimensions=(max(4, rows), max(10, cols)))
     sid = uuid.uuid4().hex[:12]
     session = Session(sid, title or f"Terminal {len(SESSIONS) + 1}", where, proc)
     session.cols, session.rows = max(10, cols), max(4, rows)
+    session.argv, session.env, session.kind, session.shown = (list(argv) if argv else None), env, kind, shown
+    if shown:
+        session.keep(shown)
     SESSIONS[sid] = session
     threading.Thread(target=_pump, args=(session, proc, 0), name=f"pty-{sid}", daemon=True).start()
     events.publish("terminal.opened", terminal=session.describe())
@@ -140,15 +148,17 @@ def restart(sid: str) -> Session:
         old.terminate(force=True)
     except Exception:
         pass
-    proc = PtyProcess.spawn(_shell(), cwd=session.cwd if os.path.isdir(session.cwd) else str(config.workspace_dir()), env=_env(),
+    proc = PtyProcess.spawn(list(session.argv or _shell()), cwd=session.cwd if os.path.isdir(session.cwd) else str(config.workspace_dir()), env=session.env or _env(),
                             dimensions=(session.rows, session.cols))
     with session.lock:
         session.chunks.clear()
         session.size = 0
     session.proc = proc
     session.alive = True
+    if session.shown:
+        session.keep(session.shown)
     if _loop is not None and not _loop.is_closed():
-        _loop.call_soon_threadsafe(_deliver, session, "\x1bc")
+        _loop.call_soon_threadsafe(_deliver, session, "\x1bc" + session.shown)
     threading.Thread(target=_pump, args=(session, proc, gen), name=f"pty-{sid}-{gen}", daemon=True).start()
     events.publish("terminal.restarted", terminal=session.describe())
     return session
@@ -199,6 +209,11 @@ def close(sid: str) -> None:
         session.proc.terminate(force=True)
     except Exception:
         pass
+    for done in session.on_close:
+        try:
+            done()
+        except Exception:
+            pass
     events.publish("terminal.closed", id=sid)
 
 
