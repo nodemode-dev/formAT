@@ -49,7 +49,8 @@ backend/
     │   ├── agents.py              outside-agent consent per call and per tool (ask, allowed, blocked), agents.status
     │   ├── schedules.py           scheduled tasks, the scheduler thread, run history, background.list
     │   ├── native.py              the optional wgpu renderer: native.status, terminal snapshots through its binary
-    │   ├── cmd_terminal.py        terminal.open, list, write, read, resize, restart, close
+    │   ├── cmd_terminal.py        terminal.open, program, list, write, read, resize, restart, close
+    │   ├── agent_tabs.py          the agent programs' tabs and their format_tab MCP entry
     │   ├── demos.py               the demo chats: read app/demos, seed once, restore, list
     │   └── cmd_demo.py            demo.list, demo.restore
     ├── demos/                     the bundled demo chats, one folder each: chat.json, about.json (order, blurb), artifact.html, files/
@@ -1487,3 +1488,10 @@ On Windows Claude Code installed by npm is a .cmd shim; when the finder cannot f
 - logged: 0.34.0 · 2026-12-11
 
 `open_session` takes the words to run (an argv list, never a joined line), the environment, the tab's kind and a line to show first. Without words it starts the person's shell as before: on Windows `COMSPEC` alone, with the folder given as the PTY's working folder, so a folder with spaces is never a word cmd.exe reads; elsewhere the login shell. Restart runs the same words in the same folder and shows the first line again; close runs the tab's cleanups (`on_close`) after ending the process, which is how an agent program's tab takes its MCP entry out again. The agent programs' tabs and the Install tabs use this; nothing changes for the shell tab.
+
+### app/engine/agent_tabs.py, cmd_terminal.py :: terminal.program · the five agent programs open in terminal tabs, each with FormAT as its tab's MCP server
+- refers-to: app/engine/agent_tabs.py `open_program`, `project_entry`, `private_config`, `entry`, `env_for`; app/engine/cmd_terminal.py `program`; app/agent_guide.py
+- kind: decision
+- logged: 0.34.0 · 2026-12-11
+
+FormAT has its own dock, not the family's shared module, so the shared dock's agent tabs are built here by hand. `terminal.program {kind}` finds the program again (fresh), refuses with the finder's sentence when it does not run, and starts it with finder 1.2.0's `start_argv` in its own folder, `workspace/agents/<kind>`, with the shell tab's environment (no engine secrets) passed through `child_env`. Its tab's kind is the program's kind. The tab's MCP entry, `format_tab`, is FormAT's `/mcp` over HTTP with the per-launch agent key, so every call still goes through the Outside agents choice; for Claude Code it is a private file (0600) under the folder's `.format/` passed to `--mcp-config` by its path relative to the folder, so no word has a space or a quote on Windows; Grok Build reads a project's `.mcp.json` in Claude Code's format, so for Grok the entry is merged into the folder's `.mcp.json` (written 0600, other entries and keys kept, a file Format cannot read left alone) and taken out when the last Grok tab using that file closes. Codex, Cursor and Antigravity get no entry of their own in the tab; `./format agents install --user` registers Format for Codex and Antigravity. The command is under `terminal.`, so an outside agent's call asks every time.

@@ -23,6 +23,19 @@ def open_(cwd: str | None = None, cols: int | None = None, rows: int | None = No
         raise CommandError(str(exc), 404) from None
 
 
+@command("terminal.program", "Open an agent program", {"kind": {"type": "string", "required": True, "description": "claude, codex, cursor, antigravity or grok"},
+                                                      "cols": {"type": "integer"}, "rows": {"type": "integer"}},
+         description="Starts an agent program (Claude Code, Codex, Cursor, Antigravity or Grok) in a new terminal tab, in its own folder under the workspace, and returns the tab. Claude Code and Grok get FormAT as an MCP server for that tab (entry format_tab), taken out when the tab closes. Refused when the program is not installed or does not start; claudecode.status says which are.")
+def program(kind: str, cols: int | None = None, rows: int | None = None) -> dict:
+    from app.engine import agent_tabs
+    try:
+        return agent_tabs.open_program(kind, cols, rows).describe()
+    except agent_tabs.TabError as exc:
+        raise CommandError(str(exc), exc.status) from None
+    except OSError as exc:
+        raise CommandError(str(exc), 409) from None
+
+
 @command("terminal.list", "Terminals", mutates=False, description="Open terminals with their ids, titles, folders and whether the shell is still running. kind is shell, or agent for the read-only Claude tab where every bash command Claude runs, and its output, appears live.")
 def list_() -> dict:
     items = [s.describe() for s in terminal.SESSIONS.values()]

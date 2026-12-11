@@ -459,6 +459,12 @@ Starts the person's login shell in a real terminal (default folder: the workspac
 
 - changes state · command `terminal.open` · params: `cwd?` string, `cols?` integer, `rows?` integer, `title?` string
 
+### open_agent_program
+
+Starts an agent program (Claude Code, Codex, Cursor, Antigravity or Grok) in a new terminal tab, in its own folder under the workspace, and returns the tab. Claude Code and Grok get FormAT as an MCP server for that tab (entry format_tab), taken out when the tab closes. Refused when the program is not installed or does not start; claudecode.status says which are. Use only when the person asks to start Claude Code, Codex, Cursor, Antigravity or Grok in a terminal tab.
+
+- changes state · command `terminal.program` · params: `kind` string, `cols?` integer, `rows?` integer
+
 ### read_terminal
 
 The end of a terminal's output as plain text, colour codes removed. Use after write_terminal, to read what the command printed.

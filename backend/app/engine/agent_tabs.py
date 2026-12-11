@@ -1,0 +1,111 @@
+import json
+import secrets
+import threading
+from pathlib import Path
+
+from app.core import config, window_key
+from app.engine import agent_lookup, claude_code, lan_cert, terminal
+
+ENTRY = "format_tab"
+PROJECT_FILE = ".mcp.json"
+PROJECT_READERS = ("grok",)
+HIDDEN = ".format"
+_held: dict[Path, int] = {}
+_lock = threading.Lock()
+
+
+class TabError(Exception):
+    def __init__(self, message: str, status: int = 400) -> None:
+        super().__init__(message)
+        self.status = status
+
+
+def title(kind: str) -> str:
+    return agent_lookup.PROGRAMS[kind]["title"]
+
+
+def folder(kind: str) -> Path:
+    path = config.workspace_dir() / "agents" / kind
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def entry(kind: str) -> dict:
+    return {"type": "http", "url": f"http://127.0.0.1:{config.PORT}/mcp",
+            "headers": {"x-format-agent": f"{title(kind)} in FormAT's terminal", window_key.AGENT_HEADER: window_key.read_agent_key(config.data_dir())}}
+
+
+def _write(path: Path, data: dict) -> None:
+    lan_cert.write_private(path, (json.dumps(data, indent=2) + "\n").encode("utf-8"))
+
+
+def _read(path: Path) -> dict | None:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8") or "{}") if path.exists() else {}
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) and isinstance(data.get("mcpServers", {}), dict) else None
+
+
+def project_entry(where: Path, kind: str):
+    path = where / PROJECT_FILE
+    value = entry(kind)
+    with _lock:
+        data = _read(path)
+        if data is None:
+            return lambda: None
+        data.setdefault("mcpServers", {})[ENTRY] = value
+        _write(path, data)
+        _held[path] = _held.get(path, 0) + 1
+
+    def undo() -> None:
+        with _lock:
+            _held[path] = _held.get(path, 1) - 1
+            if _held[path] > 0:
+                return
+            _held.pop(path, None)
+            now = _read(path)
+            servers = (now or {}).get("mcpServers")
+            if not isinstance(servers, dict) or servers.get(ENTRY) != value:
+                return
+            del servers[ENTRY]
+            if not servers and set(now) == {"mcpServers"}:
+                path.unlink(missing_ok=True)
+            else:
+                _write(path, now)
+    return undo
+
+
+def private_config(where: Path, kind: str):
+    path = where / HIDDEN / f"mcp-{secrets.token_hex(8)}.json"
+    _write(path, {"mcpServers": {ENTRY: entry(kind)}})
+    return path.relative_to(where).as_posix(), lambda: path.unlink(missing_ok=True)
+
+
+def env_for(path: str | None) -> dict:
+    return agent_lookup.child_env(path, base=terminal._env(), keep=claude_code.KEEP_ENV)
+
+
+def open_program(kind: str, cols: int | None = None, rows: int | None = None) -> terminal.Session:
+    if kind not in claude_code.PROGRAMS:
+        raise TabError(f"No agent program {kind}; one of {', '.join(claude_code.PROGRAMS)}", 404)
+    found = claude_code.located(kind, fresh=True)
+    if found.state != "runs":
+        raise TabError(agent_lookup.sentence(found, agent_lookup.install(kind), f"set {claude_code.OVERRIDES[kind][0]} to its path"), 409)
+    where = folder(kind)
+    words, undo = [found.path], []
+    try:
+        if kind == "claude":
+            rel, gone = private_config(where, kind)
+            undo.append(gone)
+            words += ["--mcp-config", rel]
+        elif kind in PROJECT_READERS:
+            undo.append(project_entry(where, kind))
+        env = env_for(found.path)
+        session = terminal.open_session(str(where), cols or 100, rows or 30, title(kind), agent_lookup.start_argv(words, env), env, kind)
+    except BaseException:
+        for done in undo:
+            done()
+        raise
+    session.on_close.extend(undo)
+    return session
