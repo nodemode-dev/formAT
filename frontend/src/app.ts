@@ -15,6 +15,7 @@ import { AGENT_PROGRAMS, TerminalDock, type ProgramKind } from './ui/terminal-do
 import { ArtifactPanel } from './ui/artifact-panel';
 import { FilesPane } from './ui/files-pane';
 import { announceEntry } from './ui/desktop-entry';
+import { scaleChord, zoomIn, zoomOut, zoomReset } from './ui/ui-scale';
 import { interceptDownloads, setDesktop } from './ui/save';
 import { BrowserPane, type BrowserStatus } from './ui/browser-pane';
 import { ProjectsView } from './ui/projects-view';
@@ -179,6 +180,9 @@ export class App {
       ...AGENT_PROGRAMS.map(([kind, title]) => ({ label: `Open ${title}`, icon: 'terminal' as const, run: () => this.agentTab(kind, false) })),
       ...AGENT_PROGRAMS.map(([kind, title]) => ({ label: `Install ${title}`, icon: 'download' as const, run: () => this.agentTab(kind, true) })),
       { label: 'Settings', icon: 'settings', run: () => this.openSettings() },
+      { label: 'Zoom in', icon: 'plus', hint: this.menus.keyLabel('zoom-in'), run: () => void zoomIn() },
+      { label: 'Zoom out', icon: 'search', hint: this.menus.keyLabel('zoom-out'), run: () => void zoomOut() },
+      { label: 'Actual size', icon: 'search', hint: this.menus.keyLabel('zoom-reset'), run: () => void zoomReset() },
       { label: 'Customize', icon: 'customize', run: () => this.setView('customize') },
     ], (id) => void this.openChat(id));
 
@@ -358,7 +362,7 @@ export class App {
     let sheet = document.getElementById('ft-shortcuts');
     if (!sheet) {
       const key = (id: string): string => this.menus.keyLabel(id);
-      const rows: Array<[string, string]> = [['New chat', key('new-chat')], ['Command palette and search', key('palette')], ['Sidebar open or rail', key('toggle-sidebar')], ['Terminal', key('toggle-terminal')], ['Outputs', key('toggle-outputs')], ['Add files', key('add-files')], ['Find in page', key('find')], ['Keyboard shortcuts', key('shortcuts')], ['Home', key('home')], ['Settings', key('settings')], ['Send', formatKeys('Enter')], ['New line', formatKeys('Shift+Enter')], ['Close a menu or dialog', formatKeys('Escape')]];
+      const rows: Array<[string, string]> = [['New chat', key('new-chat')], ['Command palette and search', key('palette')], ['Sidebar open or rail', key('toggle-sidebar')], ['Terminal', key('toggle-terminal')], ['Outputs', key('toggle-outputs')], ['Add files', key('add-files')], ['Find in page', key('find')], ['Keyboard shortcuts', key('shortcuts')], ['Home', key('home')], ['Settings', key('settings')], ['Zoom in', key('zoom-in')], ['Zoom out', key('zoom-out')], ['Actual size', key('zoom-reset')], ['Send', formatKeys('Enter')], ['New line', formatKeys('Shift+Enter')], ['Close a menu or dialog', formatKeys('Escape')]];
       sheet = el(`<div class="ft-sheet-scrim" id="ft-shortcuts" hidden><div class="ft-sheet" role="dialog" aria-label="Keyboard shortcuts"><h2>Keyboard shortcuts</h2><dl>${rows.map(([a, k]) => `<dt>${a}</dt><dd>${k}</dd>`).join('')}</dl></div></div>`);
       sheet.addEventListener('pointerdown', (e) => { if (e.target === sheet) sheet!.hidden = true; });
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet && !sheet.hidden) sheet.hidden = true; });
@@ -813,6 +817,10 @@ export class App {
   }
 
   private keys(e: KeyboardEvent): void {
+    if (!e.defaultPrevented && scaleChord(e)) {
+      e.preventDefault();
+      return;
+    }
     this.menus.key(e);
   }
 }

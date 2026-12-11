@@ -1325,3 +1325,10 @@ After the first load the window asks the shell `desktop_entry_status` (only in t
 - logged: 0.34.0 · 2026-12-11
 
 `main.ts` calls `bootScale()` before anything else of its own runs, while `#app` is still hidden, so the first painted frame has the saved size. In the desktop app the shell has already set the page zoom and `bootScale` does nothing; in a browser tab it sets CSS `zoom` on the root (`formai.uiScale` in localStorage). `syncScale()` copies the shell's saved value into localStorage so the Settings control shows it.
+
+### src/ui/views.ts Appearance, src/ui/app-menu.ts zoom-*, src/app.ts keys · Interface size in Settings, View and the keyboard
+- refers-to: src/ui/views.ts `SECTION_ORDER`, Appearance, `.ft-scale-preset`, `.ft-scale-custom`; src/ui/app-menu.ts `zoom-in`, `zoom-out`, `zoom-reset`, View; src/app.ts `keys`, the palette rows, the shortcuts sheet
+- kind: decision
+- logged: 0.34.0 · 2026-12-11
+
+Settings gets an Appearance section after Account. Interface size is a select of the family's presets (75, 90, 100, 110, 125, 150%) plus Custom, beside a number field for 50 to 200% that is always there, so choosing Custom shows nothing new and moves nothing. Both follow `formai:ui-scale`, so a change from the keyboard or View shows in Settings. View gets Zoom In, Zoom Out and Actual Size with Mod+=, Mod+- and Mod+0; FormAT had no other use for those keys (no canvas zoom). The keydown goes through `scaleChord` first in `App.keys`, which also takes Mod+Shift+= and the keypad's plus and minus; the catalogue's keys are what the menus and the shortcuts sheet show. The palette has the same three. Inside the terminal the keys reach the window too, since the dock only keeps Mod+J for itself.

@@ -5,6 +5,7 @@ import { isMac } from './dom';
 import { MenuBar, type MenuDef } from './menubar';
 import { MENUS_IN_WINDOW_KEY, NativeMenus, OS_ITEMS, desktopWindow, isMacDesktop, menusInWindow, wantsNativeMenus } from './native-menu';
 import { AGENT_PROGRAMS } from './terminal-dock';
+import { zoomIn, zoomOut, zoomReset } from './ui-scale';
 
 type Layout = 'sidebar' | 'panel' | 'term';
 
@@ -125,6 +126,9 @@ export function mountMenus(bar: HTMLElement, host: MenuHost): AppMenus {
     { id: 'toggle-files', label: 'Files', checked: () => host.side() === 'files', enabled: () => host.side() === 'files' || !!host.state.activeId, run: () => host.toggleFiles() },
     { id: 'toggle-browser', label: 'Browser', checked: () => host.side() === 'browser', run: () => host.toggleBrowser() },
     { id: 'toggle-background', label: 'Background Work', checked: () => host.backgroundOpen(), run: () => host.toggleBackground() },
+    { id: 'zoom-in', label: 'Zoom In', keys: ['Mod+='], run: () => void zoomIn() },
+    { id: 'zoom-out', label: 'Zoom Out', keys: ['Mod+-'], run: () => void zoomOut() },
+    { id: 'zoom-reset', label: 'Actual Size', keys: ['Mod+0'], run: () => void zoomReset() },
     { id: 'menus-in-window', label: 'Menus in Window', enabled: isMacDesktop, checked: menusInWindow, run: () => { try { localStorage.setItem(MENUS_IN_WINDOW_KEY, menusInWindow() ? '0' : '1'); } catch { return; } void native?.apply().catch(() => undefined); } },
 
     { id: 'palette', label: 'Command Palette', keys: ['Mod+K', 'Shift+Mod+K'], run: () => host.togglePalette() },
@@ -147,7 +151,8 @@ export function mountMenus(bar: HTMLElement, host: MenuHost): AppMenus {
     { label: 'File', items: ['new-chat', 'new-project', 'new-task', '-', 'add-files', '-', { label: 'Settings', items: ['settings', '-', 'settings-account', 'settings-keys'] }, '-', 'close-window'] },
     { label: 'Edit', items: ['undo', 'redo', '-', 'cut', 'copy', 'paste', 'select-all', '-', 'find', '-', 'compact'] },
     { label: 'View', items: () => ['toggle-sidebar', 'toggle-outputs', 'toggle-terminal',
-      { label: 'Agent Programs', items: [...AGENT_PROGRAMS.map(([kind]) => `agent-${kind}`), '-', ...AGENT_PROGRAMS.map(([kind]) => `install-${kind}`)] }, '-','toggle-files', 'toggle-browser', 'toggle-background', ...(isMacDesktop() ? ['-', 'menus-in-window'] : [])] },
+      { label: 'Agent Programs', items: [...AGENT_PROGRAMS.map(([kind]) => `agent-${kind}`), '-', ...AGENT_PROGRAMS.map(([kind]) => `install-${kind}`)] }, '-',
+      'zoom-in', 'zoom-out', 'zoom-reset', '-', 'toggle-files', 'toggle-browser', 'toggle-background', ...(isMacDesktop() ? ['-', 'menus-in-window'] : [])] },
     { label: 'Go', items: ['home', 'palette', '-', 'go-chat', 'go-projects', 'go-artifacts', 'go-scheduled', 'go-customize'] },
     { label: 'Window', items: ['window-minimize', 'window-zoom'] },
     { label: 'Help', items: () => ['shortcuts', '-', ...(demoList().length ? [{ label: 'Demos', items: demoList().map((d) => demoCommand(d.id)) }, '-'] : []), 'about'] },

@@ -1,11 +1,13 @@
 import { notices, run } from '../engine-client/api';
 import type { AppState, ArtifactSummary, KeyStatus, VoiceEngines } from '../state/app-state';
+import { formatKeys } from './commands';
 import { askDeleteArtifact } from './confirm';
 import { setEntry, type EntryStatus } from './desktop-entry';
 import { el, esc, modKey, q, setText } from './dom';
 import { ui } from './icons-ft';
 import { openMenu } from './menu';
 import type { PrefsWindow } from './prefs-window';
+import { UI_SCALE_EVENT, UI_SCALE_PRESETS, readScale, setScale } from './ui-scale';
 
 function when(ts: number): string {
   const d = new Date(ts * 1000);
@@ -99,9 +101,9 @@ interface PairedDevice { id: string; name: string; created: number; seen: number
 interface PairRequest { id: string; name: string; check: string; created: number }
 interface DevicesStatus { on: boolean; port: number; urls: string[]; pairUrl: string | null; qr: string | null; pairExpiresIn?: number | null; fingerprint?: string | null; devices?: PairedDevice[]; pending?: PairRequest[] }
 
-export type SettingsSection = 'Account' | 'API keys' | 'Tools' | 'Long chats' | 'Memory' | 'Voice' | 'Other devices' | 'Outside agents' | 'About';
+export type SettingsSection = 'Account' | 'Appearance' | 'API keys' | 'Tools' | 'Long chats' | 'Memory' | 'Voice' | 'Other devices' | 'Outside agents' | 'About';
 
-const SECTION_ORDER: SettingsSection[] = ['Account', 'API keys', 'Tools', 'Long chats', 'Memory', 'Voice', 'Other devices', 'Outside agents', 'About'];
+const SECTION_ORDER: SettingsSection[] = ['Account', 'Appearance', 'API keys', 'Tools', 'Long chats', 'Memory', 'Voice', 'Other devices', 'Outside agents', 'About'];
 
 export class SettingsView {
   private root: HTMLElement;
@@ -120,6 +122,15 @@ export class SettingsView {
         <label class="ft-field"><span>Send with</span><select class="ft-input" data-a="sendKey"><option value="enter">Enter (Shift+Enter for a new line)</option><option value="modEnter">${esc(modKey)}Enter (Enter for a new line)</option></select></label>
       </section>
       <div class="ft-set-actions"><button type="button" class="ft-btn ft-btn-primary ft-save-account">Save</button><span class="ft-saved" aria-live="polite"></span></div>`);
+    prefs.add('Appearance', 'palette', `
+      <section class="ft-prefs-group">
+        <h3 class="ft-prefs-label">Interface size</h3>
+        <div class="ft-prefs-cols">
+          <label class="ft-field"><span>Interface size</span><select class="ft-input ft-scale-preset">${UI_SCALE_PRESETS.map((p) => `<option value="${p}">${Math.round(p * 100)}%</option>`).join('')}<option value="custom">Custom</option></select></label>
+          <label class="ft-field"><span>Custom size, 50 to 200%</span><input class="ft-input ft-scale-custom" type="number" min="50" max="200" step="5" inputmode="numeric"></label>
+        </div>
+        <small class="ft-set-note">${esc(formatKeys('Mod+='))} and ${esc(formatKeys('Mod+-'))} make everything larger or smaller, and ${esc(formatKeys('Mod+0'))} goes back to 100%. View has the same three.</small>
+      </section>`);
     prefs.add('Voice', 'mic', `
       <section class="ft-prefs-group">
         <h3 class="ft-prefs-label">Dictation</h3>
@@ -221,6 +232,22 @@ export class SettingsView {
         <details class="ft-notices"><summary>Third-party notices</summary><pre class="ft-notices-text" tabindex="0">Loading the notices...</pre></details>
       </section>`);
     prefs.arrange(SECTION_ORDER);
+    const preset = q<HTMLSelectElement>(this.root, '.ft-scale-preset');
+    const custom = q<HTMLInputElement>(this.root, '.ft-scale-custom');
+    const showScale = (scale: number): void => {
+      const value = (UI_SCALE_PRESETS as readonly number[]).includes(scale) ? String(scale) : 'custom';
+      if (preset.value !== value) preset.value = value;
+      const pct = String(Math.round(scale * 100));
+      if (custom.value !== pct) custom.value = pct;
+    };
+    showScale(readScale());
+    preset.addEventListener('change', () => { if (preset.value !== 'custom') void setScale(Number(preset.value)); else custom.focus(); });
+    custom.addEventListener('change', () => {
+      const pct = Number(custom.value);
+      if (Number.isFinite(pct) && custom.value !== '') void setScale(pct / 100);
+      else custom.value = String(Math.round(readScale() * 100));
+    });
+    document.addEventListener(UI_SCALE_EVENT, (e) => showScale((e as CustomEvent<{ scale: number }>).detail.scale));
     const shown = q<HTMLDetailsElement>(this.root, '.ft-notices');
     let asked = false;
     shown.addEventListener('toggle', () => {
