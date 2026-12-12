@@ -25,7 +25,7 @@ def open_(cwd: str | None = None, cols: int | None = None, rows: int | None = No
 
 @command("terminal.program", "Open an agent program", {"kind": {"type": "string", "required": True, "description": "claude, codex, cursor, antigravity or grok"},
                                                       "cols": {"type": "integer"}, "rows": {"type": "integer"}},
-         description="Starts an agent program (Claude Code, Codex, Cursor, Antigravity or Grok) in a new terminal tab, in its own folder under the workspace, and returns the tab. Claude Code and Grok get FormAT as an MCP server for that tab (entry format_tab), taken out when the tab closes. Refused when the program is not installed or does not start; claudecode.status says which are.")
+         description="Starts an agent program (Claude Code, Codex, Cursor, Antigravity or Grok) in a new terminal tab, in its own folder under the workspace, and returns the tab. Each program gets FormAT as an MCP server for that tab (entry format_tab, with the agent key), taken out when the tab closes: Claude Code through --mcp-config, Codex through -c overrides, Grok, Cursor and Antigravity through their project file in the tab's folder (.mcp.json, .cursor/mcp.json, .agents/mcp_config.json), merged with what is there. Refused when the program is not installed or does not start; claudecode.status says which are.")
 def program(kind: str, cols: int | None = None, rows: int | None = None) -> dict:
     from app.engine import agent_tabs
     try:

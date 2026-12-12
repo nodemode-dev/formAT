@@ -7,8 +7,9 @@ from app.core import config, window_key
 from app.engine import agent_lookup, claude_code, lan_cert, terminal
 
 ENTRY = "format_tab"
-PROJECT_FILE = ".mcp.json"
-PROJECT_READERS = ("grok",)
+PROJECT_FILES = {"grok": ".mcp.json", "cursor": ".cursor/mcp.json", "antigravity": ".agents/mcp_config.json"}
+TAB_NAME_ENV = "FORMAT_TAB_AGENT"
+TAB_KEY_ENV = "FORMAT_TAB_AGENT_KEY"
 HIDDEN = ".format"
 _held: dict[Path, int] = {}
 _lock = threading.Lock()
@@ -30,9 +31,29 @@ def folder(kind: str) -> Path:
     return path
 
 
+def url() -> str:
+    return f"http://127.0.0.1:{config.PORT}/mcp"
+
+
+def headers(kind: str) -> dict:
+    return {"x-format-agent": f"{title(kind)} in FormAT's terminal", window_key.AGENT_HEADER: window_key.read_agent_key(config.data_dir())}
+
+
 def entry(kind: str) -> dict:
-    return {"type": "http", "url": f"http://127.0.0.1:{config.PORT}/mcp",
-            "headers": {"x-format-agent": f"{title(kind)} in FormAT's terminal", window_key.AGENT_HEADER: window_key.read_agent_key(config.data_dir())}}
+    if kind == "antigravity":
+        return {"serverUrl": url(), "headers": headers(kind)}
+    if kind == "cursor":
+        return {"url": url(), "headers": headers(kind)}
+    return {"type": "http", "url": url(), "headers": headers(kind)}
+
+
+def codex_overrides(kind: str) -> tuple[list[str], dict]:
+    table = f"mcp_servers.{ENTRY}"
+    sent = headers(kind)
+    words = ["-c", f"{table}.url={url()}",
+             "-c", f"{table}.env_http_headers.x-format-agent={TAB_NAME_ENV}",
+             "-c", f"{table}.env_http_headers.{window_key.AGENT_HEADER}={TAB_KEY_ENV}"]
+    return words, {TAB_NAME_ENV: sent["x-format-agent"], TAB_KEY_ENV: sent[window_key.AGENT_HEADER]}
 
 
 def _write(path: Path, data: dict) -> None:
@@ -48,7 +69,7 @@ def _read(path: Path) -> dict | None:
 
 
 def project_entry(where: Path, kind: str):
-    path = where / PROJECT_FILE
+    path = where / PROJECT_FILES[kind]
     value = entry(kind)
     with _lock:
         data = _read(path)
@@ -82,8 +103,8 @@ def private_config(where: Path, kind: str):
     return path.relative_to(where).as_posix(), lambda: path.unlink(missing_ok=True)
 
 
-def env_for(path: str | None) -> dict:
-    return agent_lookup.child_env(path, base=terminal._env(), keep=claude_code.KEEP_ENV)
+def env_for(path: str | None, extra: dict | None = None) -> dict:
+    return agent_lookup.child_env(path, base=terminal._env(), extra=extra, keep=claude_code.KEEP_ENV)
 
 
 def open_program(kind: str, cols: int | None = None, rows: int | None = None) -> terminal.Session:
@@ -93,15 +114,18 @@ def open_program(kind: str, cols: int | None = None, rows: int | None = None) ->
     if found.state != "runs":
         raise TabError(agent_lookup.sentence(found, agent_lookup.install(kind), f"set {claude_code.OVERRIDES[kind][0]} to its path"), 409)
     where = folder(kind)
-    words, undo = [found.path], []
+    words, undo, extra = [found.path], [], {}
     try:
         if kind == "claude":
             rel, gone = private_config(where, kind)
             undo.append(gone)
             words += ["--mcp-config", rel]
-        elif kind in PROJECT_READERS:
+        elif kind == "codex":
+            more, extra = codex_overrides(kind)
+            words += more
+        elif kind in PROJECT_FILES:
             undo.append(project_entry(where, kind))
-        env = env_for(found.path)
+        env = env_for(found.path, extra)
         session = terminal.open_session(str(where), cols or 100, rows or 30, title(kind), agent_lookup.start_argv(words, env), env, kind)
     except BaseException:
         for done in undo:

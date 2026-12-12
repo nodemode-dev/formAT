@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.35.0 · 2026-12-11
+
+- Codex, Cursor and Antigravity tabs in the terminal dock now reach FormAT as an MCP server on their own, as Claude Code and Grok tabs already did, under your Outside agents choice. Before, they needed `./format agents install --user`, which only exists when FormAT runs from source, so in the desktop app those three tabs did not see FormAT. Codex gets the entry on its command line (its key in the tab's environment, never on the line); Cursor and Antigravity get it in `.cursor/mcp.json` and `.agents/mcp_config.json` in the tab's folder, beside anything already there, and it is taken out when the last such tab closes.
+- `./format agents install --user` adds FormAT to Grok Build as well, in `~/.grok/config.toml` (or `$GROK_HOME/config.toml`), so Grok used outside this repository and outside FormAT's tab sees FormAT. Only the `[mcp_servers.format]` table is written; every other server, setting and comment is kept, the old file is kept beside it as `config.toml.format-backup`, and an entry named `format` that FormAT did not write is left alone.
+- New: `./format agents status` shows which of Claude Code, Codex, Antigravity and Grok Build list FormAT for every folder, and `./format agents uninstall` takes FormAT's own entries out of them again.
+- Not checked for this version: no real Codex, Cursor, Antigravity or Grok Build program read the new entries (stand-ins and file checks were used; Claude Code's user entry was added and removed by the real program); nothing was run on Windows or macOS, and the desktop app was not built.
+
 ## 0.34.0 · 2026-12-11
 
 - Grok (xAI's `grok` program, Grok Build) is the fifth agent program FormAT finds, beside Claude Code, Codex, Cursor and Antigravity. It reads this repository's `.mcp.json` like Claude Code.
