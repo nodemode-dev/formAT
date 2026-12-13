@@ -35,7 +35,25 @@ def publish(conversationId: str, html: str, title: str | None = None, artifactId
         a = artifacts.publish(conversationId, None, title or "", html, artifactId)
     except artifacts.ArtifactError as exc:
         raise CommandError(f"artifact.publish: {exc}") from None
+    _show_in_chat(conversationId, a)
     return a | {"url": f"/api/artifacts/{a['id']}/v/{a['version']}"}
+
+
+def _show_in_chat(conversation_id: str, a: dict) -> None:
+    from app.engine import chat, events, store
+    from app.engine.cmd_message import update
+    if chat.running(conversation_id):
+        return
+    leaf = store.row("SELECT m.id, m.role, m.content, m.meta FROM messages m JOIN conversations c ON c.leaf_id = m.id WHERE c.id = ?", (conversation_id,))
+    if not leaf or leaf["role"] != "assistant":
+        return
+    import json
+    meta = json.loads(leaf["meta"] or "{}")
+    key = f"outside-{a['id']}"
+    info = {"id": a["id"], "version": a["version"], "title": a["title"], "kind": a.get("kind") or "html"}
+    meta.setdefault("artifacts", {})[key] = info
+    update(leaf["id"], json.loads(leaf["content"] or "[]"), meta)
+    events.publish("message.artifact", id=leaf["id"], conversationId=conversation_id, toolUseId=key, artifact=info)
 
 
 @command("artifact.delete", "Delete an artifact", {"id": {"type": "string", "required": True}},

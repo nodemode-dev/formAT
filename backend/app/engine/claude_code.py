@@ -14,7 +14,7 @@ from app.engine.cmd_message import messages_of, update
 from app.engine.cmd_settings import current
 from app.engine.cmd_settings import set_ as set_setting
 from app.engine.commands import command
-from app.harness import content
+from app.harness import content, prompt
 
 log = logging.getLogger("format.claude_code")
 KEEP_ENV = frozenset({"CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CONFIG_DIR"})
@@ -453,7 +453,8 @@ def run(conversation_id: str, mid: str, model: dict, settings: dict, cancel: thr
         if mcp:
             made.append(mcp)
         run_env = child_env(found["path"])
-        words = start_words(found["path"] or "claude", model["id"], settings, _system(conversation_id), launch, mcp, blocked, session, folder, run_env, made)
+        system = _system(conversation_id) + (f"\n\n{prompt.RESEARCH}" if settings.get("research") else "")
+        words = start_words(found["path"] or "claude", model["id"], settings, system, launch, mcp, blocked, session, folder, run_env, made)
         proc = subprocess.Popen(words, cwd=folder, env=run_env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
         threading.Thread(target=drain, daemon=True).start()
         threading.Thread(target=watch, daemon=True).start()
