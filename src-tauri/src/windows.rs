@@ -76,7 +76,7 @@ pub fn open_app_window(app: tauri::AppHandle, artifact: String, title: String) -
         return Ok(());
     }
     let port = app.state::<Engine>().port;
-    let url = engine_page(port, &format!("/api/artifacts/{artifact}/app"))?;
+    let url = engine_page(port, &format!("/api/artifacts/{artifact}/v/0?app=1"))?;
     build(&app, &label, url, &title, false, (960.0, 720.0))
 }
 

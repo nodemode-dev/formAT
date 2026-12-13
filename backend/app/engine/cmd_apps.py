@@ -1,4 +1,4 @@
-from app.engine import formapps
+from app.engine import formapps, store
 from app.engine.commands import CommandError, command
 
 ID = {"type": "string", "required": True, "description": "an app id from apps.list"}
@@ -36,6 +36,15 @@ def remove(id: str) -> dict:
          description="Starts an app headless from its folder and answers the address of its live window (the one-time address it prints, with its launch code, when it has one).")
 def start(id: str) -> dict:
     return _do(formapps.start, id)
+
+
+@command("apps.openChat", "Open a chat's folder in Substrate", {"conversationId": {"type": "string", "required": True}},
+         description="Starts FormSubstrate on the chat's own folder (restarting it when FormAT already started it on another), so you can edit what Claude made in a full editor. With Substrate's Claude Code IDE link on, the chat's Claude Code turns then see Substrate's open file, selection and problems.")
+def open_chat(conversationId: str) -> dict:
+    from app.engine import tools
+    if store.row("SELECT id FROM conversations WHERE id = ?", (conversationId,)) is None:
+        raise CommandError(f"apps.openChat: no chat {conversationId}", 404)
+    return _do(formapps.start, "formsubstrate", str(tools.workspace(conversationId)))
 
 
 @command("apps.stop", "Stop a Form app", {"id": ID}, description="Stops an app FormAT started.")

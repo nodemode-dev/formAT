@@ -1641,4 +1641,18 @@ Snapshots sit beside the workspace in `.format-history/<path>.d/<ns>` so they ne
 - kind: feature
 - logged: 0.43.0 · 2026-12-12
 
-A page's bridge posts to its parent, so a page alone in a window would never get an answer. `/api/artifacts/{id}/app` is a small trusted page that frames the latest version in the same sandbox and answers storage and tool messages with the window key, which the desktop shell injects only into this host's origin; the framed page has an opaque origin and cannot read it. The allow prompt for connector tools is an in-page sheet because native confirm is not dependable across the three webviews. The tracker template used a form, and the artifact sandbox has no allow-forms, so its submit never fired; it now adds on a button click or Enter. Checked headless in Chrome: a tracker opened from the panel's window button, an item added, the window reloaded, the item still there.
+A page's bridge posts to its parent, so a page alone in a window would never get an answer. `/api/artifacts/{id}/v/0?app=1` (an option on the existing page route, so the route list pinned in test_window_key stays as it is) is a small trusted page that frames the latest version in the same sandbox and answers storage and tool messages with the window key, which the desktop shell injects only into this host's origin; the framed page has an opaque origin and cannot read it. The allow prompt for connector tools is an in-page sheet because native confirm is not dependable across the three webviews. The tracker template used a form, and the artifact sandbox has no allow-forms, so its submit never fired; it now adds on a button click or Enter. Checked headless in Chrome: a tracker opened from the panel's window button, an item added, the window reloaded, the item still there.
+
+### app/harness/prompt.py · account memory in project chats
+- refers-to: app/harness/prompt.py `account_memory`, `ACCOUNT_MEMORY_CAP`, `system_prompt`; app/engine/projects.py `SETTING_KEYS`; app/engine/cmd_project.py `project.settings` (accountMemory); frontend src/ui/project-extras.ts `.ft-proj-account`
+- kind: feature
+- logged: 0.43.0 · 2026-12-12
+
+The general memory files are placed in a project chat's system prompt as text (up to 12,000 characters) rather than mounted in the memory tool, so the tool keeps writing only to the project's folder and nothing from a project leaks back into the general memory. It is on unless the project sets `accountMemory` to false, and only when memory is on for the chat. Checked in process: present with the default, absent once the project turns it off, and never added to a chat outside projects.
+
+### app/engine/formapps.py · Substrate on a chat's folder and the IDE link
+- refers-to: app/engine/formapps.py `OPENS_FOLDER`, `running`, `start(open_folder)`; app/engine/cmd_apps.py `apps.openChat`; app/engine/claude_code.py `--ide`; app/engine/agents.py `ALWAYS_ASK`; frontend src/ui/files-pane.ts `.ft-files-sub`; src/ui/apps-pane.ts `openChat`; src/app.ts the files hook
+- kind: feature
+- logged: 0.43.0 · 2026-12-12
+
+FormSubstrate 0.28.0 reads `FORMSUBSTRATE_OPEN` at start and opens that folder; its launcher's serve and boot routes do not pass arguments to the engine, so FormAT sets the variable rather than a switch. Starting on a folder restarts a Substrate that FormAT started, because Substrate has no outside route to change its folder (its open route is for its own window). `--ide` is passed to Claude Code while FormAT runs Substrate; per the Claude Code CLI reference it connects only when exactly one valid IDE is available, so it is harmless when the link is off. Checked: Substrate started from FormAT on one chat's folder and then on a second's, `/api/workspace` answering each. Claude Code connecting over the IDE link was not run here.

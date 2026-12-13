@@ -8,6 +8,7 @@ import { renderMarkdown } from './markdown';
 export interface FilesHooks {
   close(): void;
   comment(c: FileComment): void;
+  substrate(conversationId: string): void;
 }
 
 interface ReadReply { path: string; kind: string; size: number; modified: number; truncated: boolean; text: string }
@@ -61,6 +62,7 @@ export class FilesPane {
         <span class="ft-art-title ft-files-title">Files</span>
         <span class="ft-files-count"></span>
         <span class="ft-art-spacer"></span>
+        <button type="button" class="ft-icon-btn ft-files-sub" title="Open this chat's folder in FormSubstrate" aria-label="Open this chat's folder in FormSubstrate">${ui('terminal', 16)}</button>
         <a class="ft-icon-btn ft-files-pop" target="_blank" rel="noopener" title="Open in a new tab" aria-label="Open in a new tab" hidden>${ui('external', 16)}</a>
         <a class="ft-icon-btn ft-files-dl" title="Download" aria-label="Download" hidden>${ui('download', 16)}</a>
         <button type="button" class="ft-icon-btn ft-files-close" title="Close" aria-label="Close files">${ui('close', 16)}</button>
@@ -91,6 +93,7 @@ export class FilesPane {
     this.cquote = q(this.root, '.ft-files-cquote');
     this.cnote = q<HTMLTextAreaElement>(this.cform, 'textarea');
     q(this.root, '.ft-files-close').addEventListener('click', () => this.hooks.close());
+    q(this.root, '.ft-files-sub').addEventListener('click', () => { if (this.chat) this.hooks.substrate(this.chat); });
     this.back.addEventListener('click', () => this.showList());
     this.list.addEventListener('click', (e) => {
       const path = (e.target as HTMLElement).closest<HTMLElement>('[data-path]')?.dataset.path;

@@ -16,7 +16,7 @@ export function openChatWindow(id: string, title: string): void {
 
 export function openAppWindow(id: string, title: string): void {
   const call = invoke();
-  const web = () => { window.open(`${location.origin}/api/artifacts/${encodeURIComponent(id)}/app`, '_blank', 'noopener'); };
+  const web = () => { window.open(`${location.origin}/api/artifacts/${encodeURIComponent(id)}/v/0?app=1`, '_blank', 'noopener'); };
   if (!call) { web(); return; }
   void call('open_app_window', { artifact: id, title: title || 'FormAT app' }).catch(web);
 }

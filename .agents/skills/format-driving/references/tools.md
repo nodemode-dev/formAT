@@ -325,9 +325,9 @@ Removes a file from the project's knowledge. Use when a knowledge file should st
 
 ### set_project_settings
 
-Sets a project's own model, effort, memory, connectors and FormCite research library. Omitted fields stay; an empty value goes back to the chat's own. Use when the person wants a project's chats on a given model, effort, memory or connectors.
+Sets a project's own model, effort, memory, account memory, connectors and FormCite research library. Omitted fields stay; an empty value goes back to the chat's own. Use when the person wants a project's chats on a given model, effort, memory or connectors.
 
-- changes state · command `project.settings` · params: `id` string, `model?` string, `effort?` string, `memory?` boolean, `connectorsOff?` array, `citeCollection?` string
+- changes state · command `project.settings` · params: `id` string, `model?` string, `effort?` string, `memory?` boolean, `connectorsOff?` array, `citeCollection?` string, `accountMemory?` boolean
 
 ### update_project
 
@@ -642,6 +642,12 @@ Version, ports, data folder, which provider keys are set, the file saved keys ar
 The Form family apps FormAT can show beside the chat (FormCite, FormSubstrate and any added), whether each is listening, started by FormAT, and the address of its live window. Use to see which Form apps FormAT can show beside the chat and whether each is running.
 
 - read-only · command `apps.list` · params: none
+
+### open_chat_in_substrate
+
+Starts FormSubstrate on the chat's own folder (restarting it when FormAT already started it on another), so you can edit what Claude made in a full editor. With Substrate's Claude Code IDE link on, the chat's Claude Code turns then see Substrate's open file, selection and problems. Use when the person wants to edit a chat's files in FormSubstrate, the full editor.
+
+- changes state · command `apps.openChat` · params: `conversationId` string
 
 ### remove_form_app
 

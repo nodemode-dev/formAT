@@ -63,3 +63,7 @@ FormAT starts with three recorded chats under **Demos** in the sidebar: Aurora p
 ## Where your data lives
 
 Everything stays on your computer in `backend/data` (chats, artifacts, uploads, settings, memory, skills, plugins, the browser profile) and `backend/data/workspace` (each chat's own folder for Claude's files). Nothing is sent anywhere except your requests to the Claude API, and web pages Claude or you open.
+
+## Edit a chat's files in FormSubstrate
+
+The terminal icon in the Files pane starts FormSubstrate on the chat's own folder and shows it beside the chat (set its folder once in the Form apps pane). Turn on Substrate's Claude Code IDE link in its settings, and while Substrate runs, the chat's Claude Code turns connect to it: Claude sees the file you have open, your selection and the problems Substrate reports.

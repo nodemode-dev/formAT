@@ -77,6 +77,7 @@ GUIDE: dict[str, tuple[str, str]] = {
     "apps.set": ("set_form_app", "Use when the person tells you where a Form app's folder is, or adds an app."),
     "apps.remove": ("remove_form_app", "Use only when the person asks to remove an app."),
     "apps.start": ("start_form_app", "Use to start a Form app headless so its window shows live beside the chat."),
+    "apps.openChat": ("open_chat_in_substrate", "Use when the person wants to edit a chat's files in FormSubstrate, the full editor."),
     "apps.stop": ("stop_form_app", "Use when the person is done with an app FormAT started."),
     "formcite.status": ("get_formcite_status", "Use to see whether FormAT is paired with the person's FormCite library."),
     "formcite.pair": ("pair_formcite", "Use when the person asks to connect FormCite; they then approve it in FormCite."),

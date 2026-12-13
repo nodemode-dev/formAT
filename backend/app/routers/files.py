@@ -95,7 +95,9 @@ def artifact_csp(network: bool) -> str:
 
 
 @router.get("/artifacts/{aid}/v/{number}")
-def artifact_page(aid: str, number: int, download: bool = False) -> Response:
+def artifact_page(aid: str, number: int, download: bool = False, app: bool = False) -> Response:
+    if app:
+        return artifact_app(aid)
     v = artifacts.version(aid, number)
     a = artifacts.get(aid)
     if v is None or a is None:
@@ -129,7 +131,6 @@ window.addEventListener('message',e=>{{const d=e.data;if(e.source!==f.contentWin
 </script></body></html>"""
 
 
-@router.get("/artifacts/{aid}/app")
 def artifact_app(aid: str) -> Response:
     import html as _html
     import json as _json

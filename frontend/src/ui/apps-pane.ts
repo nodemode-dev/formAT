@@ -52,6 +52,19 @@ export class AppsPane {
     this.paint();
   }
 
+  async openChat(conversationId: string): Promise<void> {
+    this.say('Starting FormSubstrate on this chat\'s folder...');
+    try {
+      await run('apps.openChat', { conversationId });
+    } catch (err) {
+      await this.show();
+      this.say(err instanceof Error ? err.message : String(err));
+      return;
+    }
+    await this.show();
+    if (this.apps.some((a) => a.id === 'formsubstrate') && this.pick.value !== 'formsubstrate') { this.pick.value = 'formsubstrate'; this.paint(); }
+  }
+
   hide(): void {
     if (this.shown) { this.shown = ''; this.frame.src = 'about:blank'; }
   }

@@ -142,7 +142,8 @@ export class App {
       newChatIn: (pid) => { this.newChat(); this.setDraftProject(pid); },
     });
     this.artifact = new ArtifactPanel(() => this.closeArtifact(), (c) => this.composer.addComment(c));
-    this.filesPane = new FilesPane({ close: () => this.closeSide(), comment: (c) => this.composer.addComment(c) });
+    this.filesPane = new FilesPane({ close: () => this.closeSide(), comment: (c) => this.composer.addComment(c),
+      substrate: (cid) => { this.setSide('apps'); void this.appsPane.openChat(cid); } });
     this.browserPane = new BrowserPane(() => this.closeSide(), (s) => {
       const want = s.open ? 'open' : 'closed';
       if (document.documentElement.dataset.ftBrowser !== want) document.documentElement.dataset.ftBrowser = want;

@@ -201,6 +201,9 @@ def launch_args(program: str, model_id: str, settings: dict, system: str, launch
         args += ["--effort", settings["effort"]]
     if mcp:
         args += ["--mcp-config", where(mcp)]
+    from app.engine import formapps
+    if formapps.running("formsubstrate"):
+        args += ["--ide"]
     if blocked:
         args += ["--disallowedTools", *blocked]
     if session:

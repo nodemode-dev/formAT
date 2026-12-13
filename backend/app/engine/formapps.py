@@ -79,10 +79,23 @@ def remove(app_id: str) -> None:
     events.publish("apps.changed")
 
 
-def start(app_id: str) -> dict:
+OPENS_FOLDER = {"formsubstrate": "FORMSUBSTRATE_OPEN"}
+
+
+def running(app_id: str) -> bool:
+    with _lock:
+        p = _procs.get(app_id)
+        return bool(p and p.poll() is None)
+
+
+def start(app_id: str, open_folder: str | None = None) -> dict:
     e = next((x for x in entries() if x["id"] == app_id), None)
     if e is None:
         raise AppError(f"no app {app_id}; apps.list gives the ids")
+    if open_folder and app_id not in OPENS_FOLDER:
+        raise AppError(f"{e['name']} cannot be started on a folder")
+    if open_folder and running(app_id):
+        stop(app_id)
     with _lock:
         p = _procs.get(app_id)
         if p and p.poll() is None:
@@ -94,6 +107,8 @@ def start(app_id: str) -> dict:
     if not words:
         raise AppError(f"{e['name']} has no start command")
     env = {k: v for k, v in os.environ.items() if not k.startswith(("FORMAT_", "ANTHROPIC_"))}
+    if open_folder:
+        env[OPENS_FOLDER[app_id]] = str(Path(open_folder).resolve())
     proc = subprocess.Popen(words, cwd=str(folder), env=env | {"PYTHONUNBUFFERED": "1"}, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                             text=True, bufsize=1, start_new_session=True)
     with _lock:
