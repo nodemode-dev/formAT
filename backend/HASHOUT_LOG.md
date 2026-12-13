@@ -1614,3 +1614,10 @@ An `.mcpb` bundle is a zip with `manifest.json` (MCPB's MANIFEST.md: `server.mcp
 - logged: 0.42.0 · 2026-12-12
 
 FormSlot (nodemode-dev/formslot, GPL-3.0, a Rust command line program) has no window, so it is not an app for the Form apps pane; its agent surface is `formslot mcp`, an MCP server on stdio with 13 tools (slot_find, slot_get, slot_source, slot_context_pack and nine more; eleven read, two write FormSlot's own store), per its README. `connector.addFormSlot` finds the program (the given path, FORMAT_FORMSLOT_BIN, then the PATH) and adds it as an ordinary local connector, so FormAT holds no FormSlot code and its tools go through the usual approvals and tool permissions on both routes. Not checked: a real FormSlot binary (it needs cargo to build and was not built here).
+
+### app/engine/artifacts.py `call_tool`, `allow_tool`; frontend artifact-panel · pages that call connectors
+- refers-to: app/engine/artifacts.py `BRIDGE` (`window.formatTools.call`), `tool_allowed`, `allow_tool`, `call_tool`, `delete`; app/engine/cmd_artifact.py `artifact.callTool`, `artifact.allowTool` (window only); frontend src/ui/artifact-panel.ts the `tool` branch of the message listener (confirmSheet, then allowTool, then the call again)
+- kind: feature
+- logged: 0.43.0 · 2026-12-12
+
+The bridge gains `window.formatTools.call(name, args)` over the same postMessage channel as storage, so a page still has no route to the engine of its own. Only `mcp__` connector tools may be named, they run through `connectors.call` with the artifact's own chat (its connectors-off list applies), and each tool needs the person's allowance for that artifact, kept in `meta` as `artifact-tools.<id>` and deleted with the artifact. `artifact.allowTool` is window-only, so neither an outside agent nor Claude can grant it. The first refused call carries `needsAllow` in the error's data; the panel then shows the confirm sheet naming the tool, and on Allow records it and repeats the call. Checked headless in Chrome with a stand-in stdio MCP server (MCPServer from the mcp SDK) added as connector `echo`: the sheet appeared once, Allow, and the page showed the tool's answer.

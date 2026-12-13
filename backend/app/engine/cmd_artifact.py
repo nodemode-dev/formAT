@@ -66,6 +66,28 @@ def storage(id: str, op: str, key: str | None = None, value=None) -> dict:
         raise CommandError(f"artifact.storage: {exc}") from None
 
 
+@command("artifact.callTool", "Call a connector tool for a page", {"id": {"type": "string", "required": True}, "tool": {"type": "string", "required": True, "description": "mcp__<connector>__<tool>"},
+                                                                  "args": {"type": "object"}},
+         description="Runs a connector tool for an artifact page (window.formatTools.call in the page), only when the person allowed that page that tool. Answers the tool's text.")
+def call_tool(id: str, tool: str, args: dict | None = None) -> dict:
+    try:
+        return artifacts.call_tool(id, tool, args or {})
+    except artifacts.ArtifactError as exc:
+        text = str(exc)
+        if text.startswith("NOT_ALLOWED "):
+            raise CommandError(f"The page may not use {tool} yet; the person allows it in the window", 403, {"needsAllow": tool}) from None
+        raise CommandError(f"artifact.callTool: {text}") from None
+
+
+@command("artifact.allowTool", "Let a page use a connector tool", {"id": {"type": "string", "required": True}, "tool": {"type": "string", "required": True}, "on": {"type": "boolean", "required": True}},
+         description="Lets one artifact page call one connector tool, or takes that back. Only the person decides this, in the FormAT window.", window_only=True)
+def allow_tool(id: str, tool: str, on: bool) -> dict:
+    try:
+        return {"tools": artifacts.allow_tool(id, tool, on)}
+    except artifacts.ArtifactError as exc:
+        raise CommandError(f"artifact.allowTool: {exc}") from None
+
+
 @command("artifact.delete", "Delete an artifact", {"id": {"type": "string", "required": True}},
          description="Deletes an artifact and all its versions. Not undoable.")
 def delete(id: str) -> dict:

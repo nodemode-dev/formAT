@@ -133,6 +133,18 @@ Appends a message to a conversation (role user by default). From v0.3.0 chat.sen
 
 ## Artifacts
 
+### allow_tool_for_artifact
+
+Lets one artifact page call one connector tool, or takes that back. Only the person decides this, in the FormAT window. Window only: the person lets a page call a connector tool.
+
+- changes state · command `artifact.allowTool` · params: `id` string, `tool` string, `on` boolean
+
+### call_tool_for_artifact
+
+Runs a connector tool for an artifact page (window.formatTools.call in the page), only when the person allowed that page that tool. Answers the tool's text. Use only to test what a page's window.formatTools.call would answer; the person allows each tool per page.
+
+- changes state · command `artifact.callTool` · params: `id` string, `tool` string, `args?` object
+
 ### delete_artifact
 
 Deletes an artifact and all its versions. Not undoable. Use only when the person asks to remove a page; it cannot be undone.

@@ -37,3 +37,7 @@ The Outputs button (Mod+.) opens a floating card: Progress (Claude's plan), the 
 ## Pages that remember
 
 A page can keep data between visits: trackers, journals, games and small tools remember their state. Claude writes it with `window.formatStorage` (`get`, `set`, `delete`, `list`; JSON values, up to 20 MB per page). The data stays on this computer with the artifact and is deleted with it. The page itself still runs in its sandbox: it asks the panel, and only for its own artifact's data.
+
+## Pages with live data from your connectors
+
+A page can show live data from your connectors: Claude writes `window.formatTools.call('mcp__<connector>__<tool>', args)` in it, and the page gets the tool's answer each time it runs. The first time a page asks for a tool, FormAT asks you, naming the tool; allow it and that page may call that tool again whenever it runs, until you delete the artifact. Only connectors FormAT runs itself (local ones, and servers on this computer or your network) can be called this way.

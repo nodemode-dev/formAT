@@ -1,5 +1,6 @@
 import hljs from 'highlight.js/lib/common';
-import { run } from '../engine-client/api';
+import { EngineError, run } from '../engine-client/api';
+import { confirmSheet } from './confirm';
 import type { ArtifactSummary } from '../state/app-state';
 import type { FileComment } from '../state/app-state';
 import { DocView, exportsFor, type DocKind } from './doc-view';
@@ -93,6 +94,18 @@ export class ArtifactPanel {
       const owner = /\/api\/artifacts\/([0-9a-f]+)\/v\//.exec(frame?.dataset.src ?? '')?.[1];
       if (!frame || !d || typeof d.formatStorage !== 'number' || !owner) return;
       const reply = (body: Record<string, unknown>) => frame.contentWindow?.postMessage({ formatStorageReply: d.formatStorage, ...body }, '*');
+      if (d.op === 'tool') {
+        const tool = String(d.key ?? '');
+        const callTool = () => run<{ text: string }>('artifact.callTool', { id: owner, tool, args: d.value ?? {} });
+        void callTool().catch(async (err) => {
+          if (!(err instanceof EngineError) || !err.data?.needsAllow) throw err;
+          const ok = await confirmSheet(`Let this page use ${tool}?`, 'The page asks to call this connector tool with your sign-in. It can call it again whenever it runs, until you delete the artifact.', 'Allow');
+          if (!ok) throw new Error('The person did not allow this tool');
+          await run('artifact.allowTool', { id: owner, tool, on: true });
+          return callTool();
+        }).then((result) => reply({ result })).catch((err) => reply({ error: err instanceof Error ? err.message : String(err) }));
+        return;
+      }
       void run('artifact.storage', { id: owner, op: d.op, key: d.key, value: d.value })
         .then((result) => reply({ result }))
         .catch((err) => reply({ error: err instanceof Error ? err.message : String(err) }));
