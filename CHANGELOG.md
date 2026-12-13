@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.37.0 · 2026-12-12
+
+- New: chat tabs. Every chat you open gets a tab under the title; click to switch, x or middle-click to close, and a dot shows while a chat is working. Window has New Chat Tab (Mod+T), Close Chat Tab (Mod+W) and next and previous; Ctrl+Tab and Ctrl+Shift+Tab move between tabs and Mod+1 to Mod+9 jump to one. Tabs come back after a reload.
+- New, in a browser: Window, Open Chat in New Window.
+- Not checked for this version: nothing was run on macOS or Windows, and the desktop app was not built. Checked headless in Chrome.
+
 ## 0.36.0 · 2026-12-12
 
 - Fixed: artifacts work when FormAT answers through Claude Code. Without an API key, asking for a page, an app, a document, a spreadsheet or a slide deck used to end as a file in the chat's folder, with no card in the reply and nothing beside the chat. Now Claude publishes it as an artifact on that route too: it shows as a card in the reply, opens beside the chat, keeps its versions and exports, and is listed on the Artifacts page, as on the API route.
