@@ -11,17 +11,17 @@ from app.core import config
 HEADER = "x-format-run-key"
 PATH = "/mcp/chat"
 SERVER = "format"
-NAMES = ("publish_artifact", "write_document")
+NAMES = ("publish_artifact", "write_document", "search_chats")
 RUNS: dict[str, dict] = {}
 _lock = threading.Lock()
 _app = None
 _server = None
 
 
-def open_run(conversation_id: str, message_id: str) -> str:
+def open_run(conversation_id: str, message_id: str, search: bool = False) -> str:
     key = secrets.token_urlsafe(32)
     with _lock:
-        RUNS[key] = {"conversationId": conversation_id, "messageId": message_id}
+        RUNS[key] = {"conversationId": conversation_id, "messageId": message_id, "search": search}
     return key
 
 
@@ -53,9 +53,9 @@ def config_entry(port: int, key: str) -> dict:
     return {"type": "http", "url": f"http://127.0.0.1:{port}{PATH}", "headers": {HEADER: key}}
 
 
-def _definitions() -> list[dict]:
+def _definitions(search: bool = True) -> list[dict]:
     from app.engine import tools
-    return [d for d in tools.DEFINITIONS if d["name"] in NAMES]
+    return [d for d in tools.DEFINITIONS if d["name"] in NAMES] + ([tools.SEARCH_CHATS] if search else [])
 
 
 def _header(ctx) -> str | None:
@@ -71,17 +71,18 @@ def _text(text: str, is_error: bool) -> types.CallToolResult:
 
 def build() -> Server:
     async def list_tools(ctx, params) -> types.ListToolsResult:
+        run = run_of(_header(ctx)) or {}
         return types.ListToolsResult(tools=[
             types.Tool(name=d["name"], title=d["name"].replace("_", " ").capitalize(), description=d["description"], input_schema=d["input_schema"],
                        annotations=types.ToolAnnotations(title=d["name"], read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False))
-            for d in _definitions()])
+            for d in _definitions(bool(run.get("search")))])
 
     async def call_tool(ctx, params: types.CallToolRequestParams) -> types.CallToolResult:
         run = run_of(_header(ctx))
         if run is None:
             return _text("This chat's reply has ended; FormAT takes artifacts only while it is answering.", True)
-        if params.name not in NAMES:
-            return _text(f"FormAT has no chat tool {params.name}; it has {', '.join(NAMES)}.", True)
+        if params.name not in NAMES or (params.name == "search_chats" and not run.get("search")):
+            return _text(f"FormAT has no chat tool {params.name} in this chat; it has {', '.join(d['name'] for d in _definitions(bool(run.get('search'))))}.", True)
         from app.engine import tools
 
         def work() -> tuple[str, bool]:

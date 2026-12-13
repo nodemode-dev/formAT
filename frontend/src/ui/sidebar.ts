@@ -176,7 +176,7 @@ export class Sidebar {
   }
 
   private renderList(): void {
-    const ordered = demosFirst(this.state.sortedConversations());
+    const ordered = demosFirst(this.state.sortedConversations()).filter((c) => !c.incognito);
     const active = this.state.activeId;
     const activeNew = !!active && !this.rows.has(active) && this.state.conversations.has(active);
     const stale = [...this.rows.keys()].some((id) => !this.state.conversations.has(id));

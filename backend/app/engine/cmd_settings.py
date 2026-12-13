@@ -11,7 +11,7 @@ LINE_NOTE = {"opus": "For complex work and everyday tasks", "sonnet": "Fast and 
              "fable": "The Mythos tier, with extra safeguards", "mythos": "The Mythos tier"}
 EFFORTS = EFFORT_ORDER
 DEFAULTS = {"model": "claude-opus-5-5", "effort": "medium", "thinking": True, "permissionMode": "ask", "autoCompact": True, "compactAt": 0.75,
-            "webTools": True, "workspaceTools": True, "toolAllow": [], "toolDeny": [], "agentModel": "", "agentLimit": 4, "artifactNetwork": False, "memory": False, "outsideAgents": "ask",
+            "webTools": True, "workspaceTools": True, "toolAllow": [], "toolDeny": [], "agentModel": "", "agentLimit": 4, "artifactNetwork": False, "memory": True, "chatSearch": True, "outsideAgents": "ask",
             "sandbox": True, "sandboxNetwork": False, "browserTools": True, "chatEngine": "auto", "claudeCodeDomains": []}
 TOOL_NAMES = ["bash", "write", "edit", "browser"]
 CHOICES = {"effort": EFFORTS, "permissionMode": ["ask", "auto", "plan"], "outsideAgents": ["ask", "allowed", "blocked"], "chatEngine": ["auto", "api", "claude-code"]}
@@ -79,7 +79,7 @@ def get() -> dict:
 
 
 @command("settings.set", "Change a setting", {"key": {"type": "string", "required": True, "enum": list(DEFAULTS)}, "value": {"required": True}},
-         description="Sets one chat setting: model takes a model id from models.list, effort one of low, medium, high, xhigh, max, permissionMode ask, auto or plan, thinking (show Claude's thinking) true or false, autoCompact (summarize long chats) true or false, compactAt the share of the context window that triggers it, 0.05 to 0.95, webTools (web search and fetch) and workspaceTools (bash and files in the chat's folder) true or false, toolAllow and toolDeny lists of bash, write, edit, agentModel the sub-agents' model id (empty for the chat's model), agentLimit the most sub-agents in one reply, 0 to 10, artifactNetwork (let artifact pages load images and data from the internet) true or false, memory (Claude keeps notes across chats with the memory tool) true or false, outsideAgents (coding agents using Format over MCP) ask, allowed or blocked, sandbox (Claude's bash runs sandboxed: only the chat's folder writable, the home folder hidden) true or false, sandboxNetwork (let sandboxed commands reach the network) true or false, browserTools (Claude can use the built-in browser) true or false, chatEngine (who answers: auto uses the API key when set and otherwise the person's Claude Code sign-in, api, or claude-code) auto, api or claude-code, claudeCodeDomains (the only host names Claude Code's sandboxed commands may reach, such as example.com or *.example.com; empty for no network) a list.")
+         description="Sets one chat setting: model takes a model id from models.list, effort one of low, medium, high, xhigh, max, permissionMode ask, auto or plan, thinking (show Claude's thinking) true or false, autoCompact (summarize long chats) true or false, compactAt the share of the context window that triggers it, 0.05 to 0.95, webTools (web search and fetch) and workspaceTools (bash and files in the chat's folder) true or false, toolAllow and toolDeny lists of bash, write, edit, agentModel the sub-agents' model id (empty for the chat's model), agentLimit the most sub-agents in one reply, 0 to 10, artifactNetwork (let artifact pages load images and data from the internet) true or false, memory (Claude keeps notes across chats with the memory tool; on unless turned off, and off per chat with conversation.memory) true or false, chatSearch (Claude can search past chats with search_chats) true or false, outsideAgents (coding agents using Format over MCP) ask, allowed or blocked, sandbox (Claude's bash runs sandboxed: only the chat's folder writable, the home folder hidden) true or false, sandboxNetwork (let sandboxed commands reach the network) true or false, browserTools (Claude can use the built-in browser) true or false, chatEngine (who answers: auto uses the API key when set and otherwise the person's Claude Code sign-in, api, or claude-code) auto, api or claude-code, claudeCodeDomains (the only host names Claude Code's sandboxed commands may reach, such as example.com or *.example.com; empty for no network) a list.")
 def set_(key: str, value: object) -> dict:
     if key == "claudeCodeDomains":
         from app.engine import claude_code_sandbox
@@ -87,7 +87,7 @@ def set_(key: str, value: object) -> dict:
             value = claude_code_sandbox.clean_domains(value)
         except ValueError as exc:
             raise CommandError(f"settings.set: claudeCodeDomains {exc}") from None
-    if key in ("thinking", "autoCompact", "webTools", "workspaceTools", "artifactNetwork", "memory", "sandbox", "sandboxNetwork", "browserTools") and not isinstance(value, bool):
+    if key in ("thinking", "autoCompact", "webTools", "workspaceTools", "artifactNetwork", "memory", "chatSearch", "sandbox", "sandboxNetwork", "browserTools") and not isinstance(value, bool):
         raise CommandError(f"settings.set: {key} takes true or false")
     if key == "agentModel" and not isinstance(value, str):
         raise CommandError("settings.set: agentModel takes a model id from models.list, or an empty string for the chat's model")

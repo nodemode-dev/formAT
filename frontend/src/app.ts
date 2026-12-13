@@ -235,6 +235,11 @@ export class App {
     this.menus = mountMenus(q(this.shell, '.ft-menubar'), {
       state: this.state,
       newChat: () => this.newChat(),
+      newIncognito: () => void run<Conversation>('conversation.create', { incognito: true }).then((c) => {
+        this.state.conversations.set(c.id, c);
+        this.state.emit('conversations');
+        return this.openChat(c.id);
+      }).catch((err) => this.composer.showError(err instanceof Error ? err.message : String(err))),
       newProject: () => { this.setView('projects'); this.projectsView.showList(); q(this.projectsView.root, '.ft-proj-new').click(); },
       newTask: () => { this.setView('scheduled'); this.scheduledView.showList(); q(this.scheduledView.root, '.ft-sch-new').click(); },
       setView: (v) => this.setView(v),
@@ -256,7 +261,8 @@ export class App {
       agentTab: (kind, install) => this.agentTab(kind as ProgramKind, install),
       chatTab: (action) => this.tabs.run(action),
     });
-    this.tabs = new ChatTabs(this.state, { openChat: (id) => void this.openListed(id).catch(() => undefined), newChat: () => this.newChat() });
+    this.tabs = new ChatTabs(this.state, { openChat: (id) => void this.openListed(id).catch(() => undefined), newChat: () => this.newChat(),
+      forget: (id) => void run('conversation.delete', { id }).catch(() => undefined) });
     q(this.shell, '.ft-tabs-slot').replaceWith(this.tabs.root);
     document.addEventListener('keydown', (e) => this.keys(e));
     interceptDownloads();
@@ -818,6 +824,10 @@ export class App {
           ];
         },
       },
+      ...(c.incognito ? [{ note: 'Incognito: not in your history, not searched, no memory. Deleted when its tab closes.' }] : [
+        { label: 'Memory in this chat', icon: 'file' as const, checked: !c.memory_off && this.state.settings?.memory !== false,
+          action: () => void run('conversation.memory', { id, on: !!c.memory_off }).catch((err) => this.composer.showError(err instanceof Error ? err.message : String(err))) },
+      ]),
       { divider: true },
       { label: 'Delete', icon: 'trash', action: () => void deleteChat(c) },
     ], 'down');

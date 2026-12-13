@@ -10,6 +10,8 @@ export interface Conversation {
   updated: number;
   activity?: 'running' | 'waiting' | null;
   demo?: string | null;
+  memory_off?: boolean;
+  incognito?: boolean;
 }
 
 export interface ContentBlock {

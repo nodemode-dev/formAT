@@ -74,6 +74,8 @@ def start(conversation_id: str) -> dict:
 
 def _run(conversation_id: str, mid: str, model: dict, settings: dict, cancel: threading.Event) -> None:
     provider = providers.get(providers.provider_of(model["id"]))
+    if memory_off(conversation_id):
+        settings = settings | {"memory": False, "chatSearch": False}
     if provider.name != "anthropic":
         settings = settings | {"thinking": False, "webTools": False, "autoCompact": False}
         if model.get("tools") is False:
@@ -232,6 +234,12 @@ def tool_view(block: dict, meta: dict) -> dict:
                 view["text"] = str(content.get("stdout") or content.get("content") or "")[:20_000]
         return view
     return {"type": t}
+
+
+def memory_off(conversation_id: str) -> bool:
+    from app.engine import store
+    row = store.row("SELECT memory_off, incognito FROM conversations WHERE id = ?", (conversation_id,)) or {}
+    return bool(row.get("memory_off") or row.get("incognito"))
 
 
 def link_artifact(conversation_id: str, mid: str, tid: str, meta: dict) -> dict | None:

@@ -24,6 +24,11 @@ async def startup() -> None:
     terminal.bind(loop)
     devices.bind(loop)
     store.conn()
+    for left in store.rows("SELECT id FROM conversations WHERE incognito = 1"):
+        try:
+            cmd_conversation.delete(left["id"])
+        except Exception:
+            store.run("DELETE FROM conversations WHERE id = ?", (left["id"],))
     demos.seed()
     schedules.start()
     marketplaces.start()

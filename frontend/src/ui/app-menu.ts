@@ -12,6 +12,7 @@ type Layout = 'sidebar' | 'panel' | 'term';
 export interface MenuHost {
   state: AppState;
   newChat(): void;
+  newIncognito(): void;
   newProject(): void;
   newTask(): void;
   setView(view: View): void;
@@ -104,6 +105,7 @@ export function mountMenus(bar: HTMLElement, host: MenuHost): AppMenus {
   commands.add(
     { id: 'home', label: 'Home', keys: ['Alt+Mod+H'], run: () => host.newChat() },
     { id: 'new-chat', label: 'New Chat', keys: ['Shift+Mod+O'], run: () => host.newChat() },
+    { id: 'new-incognito', label: 'New Incognito Chat', keys: ['Shift+Mod+N'], run: () => host.newIncognito() },
     { id: 'new-project', label: 'New Project...', run: () => host.newProject() },
     { id: 'new-task', label: 'New Scheduled Task...', run: () => host.newTask() },
     { id: 'add-files', label: 'Add Files...', keys: ['Mod+U'], enabled: view('chat'), run: () => host.addFiles() },
@@ -154,7 +156,7 @@ export function mountMenus(bar: HTMLElement, host: MenuHost): AppMenus {
   );
 
   const menus: MenuDef[] = [
-    { label: 'File', items: ['new-chat', 'new-project', 'new-task', '-', 'add-files', '-', { label: 'Settings', items: ['settings', '-', 'settings-account', 'settings-keys'] }, '-', 'close-window'] },
+    { label: 'File', items: ['new-chat', 'new-incognito', 'new-project', 'new-task', '-', 'add-files', '-', { label: 'Settings', items: ['settings', '-', 'settings-account', 'settings-keys'] }, '-', 'close-window'] },
     { label: 'Edit', items: ['undo', 'redo', '-', 'cut', 'copy', 'paste', 'select-all', '-', 'find', '-', 'compact'] },
     { label: 'View', items: () => ['toggle-sidebar', 'toggle-outputs', 'toggle-terminal',
       { label: 'Agent Programs', items: [...AGENT_PROGRAMS.map(([kind]) => `agent-${kind}`), '-', ...AGENT_PROGRAMS.map(([kind]) => `install-${kind}`)] }, '-',

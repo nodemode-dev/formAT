@@ -71,3 +71,9 @@ When Claude answers from a web search, a page it read or a document you attached
 ## Create: documents, spreadsheets and slides
 
 Choose Create in the + menu and pick Document, Spreadsheet or Slides. The pill applies to your next message only. Claude answers with that kind of artifact beside the chat; see [Artifacts and documents](artifacts-and-documents.md).
+
+## Memory, past chats and incognito
+
+- Memory is on from the start: Claude keeps short notes about you and your work in Settings, Memory, and reads them in later chats. Turn it off there for every chat, or for one chat in the chat title's menu, Memory in this chat. A project's chats keep their own memory.
+- With memory on, Claude can also search your past chats when you refer to something from before ("the plan we made"). It searches chats outside projects, or inside a project only that project's chats, and the step shows in the reply. Chats with memory off are never searched.
+- File, New Incognito Chat (Shift+Mod+N) opens a chat that is not in the sidebar, uses no memory, is never searched, and is deleted when you close its tab (or at the next start).

@@ -8,6 +8,7 @@ const NEW = 'new';
 export interface ChatTabHooks {
   openChat: (id: string) => void;
   newChat: () => void;
+  forget?: (id: string) => void;
 }
 
 export class ChatTabs {
@@ -97,6 +98,7 @@ export class ChatTabs {
   private close(id: string): void {
     const at = this.tabs.indexOf(id);
     if (at < 0) return;
+    if (this.state.conversations.get(id)?.incognito) this.hooks.forget?.(id);
     this.tabs.splice(at, 1);
     if (!this.tabs.length) this.tabs = [NEW];
     if (id === this.current) {

@@ -12,9 +12,49 @@ from pathlib import Path
 from app.core import config
 from app.engine import events
 
-READ_ONLY = {"read", "glob", "grep", "task_list", "send_file", "ask_user", "spawn_agent", "publish_artifact", "write_document", "memory", "skill"}
+READ_ONLY = {"read", "glob", "grep", "task_list", "send_file", "ask_user", "spawn_agent", "publish_artifact", "write_document", "memory", "skill", "search_chats"}
 AGENT_EXCLUDED = {"spawn_agent", "ask_user", "send_file", "task_list", "publish_artifact", "write_document", "memory", "browser"}
 MEMORY = {"type": "memory_20250818", "name": "memory"}
+SEARCH_CHATS = {"name": "search_chats", "description": "Search the person's past chats in FormAT for words they used before: a topic, a name, a project term. Use it when the person refers to something from an earlier chat (\"the plan we made\", \"what did you suggest\") that is not in this chat. Inside a project it searches that project's chats only; outside, chats outside projects. Returns matching chats with their titles, dates and the lines that matched.",
+                "input_schema": {"type": "object", "properties": {"query": {"type": "string", "description": "A few distinctive words that appeared in the earlier chat"},
+                                                                  "limit": {"type": "integer", "description": "How many chats, default 5, at most 10"}},
+                                 "required": ["query"]}}
+
+
+def search_chats(conversation_id: str, query: str, limit: int = 5) -> str:
+    import json as _json
+
+    from app.engine import store
+    words = [w for w in str(query or "").split() if len(w) > 1][:6]
+    if not words:
+        raise ToolError("search_chats needs a few words to look for")
+    here = store.row("SELECT project_id FROM conversations WHERE id = ?", (conversation_id,)) or {}
+    scope = "c.project_id = ?" if here.get("project_id") else "c.project_id IS NULL"
+    args: list = [here["project_id"]] if here.get("project_id") else []
+    like = " AND ".join("m.content LIKE ?" for _ in words)
+    rows = store.rows(f"SELECT c.id, c.title, c.updated, m.content FROM messages m JOIN conversations c ON c.id = m.conversation_id "
+                      f"WHERE c.incognito = 0 AND c.memory_off = 0 AND c.demo IS NULL AND c.id != ? AND {scope} AND {like} ORDER BY c.updated DESC LIMIT 200",
+                      tuple([conversation_id, *args, *(f"%{w}%" for w in words)]))
+    found: dict[str, dict] = {}
+    for r in rows:
+        hit = found.setdefault(r["id"], {"title": r["title"], "updated": r["updated"], "lines": []})
+        try:
+            blocks = _json.loads(r["content"] or "[]")
+        except ValueError:
+            continue
+        for b in blocks if isinstance(blocks, list) else []:
+            text = b.get("text") if isinstance(b, dict) else None
+            for line in str(text or "").splitlines():
+                if all(w.lower() in line.lower() for w in words[:2]) and len(hit["lines"]) < 3:
+                    hit["lines"].append(line.strip()[:300])
+    picked = list(found.items())[: max(1, min(int(limit or 5), 10))]
+    if not picked:
+        return f"No past chat mentions {query!r}."
+    out = []
+    for cid, h in picked:
+        when = time.strftime("%Y-%m-%d", time.localtime(h["updated"]))
+        out.append(f"- {h['title']} ({when}, chat {cid})" + "".join(f"\n    {line}" for line in h["lines"]))
+    return "Past chats that match:\n" + "\n".join(out)
 SKILL = {"name": "skill", "description": "Load one of the person's skills: returns its SKILL.md instructions and the list of its files. Load a skill before doing a task its description matches, then follow it. Pass file to read one of the skill's other files.",
          "input_schema": {"type": "object", "properties": {"name": {"type": "string", "description": "The skill's name, from the list in your instructions"},
                                                             "file": {"type": "string", "description": "A path inside the skill, from the list SKILL.md came with"}},
@@ -120,6 +160,8 @@ def definitions(settings: dict, model: dict, agent: bool = False) -> list[dict]:
             out.append(dict(browser.DEFINITION))
     if settings.get("memory") and not agent:
         out.append(dict(MEMORY))
+    if settings.get("chatSearch", True) and settings.get("memory") and not agent:
+        out.append(dict(SEARCH_CHATS))
     if settings.get("output") == "plugin" and not agent:
         out.append(dict(ADD_PLUGIN))
     if settings.get("output") == "skill" and not agent:
@@ -298,6 +340,8 @@ def run(name: str, args: dict, conversation_id: str, on_output, cancel: threadin
         if name == "memory":
             from app.engine import memory
             return memory.handle(args, memory.root(memory.scope_of(conversation_id)))
+        if name == "search_chats":
+            return search_chats(conversation_id, str(args.get("query") or ""), int(args.get("limit") or 5)), False
         if name == "skill":
             from app.engine import skills
             return skills.load(args)

@@ -19,17 +19,22 @@ def _get(cid: str) -> dict:
     found["pinned"] = bool(found["pinned"])
     found["allow_all"] = bool(found.get("allow_all"))
     found["connectors_off"] = json.loads(found.get("connectors_off") or "[]")
+    found["memory_off"] = bool(found.get("memory_off"))
+    found["incognito"] = bool(found.get("incognito"))
     return found
 
 
-@command("conversation.create", "New chat", {"title": {"type": "string"}, "projectId": {"type": "string"}},
+@command("conversation.create", "New chat", {"title": {"type": "string"}, "projectId": {"type": "string"},
+                                            "incognito": {"type": "boolean", "description": "an incognito chat: not listed, not searched, no memory, deleted when closed or at the next start"}},
          description="Creates an empty conversation and returns it with its id.")
-def create(title: str | None = None, projectId: str | None = None) -> dict:
+def create(title: str | None = None, projectId: str | None = None, incognito: bool | None = None) -> dict:
     if projectId and store.row("SELECT id FROM projects WHERE id = ?", (projectId,)) is None:
         raise CommandError(f"No project {projectId}; project.list gives the ids", 404)
+    if incognito and projectId:
+        raise CommandError("conversation.create: an incognito chat cannot be in a project")
     cid, t = store.new_id(), store.now()
-    store.run("INSERT INTO conversations(id, title, project_id, created, updated) VALUES (?, ?, ?, ?, ?)",
-              (cid, (title or "New chat").strip() or "New chat", projectId or None, t, t))
+    store.run("INSERT INTO conversations(id, title, project_id, created, updated, incognito, memory_off) VALUES (?, ?, ?, ?, ?, ?, ?)",
+              (cid, (title or ("Incognito chat" if incognito else "New chat")).strip() or "New chat", projectId or None, t, t, 1 if incognito else 0, 1 if incognito else 0))
     conv = _get(cid)
     events.publish("conversation.created", conversation=conv)
     return conv
@@ -38,10 +43,10 @@ def create(title: str | None = None, projectId: str | None = None) -> dict:
 @command("conversation.list", "Chats", {"query": {"type": "string"}, "limit": {"type": "integer"}}, mutates=False,
          description="Lists conversations, pinned first, then most recently updated; query matches the title or the text of any message.")
 def list_(query: str | None = None, limit: int | None = None) -> dict:
-    sql, args = "SELECT * FROM conversations", ()
+    sql, args = "SELECT * FROM conversations WHERE incognito = 0", ()
     if query:
         like = f"%{query}%"
-        sql += " WHERE title LIKE ? OR id IN (SELECT conversation_id FROM messages WHERE content LIKE ?)"
+        sql += " AND (title LIKE ? OR id IN (SELECT conversation_id FROM messages WHERE content LIKE ?))"
         args = (like, like)
     sql += " ORDER BY pinned DESC, updated DESC LIMIT ?"
     items = store.rows(sql, args + (max(1, min(int(limit or 200), 1000)),))
@@ -54,6 +59,8 @@ def list_(query: str | None = None, limit: int | None = None) -> dict:
         c["pinned"] = bool(c["pinned"])
         c["allow_all"] = bool(c.get("allow_all"))
         c["connectors_off"] = json.loads(c.get("connectors_off") or "[]")
+        c["memory_off"] = bool(c.get("memory_off"))
+        c["incognito"] = bool(c.get("incognito"))
         c["activity"] = "waiting" if c["id"] in waiting else "running" if chat.running(c["id"]) else None
     return {"conversations": items, "count": len(items)}
 
@@ -81,6 +88,18 @@ def rename(id: str, title: str) -> dict:
 def pin(id: str, pinned: bool) -> dict:
     _get(id)
     store.run("UPDATE conversations SET pinned = ? WHERE id = ?", (1 if pinned else 0, id))
+    conv = _get(id)
+    events.publish("conversation.updated", conversation=conv)
+    return conv
+
+
+@command("conversation.memory", "Memory in this chat", {"id": ID, "on": {"type": "boolean", "required": True}},
+         description="Turns memory on or off for one chat: off, Claude neither reads nor writes memory and does not search past chats here. The global switch is the memory setting. An incognito chat stays off.")
+def memory_in(id: str, on: bool) -> dict:
+    conv = _get(id)
+    if conv["incognito"] and on:
+        raise CommandError("conversation.memory: an incognito chat keeps memory off")
+    store.run("UPDATE conversations SET memory_off = ? WHERE id = ?", (0 if on else 1, id))
     conv = _get(id)
     events.publish("conversation.updated", conversation=conv)
     return conv

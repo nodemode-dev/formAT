@@ -35,8 +35,9 @@ _cache: dict = {"at": 0.0, "value": None}
 
 VIEW_NAMES = {"Bash": "bash", "Read": "read", "Write": "write", "Edit": "edit", "MultiEdit": "edit", "NotebookEdit": "edit", "Glob": "glob", "Grep": "grep",
               "WebSearch": "web_search", "WebFetch": "web_fetch", "Task": "spawn_agent", "Agent": "spawn_agent", "TodoWrite": "task_list", "AskUserQuestion": "ask_user",
-              "mcp__format__publish_artifact": "publish_artifact", "mcp__format__write_document": "write_document"}
-CHAT_TOOLS = frozenset({"mcp__format__publish_artifact", "mcp__format__write_document"})
+              "mcp__format__publish_artifact": "publish_artifact", "mcp__format__write_document": "write_document", "mcp__format__search_chats": "search_chats"}
+CHAT_TOOLS = frozenset({"mcp__format__publish_artifact", "mcp__format__write_document", "mcp__format__search_chats"})
+ARTIFACT_TOOLS = frozenset({"mcp__format__publish_artifact", "mcp__format__write_document"})
 
 
 def view_of(name: str, inp: dict) -> tuple[str, dict]:
@@ -416,7 +417,7 @@ def run(conversation_id: str, mid: str, model: dict, settings: dict, cancel: thr
             publish(len(blocks) - 1)
             if names.get(tid) in FILE_TOOLS:
                 events.publish("files.changed", conversationId=conversation_id)
-            if names.get(tid) in CHAT_TOOLS and not result["is_error"]:
+            if names.get(tid) in ARTIFACT_TOOLS and not result["is_error"]:
                 chat.link_artifact(conversation_id, mid, tid, meta)
         update(mid, blocks, meta)
 
@@ -432,7 +433,7 @@ def run(conversation_id: str, mid: str, model: dict, settings: dict, cancel: thr
     servers, blocked = connectors.claude_code_servers(settings.get("connectorsOff"))
     from app import chat_mcp
     from app.core import config
-    run_key = chat_mcp.open_run(conversation_id, mid)
+    run_key = chat_mcp.open_run(conversation_id, mid, bool(settings.get("memory") and settings.get("chatSearch", True)) and not chat.memory_off(conversation_id))
     servers = {**servers, chat_mcp.SERVER: chat_mcp.config_entry(config.PORT, run_key)}
     meta["claudeCode"] = {"version": found.get("version"), "resumed": session, "sandboxed": boxed["available"]}
 

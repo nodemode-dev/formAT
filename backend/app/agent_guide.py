@@ -67,6 +67,7 @@ GUIDE: dict[str, tuple[str, str]] = {
     "conversation.pin": ("pin_conversation", "Use when the person wants a chat kept at the top of the sidebar, or unpinned."),
     "skill.read": ("read_skill_file", "Use to read one file of an installed skill, such as a reference or script its SKILL.md names."),
     "conversation.allowAll": ("allow_all_in_conversation", "Use when the person wants every tool in one chat to run without approval cards, or to turn that off again."),
+    "conversation.memory": ("set_conversation_memory", "Use when the person wants memory and past-chat search off, or back on, in one chat."),
     "conversation.setConnector": ("set_connector_in_conversation", "Use when the person wants a connector's tools kept out of one chat, or back in, without disconnecting it everywhere."),
     "conversation.rename": ("rename_conversation", "Use when a chat's title should change."),
     "demo.list": ("list_demos", "Use to see which demo chats ship with Format and which of them are still in the sidebar."),
