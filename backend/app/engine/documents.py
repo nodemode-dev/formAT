@@ -9,7 +9,7 @@ from app.engine.commands import CommandError, command
 
 KINDS = ("doc", "sheet", "deck")
 LABELS = {"html": "Page", "doc": "Document", "sheet": "Spreadsheet", "deck": "Slides"}
-FORMATS = {"html": ("html",), "doc": ("md", "docx", "pdf"), "sheet": ("csv", "xlsx"), "deck": ("pptx", "pdf", "md")}
+FORMATS = {"html": ("html",), "doc": ("md", "docx", "pdf"), "sheet": ("csv", "xlsx"), "deck": ("pptx", "pdf", "md", "html")}
 MIME = {"html": "text/html", "md": "text/markdown", "csv": "text/csv", "pdf": "application/pdf",
         "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -278,6 +278,8 @@ def _xlsx(text: str) -> bytes:
 def render_export(kind: str, content: str, fmt: str, title: str) -> bytes:
     if fmt not in FORMATS.get(kind, ()):
         raise CommandError(f"a {LABELS.get(kind, kind).lower()} exports as {', '.join(FORMATS.get(kind, ()))}")
+    if fmt == "html" and kind != "html":
+        return standalone_html(kind, content, title).encode()
     if fmt in ("html", "md", "csv"):
         return content.encode()
     return {"docx": _docx, "xlsx": _xlsx, "pptx": _pptx}[fmt](content) if fmt in ("docx", "xlsx", "pptx") else (

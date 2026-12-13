@@ -213,6 +213,6 @@ export function kindLabel(kind: string | undefined): string {
 export function exportsFor(kind: string | undefined): Array<[string, string]> {
   if (kind === 'doc') return [['docx', 'Word (.docx)'], ['pdf', 'PDF'], ['md', 'Markdown']];
   if (kind === 'sheet') return [['xlsx', 'Excel (.xlsx)'], ['csv', 'CSV']];
-  if (kind === 'deck') return [['pptx', 'PowerPoint (.pptx)'], ['pdf', 'PDF'], ['md', 'Markdown']];
+  if (kind === 'deck') return [['pptx', 'PowerPoint (.pptx)'], ['pdf', 'PDF'], ['html', 'Web page (.html)'], ['md', 'Markdown']];
   return [['html', 'HTML']];
 }

@@ -1656,3 +1656,10 @@ The general memory files are placed in a project chat's system prompt as text (u
 - logged: 0.43.0 · 2026-12-12
 
 FormSubstrate 0.28.0 reads `FORMSUBSTRATE_OPEN` at start and opens that folder; its launcher's serve and boot routes do not pass arguments to the engine, so FormAT sets the variable rather than a switch. Starting on a folder restarts a Substrate that FormAT started, because Substrate has no outside route to change its folder (its open route is for its own window). `--ide` is passed to Claude Code while FormAT runs Substrate; per the Claude Code CLI reference it connects only when exactly one valid IDE is available, so it is harmless when the link is off. Checked: Substrate started from FormAT on one chat's folder and then on a second's, `/api/workspace` answering each. Claude Code connecting over the IDE link was not run here.
+
+### app/engine/documents.py · decks export as a web page
+- refers-to: app/engine/documents.py `FORMATS` (deck html), `render_export`; frontend src/ui/doc-view.ts `exportsFor`
+- kind: feature
+- logged: 0.43.0 · 2026-12-12
+
+A deck's html export is `standalone_html`, the same self-contained page the panel shows for a deck, rather than the raw Markdown that `html` meant for a page artifact; the branch sits before the plain-text formats so a page artifact still exports its own source. Checked in process: a two-slide deck exported as a page with both slides and no script.

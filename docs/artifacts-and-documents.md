@@ -20,7 +20,7 @@ Ask for one, or use Create in the + menu. They open beside the chat in their own
 - **Spreadsheets** show as a grid, with numbers right-aligned.
 - **Slides** show one at a time, with arrows, the keyboard and Present (full screen).
 
-**Export** in the panel's header saves a document as Word, PDF or Markdown; a spreadsheet as Excel or CSV; slides as PowerPoint or PDF.
+**Export** in the panel's header saves a document as Word, PDF or Markdown; a spreadsheet as Excel or CSV; slides as PowerPoint, PDF, a single web page (.html) or Markdown.
 
 ## Share links
 
