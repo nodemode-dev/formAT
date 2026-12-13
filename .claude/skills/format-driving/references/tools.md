@@ -583,6 +583,36 @@ Version, ports, data folder, which provider keys are set, the file saved keys ar
 
 - read-only · command `app.info` · params: none
 
+### list_form_apps
+
+The Form family apps FormAT can show beside the chat (FormCite, FormSubstrate, FormSlot and any added), whether each is listening, started by FormAT, and the address of its live window. Use to see which Form apps FormAT can show beside the chat and whether each is running.
+
+- read-only · command `apps.list` · params: none
+
+### remove_form_app
+
+Stops an app FormAT started and removes an added app; a built-in app forgets its folder. Use only when the person asks to remove an app.
+
+- changes state · command `apps.remove` · params: `id` string
+
+### set_form_app
+
+Adds an app or sets an app's folder, start command and port. Its window shows live beside the chat once started. Use when the person tells you where a Form app's folder is, or adds an app.
+
+- changes state · command `apps.set` · params: `id` string, `name?` string, `folder?` string, `command?` string, `port?` integer
+
+### start_form_app
+
+Starts an app headless from its folder and answers the address of its live window (the one-time address it prints, with its launch code, when it has one). Use to start a Form app headless so its window shows live beside the chat.
+
+- changes state · command `apps.start` · params: `id` string
+
+### stop_form_app
+
+Stops an app FormAT started. Use when the person is done with an app FormAT started.
+
+- changes state · command `apps.stop` · params: `id` string
+
 ### act_in_browser
 
 One action in the built-in browser, the same actions Claude's browser tool has plus click_at, keys and resize for the Browser pane; returns the page snapshot. Use to click, type, scroll or go back in Format's built-in browser, with a ref from the latest snapshot.

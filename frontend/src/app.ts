@@ -14,6 +14,7 @@ import { Sidebar } from './ui/sidebar';
 import { AGENT_PROGRAMS, TerminalDock, type ProgramKind } from './ui/terminal-dock';
 import { ArtifactPanel } from './ui/artifact-panel';
 import { ChatTabs } from './ui/chat-tabs';
+import { AppsPane } from './ui/apps-pane';
 import { FilesPane } from './ui/files-pane';
 import { announceEntry } from './ui/desktop-entry';
 import { scaleChord, zoomIn, zoomOut, zoomReset } from './ui/ui-scale';
@@ -52,6 +53,7 @@ export class App {
   private tabs: ChatTabs;
   private filesPane: FilesPane;
   private browserPane: BrowserPane;
+  private appsPane: AppsPane;
   private projectsView: ProjectsView;
   private customizeView: CustomizeView;
   private memoryPanel: MemoryPanel;
@@ -81,6 +83,7 @@ export class App {
           <button type="button" class="ft-icon-btn ft-bg-toggle" aria-label="Background work" aria-expanded="false" title="Background: what is running now">${ui('activity')}<span class="ft-bg-badge" aria-hidden="true"></span></button>
           <button type="button" class="ft-icon-btn ft-term-toggle" aria-label="Toggle terminal" title="Terminal (${modKey}J)">${ui('terminal')}</button>
           <button type="button" class="ft-icon-btn ft-browser-toggle" aria-label="Browser" title="Built-in browser">${ui('globe')}<span class="ft-browser-dot" aria-hidden="true"></span></button>
+          <button type="button" class="ft-icon-btn ft-apps-toggle" aria-label="Form apps" title="Form apps beside the chat">${ui('projects')}</button>
           <button type="button" class="ft-icon-btn ft-files-toggle" aria-label="Files" title="Files in this chat's folder">${ui('folder')}</button>
           <button type="button" class="ft-icon-btn ft-panel-toggle" aria-label="Outputs" title="Outputs (${modKey}.)">${ui('outputs')}</button>
         </header>
@@ -216,6 +219,8 @@ export class App {
     q(this.shell, '.ft-body').appendChild(this.artifact.root);
     q(this.shell, '.ft-body').appendChild(this.filesPane.root);
     q(this.shell, '.ft-body').appendChild(this.browserPane.root);
+    this.appsPane = new AppsPane(() => this.closeSide());
+    q(this.shell, '.ft-body').appendChild(this.appsPane.root);
     q(this.shell, '.ft-body').appendChild(panel.root);
     q(this.shell, '.ft-main').appendChild(this.dock.root);
     host.appendChild(this.shell);
@@ -224,6 +229,12 @@ export class App {
     q(this.shell, '.ft-panel-toggle').addEventListener('click', () => this.toggle('panel'));
     q(this.shell, '.ft-files-toggle').addEventListener('click', () => this.toggleFiles());
     q(this.shell, '.ft-browser-toggle').addEventListener('click', () => this.toggleBrowser());
+    q(this.shell, '.ft-apps-toggle').addEventListener('click', () => {
+      if (this.side() === 'apps') { this.closeSide(); return; }
+      if (this.state.view !== 'chat') this.setView('chat');
+      this.setSide('apps');
+      void this.appsPane.show();
+    });
     q(this.shell, '.ft-term-toggle').addEventListener('click', () => this.toggle('term'));
     q(this.shell, '.ft-bg-toggle').addEventListener('click', (e) => this.background.toggle(e.currentTarget as HTMLElement));
     q(this.shell, '.ft-title-btn').addEventListener('click', (e) => this.titleMenu(e.currentTarget as HTMLElement));
@@ -618,7 +629,7 @@ export class App {
     return document.documentElement.dataset.ftSide ?? null;
   }
 
-  private setSide(which: 'artifact' | 'files' | 'browser' | null): void {
+  private setSide(which: 'artifact' | 'files' | 'browser' | 'apps' | null): void {
     const html = document.documentElement;
     if ((html.dataset.ftSide ?? null) === which) return;
     if (which) html.dataset.ftSide = which;
@@ -626,6 +637,8 @@ export class App {
     if (which !== 'artifact' && this.artifact.artifactId) this.artifact.reset();
     if (which !== 'files') this.filesPane.pause();
     if (which !== 'browser') this.browserPane.hide();
+    if (which !== 'apps') this.appsPane.hide();
+    setAttr(q(this.shell, '.ft-apps-toggle'), 'aria-pressed', String(which === 'apps'));
     setAttr(q(this.shell, '.ft-files-toggle'), 'aria-pressed', String(which === 'files'));
     setAttr(q(this.shell, '.ft-browser-toggle'), 'aria-pressed', String(which === 'browser'));
   }

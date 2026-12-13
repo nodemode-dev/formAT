@@ -77,3 +77,7 @@ Choose Create in the + menu and pick Document, Spreadsheet or Slides. The pill a
 - Memory is on from the start: Claude keeps short notes about you and your work in Settings, Memory, and reads them in later chats. Turn it off there for every chat, or for one chat in the chat title's menu, Memory in this chat. A project's chats keep their own memory.
 - With memory on, Claude can also search your past chats when you refer to something from before ("the plan we made"). It searches chats outside projects, or inside a project only that project's chats, and the step shows in the reply. Chats with memory off are never searched.
 - File, New Incognito Chat (Shift+Mod+N) opens a chat that is not in the sidebar, uses no memory, is never searched, and is deleted when you close its tab (or at the next start).
+
+## Form apps beside the chat
+
+The Form apps button in the top bar opens a pane beside the chat with another Form app's own window, live: FormCite, FormSubstrate and FormSlot are listed from the start, and you can add others. Start runs the app from its folder without a window of its own and shows the window it serves here, using the one-time address it prints; Stop ends it. An app that is already running on its usual port is shown as it is. Tell Claude where an app's folder is ("FormCite is in ~/code/formcite") and it sets it up with `apps.set`; Claude can then start an app and work with it through that app's own MCP server, while you watch it happen in the pane.
