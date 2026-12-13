@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.43.0 · 2026-12-12
+
+- New: pages Claude publishes can show live data from your connectors. The first time a page calls a connector tool you are asked once, and the page can call that tool again until you delete it.
+- New: start a Dashboard (from a CSV), a Whiteboard (notes you drag and link) or a Tracker from New from a template on the Artifacts page.
+- New: undo Claude's change to a file. Before each of Claude's write or edit steps FormAT keeps the file as it was, and Undo Claude's change in the Files pane puts it back, a step at a time.
+- New in the desktop app: a chat opens in a second window, an artifact opens as an app in its own window, and Ctrl+Shift+Space (Cmd+Shift+Space on a Mac) brings FormAT forward with a new chat from anywhere.
+- New: project chats can use what Claude remembers from your chats outside projects, read only, with a switch per project.
+- New: slides export as a single web page too.
+- New: open a chat's folder in FormSubstrate from the Files pane. With Substrate's Claude Code IDE link on, Claude sees the file you have open there, your selection and its problems. Needs FormSubstrate 0.28.0.
+- Not checked for this version: the desktop app was compiled (cargo check on Linux) but not run, so the second windows, app windows and the shortcut were not opened; Claude Code was not run against Substrate's IDE link; nothing was run on macOS or Windows.
+
 ## 0.42.0 · 2026-12-12
 
 - Fixed: the window starts with the new Providers and FormCite sections in Settings. In 0.41.0, which was never published, building Settings stopped at start.
