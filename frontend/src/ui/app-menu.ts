@@ -31,6 +31,7 @@ export interface MenuHost {
   shortcuts(): void;
   openDemo(id: string): void;
   agentTab(kind: string, install: boolean): void;
+  chatTab(action: 'new' | 'close' | 'next' | 'prev' | 'window'): void;
 }
 
 export interface AppMenus {
@@ -138,6 +139,11 @@ export function mountMenus(bar: HTMLElement, host: MenuHost): AppMenus {
     go('go-scheduled', 'Scheduled', 'scheduled'),
     go('go-customize', 'Customize', 'customize'),
 
+    { id: 'tab-new', label: 'New Chat Tab', keys: ['Mod+T'], run: () => host.chatTab('new') },
+    { id: 'tab-close', label: 'Close Chat Tab', keys: ['Mod+W'], run: () => host.chatTab('close') },
+    { id: 'tab-next', label: 'Next Chat Tab', run: () => host.chatTab('next') },
+    { id: 'tab-prev', label: 'Previous Chat Tab', run: () => host.chatTab('prev') },
+    { id: 'tab-window', label: 'Open Chat in New Window', enabled: () => !inWindow() && !!host.state.activeId, run: () => host.chatTab('window') },
     { id: 'window-minimize', label: 'Minimize', enabled: inWindow, run: () => void desktopWindow()?.minimize().catch(() => undefined) },
     { id: 'window-zoom', label: isMac ? 'Zoom' : 'Maximize', enabled: inWindow, run: () => void desktopWindow()?.toggleMaximize().catch(() => undefined) },
 
@@ -154,7 +160,7 @@ export function mountMenus(bar: HTMLElement, host: MenuHost): AppMenus {
       { label: 'Agent Programs', items: [...AGENT_PROGRAMS.map(([kind]) => `agent-${kind}`), '-', ...AGENT_PROGRAMS.map(([kind]) => `install-${kind}`)] }, '-',
       'zoom-in', 'zoom-out', 'zoom-reset', '-', 'toggle-files', 'toggle-browser', 'toggle-background', ...(isMacDesktop() ? ['-', 'menus-in-window'] : [])] },
     { label: 'Go', items: ['home', 'palette', '-', 'go-chat', 'go-projects', 'go-artifacts', 'go-scheduled', 'go-customize'] },
-    { label: 'Window', items: ['window-minimize', 'window-zoom'] },
+    { label: 'Window', items: ['tab-new', 'tab-close', 'tab-next', 'tab-prev', 'tab-window', '-', 'window-minimize', 'window-zoom'] },
     { label: 'Help', items: () => ['shortcuts', '-', ...(demoList().length ? [{ label: 'Demos', items: demoList().map((d) => demoCommand(d.id)) }, '-'] : []), 'about'] },
   ];
 

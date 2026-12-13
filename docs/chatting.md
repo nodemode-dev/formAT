@@ -42,6 +42,16 @@ Hover a message you sent and choose Edit to change it; Claude answers again and 
 
 When a chat nears its model's context window, FormAT summarizes the earlier part (compaction) and carries on. You can also run Summarize earlier messages from the palette. Settings, Long chats sets when it happens or turns it off.
 
+## Tabs
+
+Every chat you open gets a tab in the strip under the title. Click a tab to go back to that chat; the x or a middle-click closes it. A tab shows a dot while its chat is working.
+
+- Window, New Chat Tab (Mod+T) and Close Chat Tab (Mod+W).
+- Ctrl+Tab and Ctrl+Shift+Tab move to the next and previous tab; Mod+1 to Mod+8 jump to a tab and Mod+9 to the last.
+- Opening a chat from the sidebar while the current tab is a new, empty chat uses that tab.
+- Your tabs come back when you reload, and a deleted chat's tab goes away.
+- In a browser, Window, Open Chat in New Window opens the current chat in its own window.
+
 ## Find in page
 
 Mod+F (or Find in page in the palette) searches the open chat or page. Every match is highlighted; Enter and Shift+Enter step through them, and a match inside a folded group of tool steps opens that group. Esc closes it.

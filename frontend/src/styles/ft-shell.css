@@ -106,11 +106,25 @@
   min-width: 0;
   min-height: 0;
   display: grid;
-  grid-template-rows: var(--ft-topbar-h) minmax(0, 1fr) 0;
+  grid-template-rows: var(--ft-topbar-h) var(--ft-tabs-h) minmax(0, 1fr) 0;
   transition: grid-template-rows var(--ft-side-motion);
 }
 
-:root[data-ft-term="open"] .ft-main { grid-template-rows: var(--ft-topbar-h) minmax(0, 1fr) var(--ft-dock-h); }
+:root[data-ft-term="open"] .ft-main { grid-template-rows: var(--ft-topbar-h) var(--ft-tabs-h) minmax(0, 1fr) var(--ft-dock-h); }
+
+.ft-tabs { display: flex; align-items: stretch; gap: var(--space-1); min-width: 0; height: var(--ft-tabs-h); padding: 0 var(--space-3); background: var(--ft-title-bg); box-shadow: inset 0 -1px 0 var(--line-0); }
+.ft-tabs-list { display: flex; align-items: stretch; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.ft-tabs-list::-webkit-scrollbar { display: none; }
+.ft-tab { display: flex; align-items: center; gap: var(--space-1); flex: 0 1 180px; min-width: 72px; padding: 0 var(--space-1) 0 var(--space-2); border-radius: var(--radius-sm) var(--radius-sm) 0 0; color: var(--text-secondary); font-size: var(--fs-12); cursor: default; user-select: none; }
+.ft-tab:hover { background: var(--surface-raised); }
+.ft-tab[aria-selected="true"] { background: var(--surface-1); color: var(--text-primary); box-shadow: inset 0 2px 0 var(--accent-color); }
+.ft-tab-title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ft-tab-dot { width: 6px; height: 6px; border-radius: 50%; flex: none; background: var(--accent-color); visibility: hidden; }
+.ft-tab[data-working] .ft-tab-dot { visibility: visible; }
+.ft-tab-close, .ft-tabs-add { display: grid; place-items: center; flex: none; width: 20px; height: 20px; align-self: center; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-muted); }
+.ft-tab-close { visibility: hidden; }
+.ft-tab:hover .ft-tab-close, .ft-tab[aria-selected="true"] .ft-tab-close { visibility: visible; }
+.ft-tab-close:hover, .ft-tabs-add:hover { background: var(--surface-raised); color: var(--text-primary); }
 
 .ft-topbar {
   display: flex;

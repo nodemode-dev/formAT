@@ -13,6 +13,7 @@ import type { TaskItem } from './ui/tool-cards';
 import { Sidebar } from './ui/sidebar';
 import { AGENT_PROGRAMS, TerminalDock, type ProgramKind } from './ui/terminal-dock';
 import { ArtifactPanel } from './ui/artifact-panel';
+import { ChatTabs } from './ui/chat-tabs';
 import { FilesPane } from './ui/files-pane';
 import { announceEntry } from './ui/desktop-entry';
 import { scaleChord, zoomIn, zoomOut, zoomReset } from './ui/ui-scale';
@@ -48,6 +49,7 @@ export class App {
   private palette: Palette;
   private panel: SidePanel;
   private artifact: ArtifactPanel;
+  private tabs: ChatTabs;
   private filesPane: FilesPane;
   private browserPane: BrowserPane;
   private projectsView: ProjectsView;
@@ -82,6 +84,7 @@ export class App {
           <button type="button" class="ft-icon-btn ft-files-toggle" aria-label="Files" title="Files in this chat's folder">${ui('folder')}</button>
           <button type="button" class="ft-icon-btn ft-panel-toggle" aria-label="Outputs" title="Outputs (${modKey}.)">${ui('outputs')}</button>
         </header>
+        <div class="ft-tabs-slot"></div>
         <div class="ft-body"><div class="ft-center"></div></div>
       </div>
     </div>`);
@@ -251,7 +254,10 @@ export class App {
       shortcuts: () => this.shortcuts(),
       openDemo: (id) => void this.openDemo(id),
       agentTab: (kind, install) => this.agentTab(kind as ProgramKind, install),
+      chatTab: (action) => this.tabs.run(action),
     });
+    this.tabs = new ChatTabs(this.state, { openChat: (id) => void this.openListed(id).catch(() => undefined), newChat: () => this.newChat() });
+    q(this.shell, '.ft-tabs-slot').replaceWith(this.tabs.root);
     document.addEventListener('keydown', (e) => this.keys(e));
     interceptDownloads();
     this.state.on('active', () => this.renderTitle());
@@ -308,6 +314,7 @@ export class App {
     await this.loadModels();
     void this.gallery.refresh();
     this.state.emit('conversations');
+    this.tabs.restore();
     this.state.emit('account');
     this.state.emit('keys');
     this.state.emit('view');
@@ -818,6 +825,10 @@ export class App {
 
   private keys(e: KeyboardEvent): void {
     if (!e.defaultPrevented && scaleChord(e)) {
+      e.preventDefault();
+      return;
+    }
+    if (!e.defaultPrevented && this.tabs.key(e)) {
       e.preventDefault();
       return;
     }
