@@ -12,9 +12,103 @@ from pathlib import Path
 from app.core import config
 from app.engine import events
 
-READ_ONLY = {"read", "glob", "grep", "task_list", "send_file", "ask_user", "spawn_agent", "publish_artifact", "write_document", "memory", "skill"}
+READ_ONLY = {"read", "glob", "grep", "task_list", "send_file", "ask_user", "spawn_agent", "publish_artifact", "write_document", "memory", "skill", "search_chats", "project_search", "cite_search", "cite_item", "cite_format"}
 AGENT_EXCLUDED = {"spawn_agent", "ask_user", "send_file", "task_list", "publish_artifact", "write_document", "memory", "browser"}
 MEMORY = {"type": "memory_20250818", "name": "memory"}
+SEARCH_CHATS = {"name": "search_chats", "description": "Search the person's past chats in FormAT for words they used before: a topic, a name, a project term. Use it when the person refers to something from an earlier chat (\"the plan we made\", \"what did you suggest\") that is not in this chat. Inside a project it searches that project's chats only; outside, chats outside projects. Returns matching chats with their titles, dates and the lines that matched.",
+                "input_schema": {"type": "object", "properties": {"query": {"type": "string", "description": "A few distinctive words that appeared in the earlier chat"},
+                                                                  "limit": {"type": "integer", "description": "How many chats, default 5, at most 10"}},
+                                 "required": ["query"]}}
+
+
+HISTORY = ".format-history"
+HISTORY_KEEP = 20
+
+
+def _history_dir(root: Path, path: Path) -> Path:
+    rel = path.resolve().relative_to(root.resolve())
+    return root / HISTORY / Path(*rel.parts[:-1]) / (rel.name + ".d")
+
+
+def _snaps(folder: Path) -> list[Path]:
+    return sorted((f for f in folder.iterdir() if f.name.removesuffix(".missing").isdigit()), key=lambda f: int(f.name.removesuffix(".missing")))
+
+
+def keep_before(root: Path, path: Path) -> None:
+    if path.is_file() and path.stat().st_size > 5_000_000:
+        return
+    if not path.is_file():
+        folder = _history_dir(root, path)
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / f"{time.time_ns()}.missing").write_text("", encoding="utf-8")
+        return
+    folder = _history_dir(root, path)
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{time.time_ns()}").write_bytes(path.read_bytes())
+    for old in _snaps(folder)[:-HISTORY_KEEP]:
+        old.unlink(missing_ok=True)
+
+
+def history(root: Path, path: Path) -> list[dict]:
+    folder = _history_dir(root, path)
+    if not folder.is_dir():
+        return []
+    out = []
+    for f in reversed(_snaps(folder)):
+        at = int(f.name.removesuffix(".missing")) / 1e9
+        out.append({"at": at, "missing": f.name.endswith(".missing"), "size": f.stat().st_size, "name": f.name})
+    return out
+
+
+def revert(root: Path, path: Path) -> dict:
+    folder = _history_dir(root, path)
+    snaps = _snaps(folder) if folder.is_dir() else []
+    if not snaps:
+        raise ToolError("Claude has not changed this file, so there is nothing to undo")
+    last = snaps[-1]
+    if last.name.endswith(".missing"):
+        path.unlink(missing_ok=True)
+    else:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(last.read_bytes())
+    last.unlink()
+    return {"restored": not last.name.endswith(".missing"), "removed": last.name.endswith(".missing"), "left": len(snaps) - 1}
+
+
+def search_chats(conversation_id: str, query: str, limit: int = 5) -> str:
+    import json as _json
+
+    from app.engine import store
+    words = [w for w in str(query or "").split() if len(w) > 1][:6]
+    if not words:
+        raise ToolError("search_chats needs a few words to look for")
+    here = store.row("SELECT project_id FROM conversations WHERE id = ?", (conversation_id,)) or {}
+    scope = "c.project_id = ?" if here.get("project_id") else "c.project_id IS NULL"
+    args: list = [here["project_id"]] if here.get("project_id") else []
+    like = " AND ".join("m.content LIKE ?" for _ in words)
+    rows = store.rows(f"SELECT c.id, c.title, c.updated, m.content FROM messages m JOIN conversations c ON c.id = m.conversation_id "
+                      f"WHERE c.incognito = 0 AND c.memory_off = 0 AND c.demo IS NULL AND c.id != ? AND {scope} AND {like} ORDER BY c.updated DESC LIMIT 200",
+                      tuple([conversation_id, *args, *(f"%{w}%" for w in words)]))
+    found: dict[str, dict] = {}
+    for r in rows:
+        hit = found.setdefault(r["id"], {"title": r["title"], "updated": r["updated"], "lines": []})
+        try:
+            blocks = _json.loads(r["content"] or "[]")
+        except ValueError:
+            continue
+        for b in blocks if isinstance(blocks, list) else []:
+            text = b.get("text") if isinstance(b, dict) else None
+            for line in str(text or "").splitlines():
+                if all(w.lower() in line.lower() for w in words[:2]) and len(hit["lines"]) < 3:
+                    hit["lines"].append(line.strip()[:300])
+    picked = list(found.items())[: max(1, min(int(limit or 5), 10))]
+    if not picked:
+        return f"No past chat mentions {query!r}."
+    out = []
+    for cid, h in picked:
+        when = time.strftime("%Y-%m-%d", time.localtime(h["updated"]))
+        out.append(f"- {h['title']} ({when}, chat {cid})" + "".join(f"\n    {line}" for line in h["lines"]))
+    return "Past chats that match:\n" + "\n".join(out)
 SKILL = {"name": "skill", "description": "Load one of the person's skills: returns its SKILL.md instructions and the list of its files. Load a skill before doing a task its description matches, then follow it. Pass file to read one of the skill's other files.",
          "input_schema": {"type": "object", "properties": {"name": {"type": "string", "description": "The skill's name, from the list in your instructions"},
                                                             "file": {"type": "string", "description": "A path inside the skill, from the list SKILL.md came with"}},
@@ -62,7 +156,7 @@ DEFINITIONS = [
      "input_schema": {"type": "object", "properties": {"task": {"type": "string", "description": "The complete task, standing alone"},
                                                         "title": {"type": "string", "description": "A few words naming the task, shown to the person"}},
                       "required": ["task"]}},
-    {"name": "publish_artifact", "description": "Publish a self-contained HTML page (an app, a visualisation, a document, a small tool) that opens in a panel beside the chat for the person to use, copy or download. Put all CSS and JavaScript inline; scripts may load from cdnjs.cloudflare.com, cdn.jsdelivr.net or unpkg.com; the page has no network access otherwise. To revise a page you published, pass its artifact_id: that adds a new version and keeps the earlier ones.",
+    {"name": "publish_artifact", "description": "Publish a self-contained HTML page (an app, a visualisation, a document, a small tool) that opens in a panel beside the chat for the person to use, copy or download. Put all CSS and JavaScript inline; scripts may load from cdnjs.cloudflare.com, cdn.jsdelivr.net or unpkg.com; the page has no network access otherwise. A page can keep data between visits with await window.formatStorage.set(key, value), .get(key), .delete(key) and .list() (JSON values, 20 MB per page), so trackers, journals and games remember their state. A page can show live data from the person's connectors with await window.formatTools.call('mcp__<connector>__<tool>', args), which answers the tool's text; the person allows each tool for that page once. To revise a page you published, pass its artifact_id: that adds a new version and keeps the earlier ones.",
      "input_schema": {"type": "object", "properties": {"title": {"type": "string", "description": "A short name for the page"},
                                                         "html": {"type": "string", "description": "The complete HTML document"},
                                                         "artifact_id": {"type": "string", "description": "The id of an artifact from this chat to add a version to"}},
@@ -85,7 +179,7 @@ SAVE_SKILL = {"name": "save_skill", "description": "Install a skill you wrote or
               "input_schema": {"type": "object", "properties": {"folder": {"type": "string", "description": "Path of the skill folder, relative to the workspace folder"},
                                                                 "overwrite": {"type": "boolean", "description": "true to replace the installed skill of the same name"}}, "required": ["folder"]}}
 NAMES = {d["name"] for d in DEFINITIONS} | {"memory", "skill", "browser", "add_plugin", "save_skill"}
-SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv"}
+SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", ".format-history"}
 
 _waits: dict[str, dict] = {}
 _waits_lock = threading.Lock()
@@ -120,6 +214,14 @@ def definitions(settings: dict, model: dict, agent: bool = False) -> list[dict]:
             out.append(dict(browser.DEFINITION))
     if settings.get("memory") and not agent:
         out.append(dict(MEMORY))
+    if settings.get("chatSearch", True) and settings.get("memory") and not agent:
+        out.append(dict(SEARCH_CHATS))
+    if settings.get("projectSearch"):
+        from app.engine import knowledge
+        out.append(dict(knowledge.SEARCH_TOOL))
+    if settings.get("citeTools", True) and not agent:
+        from app.engine import formcite
+        out.extend(formcite.definitions())
     if settings.get("output") == "plugin" and not agent:
         out.append(dict(ADD_PLUGIN))
     if settings.get("output") == "skill" and not agent:
@@ -298,6 +400,21 @@ def run(name: str, args: dict, conversation_id: str, on_output, cancel: threadin
         if name == "memory":
             from app.engine import memory
             return memory.handle(args, memory.root(memory.scope_of(conversation_id)))
+        if name == "search_chats":
+            return search_chats(conversation_id, str(args.get("query") or ""), int(args.get("limit") or 5)), False
+        if name in ("cite_search", "cite_item", "cite_format", "cite_add", "cite_collect"):
+            from app.engine import formcite, projects
+            p = projects.context(conversation_id) or {}
+            try:
+                return formcite.run(name, args, (p.get("settings") or {}).get("citeCollection")), False
+            except formcite.CiteError as exc:
+                raise ToolError(str(exc)) from None
+        if name == "project_search":
+            from app.engine import knowledge, projects
+            p = projects.context(conversation_id)
+            if not p:
+                raise ToolError("This chat is not in a project")
+            return knowledge.search(p["id"], p["files"], str(args.get("query") or ""), int(args.get("limit") or 6)), False
         if name == "skill":
             from app.engine import skills
             return skills.load(args)
@@ -393,6 +510,7 @@ def run(name: str, args: dict, conversation_id: str, on_output, cancel: threadin
                 raise ToolError("content must be a string")
             path.parent.mkdir(parents=True, exist_ok=True)
             existed = path.exists()
+            keep_before(root, path)
             path.write_text(content, encoding="utf-8")
             return f"{'Replaced' if existed else 'Created'} {path.relative_to(root.resolve())} ({len(content.encode())} bytes)", False
         if name == "edit":
@@ -406,6 +524,7 @@ def run(name: str, args: dict, conversation_id: str, on_output, cancel: threadin
             hits = text.count(old)
             if hits != 1:
                 raise ToolError(f"old_string occurs {hits} times in {args.get('path')}; it must occur exactly once")
+            keep_before(root, path)
             path.write_text(text.replace(old, new, 1), encoding="utf-8")
             return f"Edited {path.relative_to(root.resolve())}: one passage replaced", False
         if name == "glob":

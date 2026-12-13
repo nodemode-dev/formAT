@@ -10,6 +10,8 @@ export interface Conversation {
   updated: number;
   activity?: 'running' | 'waiting' | null;
   demo?: string | null;
+  memory_off?: boolean;
+  incognito?: boolean;
 }
 
 export interface ContentBlock {
@@ -104,6 +106,7 @@ export interface Model {
   name: string;
   displayName?: string;
   provider: string;
+  providerName?: string;
   description: string;
   efforts: string[];
   maxTokens?: number | null;
@@ -217,7 +220,7 @@ export type ToolPermission = 'allow' | 'ask' | 'block';
 
 export interface SkillSummary { name: string; description: string; enabled: boolean; files: number; size: number; modified: number; plugin?: string; source?: { marketplace?: string; official?: boolean } }
 
-export interface ProjectSummary { id: string; name: string; description: string; instructions: string; created: number; updated: number; chats: number; files: number }
+export interface ProjectSummary { id: string; name: string; description: string; instructions: string; created: number; updated: number; chats: number; files: number; settings?: { model?: string; effort?: string; memory?: boolean; connectorsOff?: string[]; citeCollection?: string } }
 
 export interface ProjectDetail extends ProjectSummary {
   fileList: Array<FileInfo & { added: number }>;

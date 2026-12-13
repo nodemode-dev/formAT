@@ -9,6 +9,8 @@ import { openMenu } from './menu';
 import type { PrefsWindow } from './prefs-window';
 import { DEFAULT_ACCENT, THEMES, readChoice, setAccent, setTheme } from './themes';
 import { UI_SCALE_EVENT, UI_SCALE_PRESETS, readScale, setScale } from './ui-scale';
+import { ProvidersPane } from './providers-pane';
+import { FormCitePane } from './formcite-pane';
 
 const THEME_IDS = Object.keys(THEMES);
 
@@ -28,12 +30,19 @@ export class ArtifactsView {
 
   constructor(private open: (a: ArtifactSummary) => void, private openChat: (id: string) => void) {
     this.root = el(`<section class="ft-page" data-view="artifacts" hidden>
-      <header class="ft-page-head"><h1>Artifacts</h1></header>
+      <header class="ft-page-head"><h1>Artifacts</h1><button type="button" class="ft-btn ft-gallery-new">${ui('plus', 14)}<span>New from a template</span></button></header>
       <div class="ft-gallery" role="list" hidden></div>
       <div class="ft-page-empty" hidden>${ui('artifacts', 28)}<p>Pages, apps and tools Claude publishes in your chats collect here, with every version.</p></div>
     </section>`);
     this.list = q(this.root, '.ft-gallery');
     this.empty = q(this.root, '.ft-page-empty');
+    q(this.root, '.ft-gallery-new').addEventListener('click', (e) => {
+      const anchor = e.currentTarget as HTMLElement;
+      void run<{ templates: Array<{ id: string; title: string; description: string }> }>('artifact.templates').then((got) => openMenu(anchor, got.templates.map((t) => ({
+        label: t.title, desc: t.description, icon: 'artifacts' as const,
+        action: () => void run<{ conversationId: string; artifact: { id: string } }>('artifact.fromTemplate', { template: t.id }).then((made) => this.openChat(made.conversationId)),
+      })), 'down'));
+    });
     this.list.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
       const row = t.closest<HTMLElement>('[data-id]');
@@ -104,15 +113,15 @@ interface PairedDevice { id: string; name: string; created: number; seen: number
 interface PairRequest { id: string; name: string; check: string; created: number }
 interface DevicesStatus { on: boolean; port: number; urls: string[]; pairUrl: string | null; qr: string | null; pairExpiresIn?: number | null; fingerprint?: string | null; devices?: PairedDevice[]; pending?: PairRequest[] }
 
-export type SettingsSection = 'Account' | 'Appearance' | 'API keys' | 'Tools' | 'Long chats' | 'Memory' | 'Voice' | 'Other devices' | 'Outside agents' | 'About';
+export type SettingsSection = 'Account' | 'Appearance' | 'API keys' | 'Providers' | 'FormCite' | 'Tools' | 'Long chats' | 'Memory' | 'Voice' | 'Other devices' | 'Outside agents' | 'About';
 
-const SECTION_ORDER: SettingsSection[] = ['Account', 'Appearance', 'API keys', 'Tools', 'Long chats', 'Memory', 'Voice', 'Other devices', 'Outside agents', 'About'];
+const SECTION_ORDER: SettingsSection[] = ['Account', 'Appearance', 'API keys', 'Providers', 'FormCite', 'Tools', 'Long chats', 'Memory', 'Voice', 'Other devices', 'Outside agents', 'About'];
 
 export class SettingsView {
   private root: HTMLElement;
   private codeTimer = 0;
 
-  constructor(private state: AppState, prefs: PrefsWindow, memory: HTMLElement) {
+  constructor(private state: AppState, prefs: PrefsWindow, memory: HTMLElement, onProviders: () => void = () => undefined) {
     this.root = prefs.pages;
     prefs.add('Account', 'user', `
       <section class="ft-prefs-group">
@@ -219,6 +228,8 @@ export class SettingsView {
           <div class="ft-key-form"><input class="ft-input" type="password" autocomplete="off" spellcheck="false" placeholder="Paste a new ${label} key" aria-label="${label} API key"><button type="button" class="ft-btn ft-key-save">Save</button><button type="button" class="ft-btn ft-key-clear" hidden>Remove</button></div>
           <small class="ft-key-msg" aria-live="polite"></small>
         </section>`).join('')}`);
+    prefs.add('Providers', 'key', new ProvidersPane(onProviders).root);
+    prefs.add('FormCite', 'file', new FormCitePane().root);
     prefs.add('Memory', 'file', memory);
     prefs.add('About', 'settings', `
       <p class="ft-set-note" translate="no">by nodemode.ai</p>
@@ -285,7 +296,7 @@ export class SettingsView {
     this.root.querySelectorAll<HTMLElement>('.ft-save-account').forEach((btn) => {
       btn.addEventListener('click', () => void this.saveAccount(q(btn.parentElement as HTMLElement, '.ft-saved')));
     });
-    this.root.querySelectorAll<HTMLElement>('.ft-key-row').forEach((row) => {
+    this.root.querySelectorAll<HTMLElement>('.ft-key-row[data-p]').forEach((row) => {
       const provider = row.dataset.p as string;
       const input = q<HTMLInputElement>(row, 'input');
       const msg = q(row, '.ft-key-msg');
@@ -525,7 +536,7 @@ export class SettingsView {
   }
 
   private fillKeys(): void {
-    this.root.querySelectorAll<HTMLElement>('.ft-key-row').forEach((row) => {
+    this.root.querySelectorAll<HTMLElement>('.ft-key-row[data-p]').forEach((row) => {
       const k = this.state.keys[row.dataset.p as string];
       setText(q(row, '.ft-key-status'), sourceText(k));
       q(row, '.ft-key-status').classList.toggle('is-set', !!k?.set);

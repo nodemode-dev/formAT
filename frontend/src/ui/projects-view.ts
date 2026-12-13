@@ -4,6 +4,7 @@ import type { AppState, FileInfo, ProjectDetail, ProjectSummary } from '../state
 import { askDeleteProject } from './confirm';
 import { el, esc, q, setAttr, setText } from './dom';
 import { ui } from './icons-ft';
+import { ProjectExtras } from './project-extras';
 
 export interface ProjectsHooks {
   openChat(id: string): void;
@@ -42,6 +43,7 @@ export class ProjectsView {
   private dirty = false;
   private tiles = new Map<string, HTMLElement>();
   private chatRows = new Map<string, HTMLElement>();
+  private extras: ProjectExtras;
 
   constructor(private state: AppState, private hooks: ProjectsHooks) {
     this.root = el(`<section class="ft-page ft-projects" data-view="projects" hidden>
@@ -98,6 +100,8 @@ export class ProjectsView {
     this.instrMsg = q(this.root, '.ft-proj-instr-msg');
     this.toast = q(this.root, '.ft-proj-toast');
     this.files = q(this.root, '.ft-proj-files');
+    this.extras = new ProjectExtras(state, () => void this.reload());
+    q(this.root, '.ft-proj-side').appendChild(this.extras.root);
     this.chats = q(this.root, '.ft-proj-chats');
     this.picker = q<HTMLInputElement>(this.root, '.ft-proj-picker');
 
@@ -220,6 +224,7 @@ export class ProjectsView {
     if (fresh) this.dirty = false;
     this.current = p;
     this.paint(fresh);
+    this.extras.show(p.id, p.settings);
     if (!this.listMode.hidden) this.listMode.hidden = true;
     if (this.detail.hidden) this.detail.hidden = false;
     this.root.scrollTop = 0;

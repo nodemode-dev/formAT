@@ -20,6 +20,7 @@ mod reveal;
 #[cfg(target_os = "linux")]
 mod system_wayland;
 mod ui_scale;
+mod windows;
 #[cfg(windows)]
 mod win_job;
 
@@ -198,6 +199,7 @@ fn open_main(handle: &tauri::AppHandle, port: u16, key: &str) {
     let popup = handle.clone();
     let saver = handle.clone();
     let pending: Arc<Mutex<HashMap<String, PathBuf>>> = Arc::new(Mutex::new(HashMap::new()));
+    handle.manage(windows::Engine { port, key: key.to_owned() });
     let built = WebviewWindowBuilder::new(handle, "main", WebviewUrl::External(url))
         .title("FormAT")
         .initialization_script(format!(
@@ -260,7 +262,10 @@ fn open_main(handle: &tauri::AppHandle, port: u16, key: &str) {
         })
         .build();
     match built {
-        Ok(window) => reveal::conceal(&window),
+        Ok(window) => {
+            reveal::conceal(&window);
+            windows::register_quick_entry(handle);
+        }
         Err(err) => engine_failed(handle, &format!("FormAT could not open its window ({err}).")),
     }
 }
@@ -275,8 +280,9 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(windows::quick_entry_plugin())
         .manage(Backend(Mutex::new(None)))
-        .invoke_handler(tauri::generate_handler![reveal::app_ready, desktop_entry_status, desktop_entry_set, ui_scale::ui_scale_get, ui_scale::ui_scale_set])
+        .invoke_handler(tauri::generate_handler![reveal::app_ready, desktop_entry_status, desktop_entry_set, ui_scale::ui_scale_get, ui_scale::ui_scale_set, windows::open_chat_window, windows::open_app_window])
         .on_page_load(|webview, _payload| {
             if webview.label() == "main" {
                 ui_scale::apply(webview);

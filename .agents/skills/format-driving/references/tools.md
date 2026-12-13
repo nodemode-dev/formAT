@@ -75,7 +75,7 @@ Turns Allow for this chat on or off. While on, every tool Claude uses in this co
 
 Creates an empty conversation and returns it with its id. Use when you need an empty chat to publish into before anything is said; send_message without conversationId also creates one.
 
-- changes state · command `conversation.create` · params: `title?` string, `projectId?` string
+- changes state · command `conversation.create` · params: `title?` string, `projectId?` string, `incognito?` boolean
 
 ### delete_conversation
 
@@ -94,6 +94,12 @@ One conversation and its messages in order. Use to read a chat's messages, tool 
 Lists conversations, pinned first, then most recently updated; query matches the title or the text of any message. Use to find a chat by title or by words in its messages, or to get recent chat ids.
 
 - read-only · command `conversation.list` · params: `query?` string, `limit?` integer
+
+### set_conversation_memory
+
+Turns memory on or off for one chat: off, Claude neither reads nor writes memory and does not search past chats here. The global switch is the memory setting. An incognito chat stays off. Use when the person wants memory and past-chat search off, or back on, in one chat.
+
+- changes state · command `conversation.memory` · params: `id` string, `on` boolean
 
 ### move_conversation
 
@@ -127,6 +133,18 @@ Appends a message to a conversation (role user by default). From v0.3.0 chat.sen
 
 ## Artifacts
 
+### allow_tool_for_artifact
+
+Lets one artifact page call one connector tool, or takes that back. Only the person decides this, in the FormAT window. Window only: the person lets a page call a connector tool.
+
+- changes state · command `artifact.allowTool` · params: `id` string, `tool` string, `on` boolean
+
+### call_tool_for_artifact
+
+Runs a connector tool for an artifact page (window.formatTools.call in the page), only when the person allowed that page that tool. Answers the tool's text. Use only to test what a page's window.formatTools.call would answer; the person allows each tool per page.
+
+- changes state · command `artifact.callTool` · params: `id` string, `tool` string, `args?` object
+
 ### delete_artifact
 
 Deletes an artifact and all its versions. Not undoable. Use only when the person asks to remove a page; it cannot be undone.
@@ -138,6 +156,12 @@ Deletes an artifact and all its versions. Not undoable. Use only when the person
 Writes an artifact version as a file: a document as md, docx or pdf; a spreadsheet as csv or xlsx; slides as pptx, pdf or md; a page as html. Returns the file's path and a download URL. Use when the person wants a file: a document as Word, PDF or Markdown, a spreadsheet as Excel or CSV, slides as PowerPoint or PDF.
 
 - changes state · command `artifact.export` · params: `id` string, `format` string, `version?` integer
+
+### start_artifact_from_template
+
+Starts a new chat with an artifact made from a template (a dashboard of a CSV, a whiteboard of linked notes, a tracker), ready for Claude to change or fill. Use when the person wants a dashboard, whiteboard or tracker to start from.
+
+- changes state · command `artifact.fromTemplate` · params: `template` string
 
 ### get_artifact
 
@@ -169,6 +193,18 @@ The artifact's share links, if any. Use to see whether an artifact is shared and
 
 - read-only · command `artifact.shares` · params: `id` string
 
+### artifact_storage
+
+Reads and writes the data an artifact page keeps between visits (window.formatStorage in the page): get, set, delete one key, or list the keys with the bytes used. 20 MB per artifact. 
+
+- changes state · command `artifact.storage` · params: `id` string, `op` string, `key?` string, `value?` any
+
+### list_artifact_templates
+
+The templates a new artifact can start from: dashboard, whiteboard and tracker. Use to see which templates a new artifact can start from.
+
+- read-only · command `artifact.templates` · params: none
+
 ### unshare_artifact
 
 Revokes every link to the artifact at once; opening an old link shows that it is no longer shared. Use when the person wants a shared link to stop working.
@@ -182,6 +218,12 @@ Creates or revises a document, spreadsheet or slide deck in a chat, the way Clau
 - changes state · command `artifact.write` · params: `conversationId` string, `kind?` string, `title?` string, `content` string, `artifactId?` string, `section?` string
 
 ## Chat files and outputs
+
+### file_versions_before_claude
+
+The versions of a file in a chat's folder from before each of Claude's write and edit steps, newest first (the last 20), so a change can be undone. Use to see whether Claude changed a chat file and how many earlier versions there are.
+
+- read-only · command `files.history` · params: `conversationId` string, `path` string
 
 ### list_chat_files
 
@@ -201,6 +243,18 @@ Saves one of the engine's own downloads (an artifact page, an export, a chat fil
 
 - changes state · command `files.save_download` · params: `url` string, `reveal?` boolean
 
+### undo_claude_file_change
+
+Puts back the file as it was before Claude's last write or edit step to it (or removes it when Claude created it). Repeat to go further back. Use when the person wants Claude's last change to a chat file undone.
+
+- changes state · command `files.undoClaude` · params: `conversationId` string, `path` string
+
+### files_write
+
+Saves text the person edited in FormAT's editor to a file in the chat's folder (code, Markdown or HTML, up to 1 MB). With modified, refuses when Claude changed the file since it was opened, so nothing is overwritten unseen. 
+
+- changes state · command `files.write` · params: `conversationId` string, `path` string, `text` string, `modified?` number
+
 ### list_outputs
 
 Files Claude sent in this chat (send_file) with their download paths, and what was used in the session: uploads, web searches and fetches, commands, files changed. Use to get the files Claude handed over in a chat and their download paths.
@@ -214,6 +268,18 @@ The chat's task list as Claude last set it with task_list: titles with pending, 
 - read-only · command `tasks.get` · params: `conversationId` string
 
 ## Projects
+
+### add_artifact_to_project
+
+Saves the latest version of an artifact as a knowledge file of the project (a page as .html, a document or deck as .md, a spreadsheet as .csv). Use when the person wants an artifact kept as project knowledge.
+
+- changes state · command `project.addArtifact` · params: `id` string, `artifactId` string
+
+### add_chat_file_to_project
+
+Copies a file from a chat's folder into the project's knowledge. Use when the person wants a file from a chat's folder kept as project knowledge.
+
+- changes state · command `project.addChatFile` · params: `id` string, `conversationId` string, `path` string
 
 ### add_project_file
 
@@ -239,6 +305,12 @@ One project with its instructions, its knowledge files (fileList) and its chats 
 
 - read-only · command `project.get` · params: `id` string
 
+### get_project_library
+
+Everything in a project: its knowledge files, and what its chats made (artifacts and the files in each chat's folder), newest first. Use to see a project's knowledge files and everything its chats made.
+
+- read-only · command `project.library` · params: `id` string
+
 ### list_projects
 
 Projects, most recently active first, with their chat and file counts and instructions. Use to find a project id by name.
@@ -250,6 +322,12 @@ Projects, most recently active first, with their chat and file counts and instru
 Removes a file from the project's knowledge. Use when a knowledge file should stop going to the project's chats.
 
 - changes state · command `project.removeFile` · params: `id` string, `uploadId` string
+
+### set_project_settings
+
+Sets a project's own model, effort, memory, account memory, connectors and FormCite research library. Omitted fields stay; an empty value goes back to the chat's own. Use when the person wants a project's chats on a given model, effort, memory or connectors.
+
+- changes state · command `project.settings` · params: `id` string, `model?` string, `effort?` string, `memory?` boolean, `connectorsOff?` array, `citeCollection?` string, `accountMemory?` boolean
 
 ### update_project
 
@@ -353,6 +431,12 @@ Adds an MCP server by URL or by command. A public https URL goes to Claude throu
 
 - changes state · command `connector.add` · params: `name` string, `url?` string, `command?` string, `token?` string, `env?` object, `headers?` object, `auth?` string, `oauthClient?` string, `clientId?` string, `clientSecret?` string, `transport?` string
 
+### connect_formslot
+
+Adds FormSlot, the Form family's codebase memory, as a local connector running `formslot mcp`: Claude can then find code the person's repositories already have (slot_find, slot_source, slot_context_pack) before writing a second copy, and recall their rules and decisions. Needs FormSlot installed. Use when the person wants Claude to reuse code their repositories already have, through FormSlot.
+
+- changes state · command `connector.addFormSlot` · params: `binary?` string
+
 ### connect_connector
 
 Connects to the server (starting it, for a command) and lists its tools; run it again to reconnect. Returns the connector with status connected or error. Use after add_connector, or when a connector shows an error, to (re)connect and list its tools.
@@ -370,6 +454,12 @@ Removes a connector and closes its connection. Use only when the person asks to 
 Remote MCP servers whose makers publish them, each with its URL as given on the maker's page (docs), category, sign-in (oauth, token or none), when it was checked, and whether a connector with that URL is already added. Connect one with connector.add (auth needed for oauth), then connector.connect or connector.signin. Use to find a known remote MCP server (with its maker's URL) before adding one by hand.
 
 - read-only · command `connector.directory` · params: none
+
+### install_mcp_bundle
+
+Installs a desktop extension bundle (.mcpb): unpacks it in FormAT's data folder and adds its server as a local connector, with ${__dirname}, ${HOME} and ${user_config.*} filled in. Its tools ask for approval like any local connector's. Use when the person gives an .mcpb desktop extension to install as a connector.
+
+- changes state · command `connector.installBundle` · params: `uploadId` string, `config?` object, `inspect?` boolean
 
 ### list_connectors
 
@@ -547,6 +637,42 @@ Version, ports, data folder, which provider keys are set, the file saved keys ar
 
 - read-only · command `app.info` · params: none
 
+### list_form_apps
+
+The Form family apps FormAT can show beside the chat (FormCite, FormSubstrate and any added), whether each is listening, started by FormAT, and the address of its live window. Use to see which Form apps FormAT can show beside the chat and whether each is running.
+
+- read-only · command `apps.list` · params: none
+
+### open_chat_in_substrate
+
+Starts FormSubstrate on the chat's own folder (restarting it when FormAT already started it on another), so you can edit what Claude made in a full editor. With Substrate's Claude Code IDE link on, the chat's Claude Code turns then see Substrate's open file, selection and problems. Use when the person wants to edit a chat's files in FormSubstrate, the full editor.
+
+- changes state · command `apps.openChat` · params: `conversationId` string
+
+### remove_form_app
+
+Stops an app FormAT started and removes an added app; a built-in app forgets its folder. Use only when the person asks to remove an app.
+
+- changes state · command `apps.remove` · params: `id` string
+
+### set_form_app
+
+Adds an app or sets an app's folder, start command and port. Its window shows live beside the chat once started. Use when the person tells you where a Form app's folder is, or adds an app.
+
+- changes state · command `apps.set` · params: `id` string, `name?` string, `folder?` string, `command?` string, `port?` integer
+
+### start_form_app
+
+Starts an app headless from its folder and answers the address of its live window (the one-time address it prints, with its launch code, when it has one). Use to start a Form app headless so its window shows live beside the chat.
+
+- changes state · command `apps.start` · params: `id` string
+
+### stop_form_app
+
+Stops an app FormAT started. Use when the person is done with an app FormAT started.
+
+- changes state · command `apps.stop` · params: `id` string
+
 ### act_in_browser
 
 One action in the built-in browser, the same actions Claude's browser tool has plus click_at, keys and resize for the Browser pane; returns the page snapshot. Use to click, type, scroll or go back in Format's built-in browser, with a ref from the latest snapshot.
@@ -636,6 +762,36 @@ Whether Format is reachable from other devices on this network (a phone or anoth
 Stops the network listener; paired devices and shared links stop working until it starts again. Paired devices stay paired. Use when the person wants Format reachable from this computer only.
 
 - changes state · command `devices.stop` · params: none
+
+### list_formcite_collections
+
+The collections in the person's FormCite library, to pick a project's research library. Use to pick a FormCite collection as a project's research library.
+
+- read-only · command `formcite.collections` · params: none
+
+### unpair_formcite
+
+Forgets FormAT's FormCite token. Revoke it in FormCite too, under Connections. Use only when the person asks to disconnect FormCite.
+
+- changes state · command `formcite.forget` · params: none
+
+### pair_formcite
+
+Asks FormCite for a service token. The person approves it in FormCite's Connections view; then formcite.poll collects the token. Use when the person asks to connect FormCite; they then approve it in FormCite.
+
+- changes state · command `formcite.pair` · params: `scope?` string
+
+### check_formcite_pairing
+
+Collects the FormCite token once the person approved the pairing: answers paired, pending, denied or expired. Use after pair_formcite, once the person says they approved it.
+
+- read-only · command `formcite.poll` · params: none
+
+### get_formcite_status
+
+Whether FormAT is paired with FormCite, the person's research library on this computer, with what scope, where FormCite listens and whether it is running. Use to see whether FormAT is paired with the person's FormCite library.
+
+- read-only · command `formcite.status` · params: none
 
 ### clear_key
 
@@ -745,6 +901,30 @@ The plugins installed in Format: each bundles skills, commands (installed as ski
 
 - read-only · command `plugin.list` · params: none
 
+### add_provider
+
+Adds or updates a provider that speaks the OpenAI chat completions format (OpenAI, OpenRouter, Groq, Mistral, Together, LM Studio, a server of your own). Its models appear in the model menu as id/model. Use only when the person asks to add or change a model provider, with its base address and key.
+
+- changes state · command `providers.add` · params: `id` string, `name?` string, `baseUrl` string, `key?` string, `models?` array, `tools?` boolean
+
+### list_providers
+
+Model providers besides Anthropic: Ollama on this computer and every endpoint the person added that speaks the OpenAI chat completions format, with whether each has its key. Use to see Ollama and the OpenAI-compatible endpoints the person added, and whether each has its key.
+
+- read-only · command `providers.list` · params: none
+
+### remove_provider
+
+Removes a provider the person added and its saved key. Ollama goes back to its default address instead. Use only when the person asks to remove a provider they added.
+
+- changes state · command `providers.remove` · params: `id` string
+
+### test_provider
+
+Reads the provider's model list now and says how many models it offers, or why it could not. Use after add_provider, to check the endpoint answers and lists models.
+
+- read-only · command `providers.test` · params: `id` string
+
 ### get_sandbox_status
 
 Whether Claude's bash commands run sandboxed on this computer (bubblewrap on Linux, sandbox-exec on macOS), whether the sandbox is on (setting sandbox) and whether it allows the network (setting sandboxNetwork). claudeCode says the same for chats answered through Claude Code, which use Claude Code's own sandbox (sandboxed, domains, note). Use when a command Claude ran in Format failed on files outside its folder or on the network, to see whether the sandbox caused it.
@@ -759,7 +939,7 @@ The chat settings: model, effort, thinking, permission mode, autoCompact and com
 
 ### set_setting
 
-Sets one chat setting: model takes a model id from models.list, effort one of low, medium, high, xhigh, max, permissionMode ask, auto or plan, thinking (show Claude's thinking) true or false, autoCompact (summarize long chats) true or false, compactAt the share of the context window that triggers it, 0.05 to 0.95, webTools (web search and fetch) and workspaceTools (bash and files in the chat's folder) true or false, toolAllow and toolDeny lists of bash, write, edit, agentModel the sub-agents' model id (empty for the chat's model), agentLimit the most sub-agents in one reply, 0 to 10, artifactNetwork (let artifact pages load images and data from the internet) true or false, memory (Claude keeps notes across chats with the memory tool) true or false, outsideAgents (coding agents using Format over MCP) ask, allowed or blocked, sandbox (Claude's bash runs sandboxed: only the chat's folder writable, the home folder hidden) true or false, sandboxNetwork (let sandboxed commands reach the network) true or false, browserTools (Claude can use the built-in browser) true or false, chatEngine (who answers: auto uses the API key when set and otherwise the person's Claude Code sign-in, api, or claude-code) auto, api or claude-code, claudeCodeDomains (the only host names Claude Code's sandboxed commands may reach, such as example.com or *.example.com; empty for no network) a list. Use when the person asks for another model, effort, permission mode or tool setting; it applies to all chats.
+Sets one chat setting: model takes a model id from models.list, effort one of low, medium, high, xhigh, max, permissionMode ask, auto or plan, thinking (show Claude's thinking) true or false, autoCompact (summarize long chats) true or false, compactAt the share of the context window that triggers it, 0.05 to 0.95, webTools (web search and fetch) and workspaceTools (bash and files in the chat's folder) true or false, toolAllow and toolDeny lists of bash, write, edit, agentModel the sub-agents' model id (empty for the chat's model), agentLimit the most sub-agents in one reply, 0 to 10, artifactNetwork (let artifact pages load images and data from the internet) true or false, memory (Claude keeps notes across chats with the memory tool; on unless turned off, and off per chat with conversation.memory) true or false, chatSearch (Claude can search past chats with search_chats) true or false, outsideAgents (coding agents using Format over MCP) ask, allowed or blocked, sandbox (Claude's bash runs sandboxed: only the chat's folder writable, the home folder hidden) true or false, sandboxNetwork (let sandboxed commands reach the network) true or false, browserTools (Claude can use the built-in browser) true or false, chatEngine (who answers: auto uses the API key when set and otherwise the person's Claude Code sign-in, api, or claude-code) auto, api or claude-code, claudeCodeDomains (the only host names Claude Code's sandboxed commands may reach, such as example.com or *.example.com; empty for no network) a list. Use when the person asks for another model, effort, permission mode or tool setting; it applies to all chats.
 
 - changes state · command `settings.set` · params: `key` string, `value` any
 

@@ -17,7 +17,7 @@ TOOLS = """You have tools. bash, read, write, edit, glob and grep work inside th
 PROJECT = """This chat belongs to the person's project "{name}". Every chat in the project shares its instructions and its knowledge files; the files come at the start of the conversation."""
 
 
-RESEARCH = """Research mode is on for this message. Work like a careful researcher, not a quick answerer. First write a short plan: the three to six questions the answer depends on. Then search the web several times with varied, specific queries (at least five searches for a substantial question), fetch the most authoritative pages (primary sources, official documentation, papers, filings) rather than relying on snippets, and when two sources disagree, say so and weigh them. If spawn_agent is available, hand independent threads to sub-agents with self-contained briefs. Keep a task_list of the questions as you go. Finish with a report: a one-paragraph answer first, then sections by question, with each factual claim followed by a bracketed citation number, then a Sources list of numbered titles and URLs. For a long report, also publish it with publish_artifact as a document so the person can keep it. Say plainly what you could not verify."""
+RESEARCH = """Research mode is on for this message. Work like a careful researcher, not a quick answerer. First write a short plan: the three to six questions the answer depends on. Then search the web several times with varied, specific queries (at least five searches for a substantial question), fetch the most authoritative pages (primary sources, official documentation, papers, filings) rather than relying on snippets, and when two sources disagree, say so and weigh them. If spawn_agent is available, hand independent threads to sub-agents with self-contained briefs. Keep a task_list of the questions as you go. Finish with a report: a one-paragraph answer first, then sections by question, with each factual claim followed by a bracketed citation number, then a Sources list of numbered titles and URLs. For a long report, also publish it with publish_artifact as a document so the person can keep it. Say plainly what you could not verify. When the FormCite tools (cite_search and the others) are available, search the person's library with cite_search before the web, add the papers you rely on with cite_add when you know their DOI, arXiv id, ISBN or PubMed id, gather them with cite_collect into the project's research collection (or one named for the topic), and build the Sources list with cite_format so it is in a real citation style."""
 
 OUTPUTS = {
     "doc": "The person chose Create, Document for this message: give the answer as a document with write_document kind doc. Write the title and an outline of ## sections first, then fill each section with its own write_document call (artifact_id and section), so the person watches it build and can comment on sections. Keep the chat reply to a few sentences about what you wrote.",
@@ -34,6 +34,35 @@ MEMORY_GENERAL = """Your memory folder (/memories, through the memory tool) is s
 MEMORY_PROJECT = """Your memory folder (/memories, through the memory tool) belongs to the project "{name}" and is shared by its chats only. Keep durable things about the project's work there. The person can read and edit it in Settings."""
 
 
+ACCOUNT_MEMORY_CAP = 12_000
+
+
+def account_memory(project: dict) -> str:
+    from app.engine import memory, projects
+    try:
+        own = projects.settings_of(projects._row(project["id"]))
+    except projects.ProjectError:
+        return ""
+    if own.get("accountMemory") is False:
+        return ""
+    base = memory.root()
+    parts, used = [], 0
+    for f in memory.files(base):
+        p = base / f["path"].removeprefix(memory.PREFIX).lstrip("/")
+        try:
+            body = p.read_text(encoding="utf-8").strip()
+        except (OSError, UnicodeDecodeError):
+            continue
+        if not body or used >= ACCOUNT_MEMORY_CAP:
+            continue
+        body = body[: ACCOUNT_MEMORY_CAP - used]
+        used += len(body)
+        parts.append(f"{f['path']}:\n{body}")
+    if not parts:
+        return ""
+    return "\n\nWhat you remember about the person from their chats outside projects, for reference only (the memory tool here writes to the project's own folder, not to these):\n\n" + "\n\n".join(parts)
+
+
 def system_prompt(account: dict, tools: bool = False, chat_folder: str | None = None, project: dict | None = None, memory: bool = False) -> list[dict]:
     text = BASE.format(workspace=chat_folder or config.workspace_dir(), today=datetime.date.today().strftime("%A, %B %d, %Y"), os=f"{platform.system()} {platform.release()}")
     if tools:
@@ -44,6 +73,8 @@ def system_prompt(account: dict, tools: bool = False, chat_folder: str | None = 
             text += "\n\n" + SKILLS + "\n" + "\n".join(f"- {s['name']}: {s['description']}" for s in found)
         if memory:
             text += "\n\n" + (MEMORY_PROJECT.format(name=project["name"]) if project else MEMORY_GENERAL)
+            if project:
+                text += account_memory(project)
     if project:
         text += "\n\n" + PROJECT.format(name=project["name"])
         if (project.get("instructions") or "").strip():

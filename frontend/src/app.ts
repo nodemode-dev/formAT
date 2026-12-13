@@ -13,6 +13,8 @@ import type { TaskItem } from './ui/tool-cards';
 import { Sidebar } from './ui/sidebar';
 import { AGENT_PROGRAMS, TerminalDock, type ProgramKind } from './ui/terminal-dock';
 import { ArtifactPanel } from './ui/artifact-panel';
+import { ChatTabs } from './ui/chat-tabs';
+import { AppsPane } from './ui/apps-pane';
 import { FilesPane } from './ui/files-pane';
 import { announceEntry } from './ui/desktop-entry';
 import { scaleChord, zoomIn, zoomOut, zoomReset } from './ui/ui-scale';
@@ -48,8 +50,10 @@ export class App {
   private palette: Palette;
   private panel: SidePanel;
   private artifact: ArtifactPanel;
+  private tabs: ChatTabs;
   private filesPane: FilesPane;
   private browserPane: BrowserPane;
+  private appsPane: AppsPane;
   private projectsView: ProjectsView;
   private customizeView: CustomizeView;
   private memoryPanel: MemoryPanel;
@@ -79,9 +83,11 @@ export class App {
           <button type="button" class="ft-icon-btn ft-bg-toggle" aria-label="Background work" aria-expanded="false" title="Background: what is running now">${ui('activity')}<span class="ft-bg-badge" aria-hidden="true"></span></button>
           <button type="button" class="ft-icon-btn ft-term-toggle" aria-label="Toggle terminal" title="Terminal (${modKey}J)">${ui('terminal')}</button>
           <button type="button" class="ft-icon-btn ft-browser-toggle" aria-label="Browser" title="Built-in browser">${ui('globe')}<span class="ft-browser-dot" aria-hidden="true"></span></button>
+          <button type="button" class="ft-icon-btn ft-apps-toggle" aria-label="Form apps" title="Form apps beside the chat">${ui('projects')}</button>
           <button type="button" class="ft-icon-btn ft-files-toggle" aria-label="Files" title="Files in this chat's folder">${ui('folder')}</button>
           <button type="button" class="ft-icon-btn ft-panel-toggle" aria-label="Outputs" title="Outputs (${modKey}.)">${ui('outputs')}</button>
         </header>
+        <div class="ft-tabs-slot"></div>
         <div class="ft-body"><div class="ft-center"></div></div>
       </div>
     </div>`);
@@ -136,7 +142,8 @@ export class App {
       newChatIn: (pid) => { this.newChat(); this.setDraftProject(pid); },
     });
     this.artifact = new ArtifactPanel(() => this.closeArtifact(), (c) => this.composer.addComment(c));
-    this.filesPane = new FilesPane({ close: () => this.closeSide(), comment: (c) => this.composer.addComment(c) });
+    this.filesPane = new FilesPane({ close: () => this.closeSide(), comment: (c) => this.composer.addComment(c),
+      substrate: (cid) => { this.setSide('apps'); void this.appsPane.openChat(cid); } });
     this.browserPane = new BrowserPane(() => this.closeSide(), (s) => {
       const want = s.open ? 'open' : 'closed';
       if (document.documentElement.dataset.ftBrowser !== want) document.documentElement.dataset.ftBrowser = want;
@@ -156,7 +163,7 @@ export class App {
     this.state.on('active', () => this.updateContext());
     this.state.on('settings', () => this.updateContext());
     this.prefs = new PrefsWindow('Settings');
-    this.settingsView = new SettingsView(this.state, this.prefs, this.memoryPanel.root);
+    this.settingsView = new SettingsView(this.state, this.prefs, this.memoryPanel.root, () => void this.loadModels().catch(() => undefined));
     const panel = new SidePanel(() => this.toggle('panel', false), (p) => this.openFiles(p));
     this.panel = panel;
     this.state.on('active', () => this.refreshOutputs());
@@ -213,6 +220,8 @@ export class App {
     q(this.shell, '.ft-body').appendChild(this.artifact.root);
     q(this.shell, '.ft-body').appendChild(this.filesPane.root);
     q(this.shell, '.ft-body').appendChild(this.browserPane.root);
+    this.appsPane = new AppsPane(() => this.closeSide());
+    q(this.shell, '.ft-body').appendChild(this.appsPane.root);
     q(this.shell, '.ft-body').appendChild(panel.root);
     q(this.shell, '.ft-main').appendChild(this.dock.root);
     host.appendChild(this.shell);
@@ -221,6 +230,12 @@ export class App {
     q(this.shell, '.ft-panel-toggle').addEventListener('click', () => this.toggle('panel'));
     q(this.shell, '.ft-files-toggle').addEventListener('click', () => this.toggleFiles());
     q(this.shell, '.ft-browser-toggle').addEventListener('click', () => this.toggleBrowser());
+    q(this.shell, '.ft-apps-toggle').addEventListener('click', () => {
+      if (this.side() === 'apps') { this.closeSide(); return; }
+      if (this.state.view !== 'chat') this.setView('chat');
+      this.setSide('apps');
+      void this.appsPane.show();
+    });
     q(this.shell, '.ft-term-toggle').addEventListener('click', () => this.toggle('term'));
     q(this.shell, '.ft-bg-toggle').addEventListener('click', (e) => this.background.toggle(e.currentTarget as HTMLElement));
     q(this.shell, '.ft-title-btn').addEventListener('click', (e) => this.titleMenu(e.currentTarget as HTMLElement));
@@ -232,6 +247,11 @@ export class App {
     this.menus = mountMenus(q(this.shell, '.ft-menubar'), {
       state: this.state,
       newChat: () => this.newChat(),
+      newIncognito: () => void run<Conversation>('conversation.create', { incognito: true }).then((c) => {
+        this.state.conversations.set(c.id, c);
+        this.state.emit('conversations');
+        return this.openChat(c.id);
+      }).catch((err) => this.composer.showError(err instanceof Error ? err.message : String(err))),
       newProject: () => { this.setView('projects'); this.projectsView.showList(); q(this.projectsView.root, '.ft-proj-new').click(); },
       newTask: () => { this.setView('scheduled'); this.scheduledView.showList(); q(this.scheduledView.root, '.ft-sch-new').click(); },
       setView: (v) => this.setView(v),
@@ -251,7 +271,12 @@ export class App {
       shortcuts: () => this.shortcuts(),
       openDemo: (id) => void this.openDemo(id),
       agentTab: (kind, install) => this.agentTab(kind as ProgramKind, install),
+      chatTab: (action) => this.tabs.run(action),
     });
+    this.tabs = new ChatTabs(this.state, { openChat: (id) => void this.openListed(id).catch(() => undefined), newChat: () => this.newChat(),
+      forget: (id) => void run('conversation.delete', { id }).catch(() => undefined) });
+    q(this.shell, '.ft-tabs-slot').replaceWith(this.tabs.root);
+    (window as unknown as { __formatQuickEntry?: () => void }).__formatQuickEntry = () => { this.tabs.run('new'); this.composer.focus(); };
     document.addEventListener('keydown', (e) => this.keys(e));
     interceptDownloads();
     this.state.on('active', () => this.renderTitle());
@@ -308,6 +333,7 @@ export class App {
     await this.loadModels();
     void this.gallery.refresh();
     this.state.emit('conversations');
+    this.tabs.restore();
     this.state.emit('account');
     this.state.emit('keys');
     this.state.emit('view');
@@ -498,6 +524,7 @@ export class App {
       if (e.conversationId === this.state.activeId) this.chat.applyCitation(e.id as string, e.index as number, e.citation as Citation);
     } else if (e.type === 'message.completed') {
       const m = e.message as Message;
+      if (m.conversation_id === this.state.activeId) this.composer.voice.replied(m);
       const more = !!m.meta?.compactNext;
       this.scheduledView.conversationChanged(m.conversation_id);
       this.setWaiting(m.conversation_id, null, false);
@@ -605,7 +632,7 @@ export class App {
     return document.documentElement.dataset.ftSide ?? null;
   }
 
-  private setSide(which: 'artifact' | 'files' | 'browser' | null): void {
+  private setSide(which: 'artifact' | 'files' | 'browser' | 'apps' | null): void {
     const html = document.documentElement;
     if ((html.dataset.ftSide ?? null) === which) return;
     if (which) html.dataset.ftSide = which;
@@ -613,6 +640,8 @@ export class App {
     if (which !== 'artifact' && this.artifact.artifactId) this.artifact.reset();
     if (which !== 'files') this.filesPane.pause();
     if (which !== 'browser') this.browserPane.hide();
+    if (which !== 'apps') this.appsPane.hide();
+    setAttr(q(this.shell, '.ft-apps-toggle'), 'aria-pressed', String(which === 'apps'));
     setAttr(q(this.shell, '.ft-files-toggle'), 'aria-pressed', String(which === 'files'));
     setAttr(q(this.shell, '.ft-browser-toggle'), 'aria-pressed', String(which === 'browser'));
   }
@@ -811,6 +840,10 @@ export class App {
           ];
         },
       },
+      ...(c.incognito ? [{ note: 'Incognito: not in your history, not searched, no memory. Deleted when its tab closes.' }] : [
+        { label: 'Memory in this chat', icon: 'file' as const, checked: !c.memory_off && this.state.settings?.memory !== false,
+          action: () => void run('conversation.memory', { id, on: !!c.memory_off }).catch((err) => this.composer.showError(err instanceof Error ? err.message : String(err))) },
+      ]),
       { divider: true },
       { label: 'Delete', icon: 'trash', action: () => void deleteChat(c) },
     ], 'down');
@@ -818,6 +851,10 @@ export class App {
 
   private keys(e: KeyboardEvent): void {
     if (!e.defaultPrevented && scaleChord(e)) {
+      e.preventDefault();
+      return;
+    }
+    if (!e.defaultPrevented && this.tabs.key(e)) {
       e.preventDefault();
       return;
     }

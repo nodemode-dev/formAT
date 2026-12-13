@@ -250,13 +250,24 @@ export class ChatView {
       if (s.status !== 'done') view.files.get(id)?.setStatus(s.status);
     }
     for (const [id, a] of Object.entries(m.meta?.answers ?? {})) view.cards.get(id)?.card.setAnswer(a);
-    for (const [id, a] of Object.entries(m.meta?.artifacts ?? {})) view.arts.get(id)?.setArtifact(a);
+    for (const [id, a] of Object.entries(m.meta?.artifacts ?? {})) {
+      const known = view.arts.get(id);
+      if (known) { known.setArtifact(a); continue; }
+      if (!id.startsWith('outside-')) continue;
+      const card = new ArtifactCard({ type: 'tool_use', id, name: 'publish_artifact', input: { title: a.title } } as ContentBlock, this.hooks.openArtifact);
+      card.setArtifact(a);
+      view.group = null;
+      view.blocks.appendChild(card.root);
+      view.arts.set(id, card);
+    }
   }
 
   artifactPublished(id: string, toolUseId: string, ref: ArtifactRef): void {
     const m = this.state.messages.find((x) => x.id === id);
     if (m) m.meta.artifacts = { ...(m.meta.artifacts ?? {}), [toolUseId]: ref };
-    this.assistants.get(id)?.arts.get(toolUseId)?.setArtifact(ref);
+    const view = this.assistants.get(id);
+    if (view && m && toolUseId.startsWith('outside-') && !view.arts.has(toolUseId)) this.applyStatuses(view, m);
+    else view?.arts.get(toolUseId)?.setArtifact(ref);
   }
 
   private ensurePart(view: AssistantView, index: number, type: string, block?: ContentBlock): PartApi {

@@ -86,6 +86,7 @@ This table is the human list. The full licence texts (copyright lines, condition
 | anthropic (Python SDK) | MIT | engine, the Claude API |
 | markdown-it, linkify-it, mdurl, uc.micro, punycode.js | MIT | reply rendering |
 | entities | BSD-2-Clause | reply rendering (markdown-it dependency) |
+| codemirror, @codemirror/* (view, state, commands, language, autocomplete, search, lint, lang-javascript, lang-python, lang-markdown, lang-html, lang-css, lang-json, theme-one-dark), @lezer/*, style-mod, w3c-keyname, crelt, @marijn/find-cluster-break | MIT | the editor in the files pane (0.42.0), loaded only when a file is edited |
 | argparse | PSF-2.0 | markdown-it's command line only, not used by Format |
 | highlight.js (`lib/common`) | BSD-3-Clause | syntax colours in code blocks |
 | KaTeX (with its fonts) | MIT (code); SIL Open Font License 1.1 (the KaTeX fonts) | math in replies |

@@ -42,6 +42,16 @@ Hover a message you sent and choose Edit to change it; Claude answers again and 
 
 When a chat nears its model's context window, FormAT summarizes the earlier part (compaction) and carries on. You can also run Summarize earlier messages from the palette. Settings, Long chats sets when it happens or turns it off.
 
+## Tabs
+
+Every chat you open gets a tab in the strip under the title. Click a tab to go back to that chat; the x or a middle-click closes it. A tab shows a dot while its chat is working.
+
+- Window, New Chat Tab (Mod+T) and Close Chat Tab (Mod+W).
+- Ctrl+Tab and Ctrl+Shift+Tab move to the next and previous tab; Mod+1 to Mod+8 jump to a tab and Mod+9 to the last.
+- Opening a chat from the sidebar while the current tab is a new, empty chat uses that tab.
+- Your tabs come back when you reload, and a deleted chat's tab goes away.
+- In a browser, Window, Open Chat in New Window opens the current chat in its own window.
+
 ## Find in page
 
 Mod+F (or Find in page in the palette) searches the open chat or page. Every match is highlighted; Enter and Shift+Enter step through them, and a match inside a folded group of tool steps opens that group. Esc closes it.
@@ -61,3 +71,33 @@ When Claude answers from a web search, a page it read or a document you attached
 ## Create: documents, spreadsheets and slides
 
 Choose Create in the + menu and pick Document, Spreadsheet or Slides. The pill applies to your next message only. Claude answers with that kind of artifact beside the chat; see [Artifacts and documents](artifacts-and-documents.md).
+
+## Memory, past chats and incognito
+
+- Memory is on from the start: Claude keeps short notes about you and your work in Settings, Memory, and reads them in later chats. Turn it off there for every chat, or for one chat in the chat title's menu, Memory in this chat. A project's chats keep their own memory.
+- With memory on, Claude can also search your past chats when you refer to something from before ("the plan we made"). It searches chats outside projects, or inside a project only that project's chats, and the step shows in the reply. Chats with memory off are never searched.
+- File, New Incognito Chat (Shift+Mod+N) opens a chat that is not in the sidebar, uses no memory, is never searched, and is deleted when you close its tab (or at the next start).
+
+## Form apps beside the chat
+
+The Form apps button in the top bar opens a pane beside the chat with another Form app's own window, live: FormCite and FormSubstrate are listed from the start, and you can add others. Start runs the app from its folder without a window of its own and shows the window it serves here, using the one-time address it prints; Stop ends it. An app that is already running on its usual port is shown as it is. Tell Claude where an app's folder is ("FormCite is in ~/code/formcite") and it sets it up with `apps.set`; Claude can then start an app and work with it through that app's own MCP server, while you watch it happen in the pane.
+
+## Editing files beside Claude
+
+Open a code, Markdown or HTML file from the chat's files pane and choose Edit: it opens in an editor with syntax colours for JavaScript, TypeScript, Python, Markdown, HTML, CSS and JSON. Save (or Mod+S) writes it to the chat's folder, and Claude sees your saved changes in its next reply. If Claude changed the file after you opened it, Save says so instead of overwriting; open it again to see Claude's version. For bigger coding work in a repository, open FormSubstrate in the Form apps pane.
+
+## Voice mode
+
+In the model menu, Voice mode makes Claude read each reply aloud with your system's voice and then start dictation for your answer, so you can talk a whole chat through. Code blocks are not read out ("code is in the chat"). The microphone button stops the reading. Turn Voice mode off in the same menu.
+
+## Desktop extensions (.mcpb)
+
+Customize, Plugins, Upload plugin or extension also takes an `.mcpb` desktop extension: FormAT unpacks it in its data folder and adds its server as a local connector, filling in its folder, your home folder and its settings' defaults. Its tools ask before they run, like any local connector's.
+
+## FormSlot: reuse before rewriting
+
+FormSlot is the Form family's codebase memory, a command line program with no window. With FormSlot installed, ask Claude to connect it (or run `connector.addFormSlot`): FormAT adds it as a local connector running `formslot mcp`, and Claude can find the code your indexed repositories already have, read a slot's source, build a context pack under a token budget, and recall your rules and past decisions before it writes new code. Index a repository first with `formslot add <folder>` in the terminal dock.
+
+## More windows and quick entry
+
+Window, Open tab in new window opens the chat in a second FormAT window in the desktop app (a new browser tab on the web). In the desktop app, Ctrl+Shift+Space (Cmd+Shift+Space on a Mac) brings FormAT to the front from anywhere with a new chat ready to type in.

@@ -53,3 +53,12 @@ With sign-in, FormAT registers itself with the server automatically, or uses you
 Each row shows Connected, or a Connect button when it is disconnected. Open a connector for its page: a status chip, Disconnect or Connect, and a "..." menu with Reconnect and Remove. Under Tool permissions, set each tool, or All tools at once, to Always allow (runs without a card), Needs approval (asks in the chat first, unless Allow all or Allow for this chat is on) or Blocked (Claude never sees it). A public server with any tool on Needs approval, or with request headers, is run by FormAT instead of Anthropic so the approval can wait for you. Always allow on a connector's approval card sets that tool to Always allow here.
 
 In a chat, + then Connectors has a switch for each connector: off keeps its tools out of that chat only, and it stays connected for the others. In a new chat the switches apply to the chat your first message starts.
+## Knowledge search, settings and the library (0.40.0)
+
+- A project can hold up to 500 knowledge files. While they are small, every chat gets them all at its start. Past about 150 KB of files, or more than 12 files, the text files are no longer attached: Claude searches them with project search and reads only the passages it needs, and the reply shows each search. PDFs and images are still attached.
+- Settings on the project's page: a model for every chat in the project (or the chat's own) and memory on or off for its chats. `project.settings` also takes an effort and connectors to keep off.
+- Library on the project's page lists what the project's chats made: artifacts and the files in each chat's folder. The + beside one adds it to the project's knowledge (a page as .html, a document or deck as .md, a sheet as .csv).
+
+## Account memory in projects
+
+A project's chats keep their own memory folder. With "Use what Claude remembers from chats outside projects" on (the default), they also see your general memory, read only, so Claude still knows your preferences inside a project; turn it off for a project that should start from nothing. It has no effect when memory is off for the project.

@@ -75,7 +75,7 @@ export class CustomizeView {
             <h3 class="ft-proj-sub ft-pl-mhead">Marketplaces</h3>
             <div class="ft-cz-list ft-pl-markets" role="list"></div>
           </div>
-          <input type="file" class="ft-pl-picker" accept=".zip,.plugin" hidden>
+          <input type="file" class="ft-pl-picker" accept=".zip,.plugin,.mcpb" hidden>
         </section>
         <section class="ft-cz-section" data-sec="skills">
           <div class="ft-cz-section-head"><div class="ft-pl-views" role="tablist" aria-label="Skills"><button type="button" role="tab" class="ft-pl-view ft-sk-view" data-skv="yours" aria-selected="true">Your skills</button><button type="button" role="tab" class="ft-pl-view ft-sk-view" data-skv="discover" aria-selected="false">Discover</button></div>
@@ -249,7 +249,7 @@ export class CustomizeView {
     const say = (err: unknown): void => setText(msg, err instanceof Error ? err.message : String(err));
     q(this.root, '.ft-pl-addmenu').addEventListener('click', (e) => openMenu(e.currentTarget as HTMLElement, [
       { label: 'Add marketplace', desc: 'A Git repository or folder that lists plugins', icon: 'plugin', action: () => { if (mform.hidden) mform.hidden = false; q<HTMLInputElement>(mform, '.ft-pl-msource').focus(); } },
-      { label: 'Upload plugin', desc: 'A .zip or .plugin of a plugin folder', icon: 'paperclip', action: () => picker.click() },
+      { label: 'Upload plugin or extension', desc: 'A .zip or .plugin of a plugin folder, or an .mcpb desktop extension', icon: 'paperclip', action: () => picker.click() },
       { divider: true },
       { label: 'Create with Claude', desc: 'A chat where Claude builds the plugin with you', icon: 'chat', action: () => this.hooks.createPlugin() },
       { label: 'Create a plugin', desc: 'Write its files here', icon: 'file', action: () => this.openEditor(null) },
@@ -347,6 +347,11 @@ export class CustomizeView {
         const res = await fetch('/api/uploads', { method: 'POST', body: form, headers: keyHeaders() });
         const body = await res.json();
         if (!res.ok || !body.ok) throw new Error(body.error || `upload failed (${res.status})`);
+        if (f.name.toLowerCase().endsWith('.mcpb')) {
+          const got = await run<{ connector: { name: string } }>('connector.installBundle', { uploadId: (body.file as FileInfo).id });
+          setText(msg, `Installed the ${got.connector.name} extension as a connector. Its tools ask before they run.`);
+          return;
+        }
         const p = await run<PluginSummary>('plugin.add', { uploadId: (body.file as FileInfo).id });
         setText(msg, `Added ${p.name}: ${p.skills.length} skill${p.skills.length === 1 ? '' : 's'}, ${p.connectors.length} connector${p.connectors.length === 1 ? '' : 's'}.`);
       } catch (err) {

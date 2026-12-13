@@ -4,7 +4,8 @@ from pathlib import Path
 from app.core import config
 from app.engine import events, store, uploads
 
-MAX_FILES = 50
+MAX_FILES = 500
+SETTING_KEYS = ("model", "effort", "connectorsOff", "memory", "citeCollection", "accountMemory")
 MAX_INSTRUCTIONS = 20_000
 
 
@@ -33,7 +34,70 @@ def summary(p: dict) -> dict:
     n = (store.row("SELECT COUNT(*) AS n, MAX(updated) AS u FROM conversations WHERE project_id = ?", (p["id"],)) or {})
     f = (store.row("SELECT COUNT(*) AS n FROM project_files WHERE project_id = ?", (p["id"],)) or {})
     return {"id": p["id"], "name": p["name"], "description": p["description"], "instructions": p["instructions"], "created": p["created"],
-            "updated": max(p["updated"], n.get("u") or 0), "chats": n.get("n") or 0, "files": f.get("n") or 0}
+            "updated": max(p["updated"], n.get("u") or 0), "chats": n.get("n") or 0, "files": f.get("n") or 0, "settings": settings_of(p)}
+
+
+def settings_of(p: dict) -> dict:
+    import json
+    try:
+        got = json.loads(p.get("settings") or "{}")
+    except ValueError:
+        got = {}
+    return {k: v for k, v in got.items() if k in SETTING_KEYS}
+
+
+def set_settings(pid: str, changes: dict) -> dict:
+    import json
+    p = _row(pid)
+    now = settings_of(p)
+    for k, v in changes.items():
+        if k not in SETTING_KEYS:
+            raise ProjectError(f"a project setting is one of {', '.join(SETTING_KEYS)}")
+        if v is None or v == "":
+            now.pop(k, None)
+        else:
+            now[k] = v
+    store.run("UPDATE projects SET settings = ?, updated = ? WHERE id = ?", (json.dumps(now), store.now(), pid))
+    return _publish(pid)
+
+
+def library(pid: str) -> dict:
+    from app.engine import artifacts, tools
+    _row(pid)
+    chats = store.rows("SELECT id, title FROM conversations WHERE project_id = ? ORDER BY updated DESC", (pid,))
+    made = []
+    for c in chats:
+        for a in artifacts.list_(c["id"]):
+            made.append({"kind": "artifact", "id": a["id"], "title": a["title"], "artifactKind": a["kind"], "chatId": c["id"], "chatTitle": c["title"], "updated": a["updated"]})
+        root = tools.workspace(c["id"])
+        for f in sorted(root.rglob("*"))[:200] if root.is_dir() else []:
+            if f.is_file() and not any(part.startswith(".") for part in f.relative_to(root).parts):
+                made.append({"kind": "file", "path": str(f.relative_to(root)), "title": f.name, "size": f.stat().st_size, "chatId": c["id"], "chatTitle": c["title"], "updated": f.stat().st_mtime})
+    made.sort(key=lambda m: -m["updated"])
+    return {"knowledge": files(pid), "made": made[:500]}
+
+
+def add_artifact(pid: str, artifact_id: str) -> dict:
+    from app.engine import artifacts
+    a = artifacts.get(artifact_id)
+    v = artifacts.version(artifact_id)
+    if a is None or v is None:
+        raise ProjectError(f"no artifact {artifact_id}", 404)
+    ext = {"doc": ".md", "deck": ".md", "sheet": ".csv"}.get(a["kind"], ".html")
+    meta = uploads.save(f"{a['title'][:80] or 'artifact'}{ext}", v["content"].encode("utf-8"), None)
+    return add_file(pid, meta["id"])
+
+
+def add_chat_file(pid: str, conversation_id: str, path: str) -> dict:
+    from app.engine import tools
+    root = tools.workspace(conversation_id).resolve()
+    target = (root / path).resolve()
+    if root not in target.parents or not target.is_file():
+        raise ProjectError(f"no file {path} in that chat's folder", 404)
+    if target.stat().st_size > 50_000_000:
+        raise ProjectError("that file is larger than 50 MB")
+    meta = uploads.save(target.name, target.read_bytes(), None)
+    return add_file(pid, meta["id"])
 
 
 def list_() -> list[dict]:
@@ -112,4 +176,4 @@ def context(conversation_id: str) -> dict | None:
     if p is None:
         return None
     ids = [r["upload_id"] for r in store.rows("SELECT upload_id FROM project_files WHERE project_id = ? ORDER BY added", (pid,))]
-    return {"id": pid, "name": p["name"], "instructions": p["instructions"], "files": ids}
+    return {"id": pid, "name": p["name"], "instructions": p["instructions"], "files": ids, "settings": settings_of(p)}

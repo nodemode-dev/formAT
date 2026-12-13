@@ -41,6 +41,10 @@ def start(conversation_id: str) -> dict:
     meta: dict = {}
     try:
         settings = current() | {"connectorsOff": connectors.chat_off(conversation_id)}
+        own = (projects.context(conversation_id) or {}).get("settings") or {}
+        if own:
+            settings = settings | {k: own[k] for k in ("model", "effort", "memory") if k in own}
+            settings["connectorsOff"] = sorted(set(settings["connectorsOff"] or []) | set(own.get("connectorsOff") or []))
         model = find_model(settings["model"])
         path = messages_of(conversation_id)
         asked = (path[-1].get("meta") or {}) if path and path[-1]["role"] == "user" else {}
@@ -73,7 +77,17 @@ def start(conversation_id: str) -> dict:
 
 
 def _run(conversation_id: str, mid: str, model: dict, settings: dict, cancel: threading.Event) -> None:
-    provider = providers.get("anthropic")
+    provider = providers.get(providers.provider_of(model["id"]))
+    if memory_off(conversation_id):
+        settings = settings | {"memory": False, "chatSearch": False}
+    from app.engine import knowledge
+    known = projects.context(conversation_id)
+    if known and knowledge.searching(known["files"]):
+        settings = settings | {"projectSearch": True}
+    if provider.name != "anthropic":
+        settings = settings | {"thinking": False, "webTools": False, "autoCompact": False}
+        if model.get("tools") is False:
+            settings = settings | {"workspaceTools": False, "browserTools": False}
     blocks: list[dict] = []
     meta: dict = {"model": model["id"], "status": "streaming", "effort": settings.get("effort")} | ({"research": True} if settings.get("research") else {})
     pending: dict[int, str] = {}
@@ -230,6 +244,23 @@ def tool_view(block: dict, meta: dict) -> dict:
     return {"type": t}
 
 
+def memory_off(conversation_id: str) -> bool:
+    from app.engine import store
+    row = store.row("SELECT memory_off, incognito FROM conversations WHERE id = ?", (conversation_id,)) or {}
+    return bool(row.get("memory_off") or row.get("incognito"))
+
+
+def link_artifact(conversation_id: str, mid: str, tid: str, meta: dict) -> dict | None:
+    from app.engine import store
+    row = store.row("SELECT v.artifact_id, v.version, a.title, a.kind FROM artifact_versions v JOIN artifacts a ON a.id = v.artifact_id WHERE v.message_id = ? ORDER BY v.created DESC, v.version DESC LIMIT 1", (mid,))
+    if not row:
+        return None
+    info = {"id": row["artifact_id"], "version": row["version"], "title": row["title"], "kind": row["kind"]}
+    meta.setdefault("artifacts", {})[tid] = info
+    events.publish("message.artifact", id=mid, conversationId=conversation_id, toolUseId=tid, artifact=info)
+    return info
+
+
 def _set_status(conversation_id: str, mid: str, meta: dict, tool_use_id: str, status: str) -> None:
     meta.setdefault("tools", {})[tool_use_id] = {"status": status}
     events.publish("message.tool", id=mid, conversationId=conversation_id, toolUseId=tool_use_id, status=status)
@@ -295,12 +326,7 @@ def _call_tool(conversation_id: str, mid: str, call: dict, live: list[dict], can
         tail = text.rsplit("\n", 1)[-1] if text.endswith("]") else ""
         terminal.agent_write(mirror, f"\n\x1b[2m{tail or ('[failed]' if is_error else '[done]')}\x1b[0m\n\n")
     if name in ("publish_artifact", "write_document") and not is_error:
-        from app.engine import store
-        row = store.row("SELECT v.artifact_id, v.version, a.title, a.kind FROM artifact_versions v JOIN artifacts a ON a.id = v.artifact_id WHERE v.message_id = ? ORDER BY v.created DESC, v.version DESC LIMIT 1", (mid,))
-        if row:
-            info = {"id": row["artifact_id"], "version": row["version"], "title": row["title"], "kind": row["kind"]}
-            meta.setdefault("artifacts", {})[tid] = info
-            events.publish("message.artifact", id=mid, conversationId=conversation_id, toolUseId=tid, artifact=info)
+        link_artifact(conversation_id, mid, tid, meta)
     if name in ("bash", "write", "edit"):
         events.publish("files.changed", conversationId=conversation_id)
     if buf:

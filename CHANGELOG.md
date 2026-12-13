@@ -1,5 +1,55 @@
 # Changelog
 
+## 0.43.0 · 2026-12-12
+
+- New: pages Claude publishes can show live data from your connectors. The first time a page calls a connector tool you are asked once, and the page can call that tool again until you delete it.
+- New: start a Dashboard (from a CSV), a Whiteboard (notes you drag and link) or a Tracker from New from a template on the Artifacts page.
+- New: undo Claude's change to a file. Before each of Claude's write or edit steps FormAT keeps the file as it was, and Undo Claude's change in the Files pane puts it back, a step at a time.
+- New in the desktop app: a chat opens in a second window, an artifact opens as an app in its own window, and Ctrl+Shift+Space (Cmd+Shift+Space on a Mac) brings FormAT forward with a new chat from anywhere.
+- New: project chats can use what Claude remembers from your chats outside projects, read only, with a switch per project.
+- New: slides export as a single web page too.
+- New: open a chat's folder in FormSubstrate from the Files pane. With Substrate's Claude Code IDE link on, Claude sees the file you have open there, your selection and its problems. Needs FormSubstrate 0.28.0.
+- Not checked for this version: the desktop app was compiled (cargo check on Linux) but not run, so the second windows, app windows and the shortcut were not opened; Claude Code was not run against Substrate's IDE link; nothing was run on macOS or Windows.
+
+## 0.42.0 · 2026-12-12
+
+- Fixed: the window starts with the new Providers and FormCite sections in Settings. In 0.41.0, which was never published, building Settings stopped at start.
+- New: pages Claude publishes can remember their data between visits (trackers, journals, games), up to 20 MB per page, kept on this computer with the artifact.
+- New: Form apps beside the chat. The Form apps button shows FormCite, FormSubstrate or an app you add, live, in a pane: FormAT starts it from its folder without a window of its own, and Claude can work with it through its MCP server while you watch.
+- New: edit a chat's code and text files beside Claude. Edit in the files pane opens an editor with syntax colours; Save writes the file, and Claude sees your changes in its next reply. A file Claude changed after you opened it is never overwritten.
+- New: Voice mode in the model menu reads each reply aloud and then listens for your answer.
+- New: `.mcpb` desktop extensions install from Customize, Plugins as connectors.
+- New: connect FormSlot, and Claude finds the code your repositories already have before writing a second copy.
+- Not checked for this version: nothing was run on macOS or Windows and the desktop app was not built; voice mode was not heard (no audio here); no real FormSlot, Ollama, hosted provider or published .mcpb was used; FormCite was used with a read key only.
+
+## 0.41.0 · 2026-12-12
+
+This release carries 0.38.0, 0.39.0 and 0.40.0 as well, which were never published on their own.
+
+- New: your own providers. Settings, Providers adds any service that speaks the OpenAI chat format (OpenAI, OpenRouter, Groq, Mistral, Together, LM Studio, a server of your own), and Ollama on this computer is listed from the start. Their models are submenus of the model menu, and tools, artifacts and documents work through them.
+- New: memory is on from the start. Turn it off in Settings, Memory for every chat, or in a chat's title menu for that chat.
+- New: Claude can search your past chats when you refer to something from before; inside a project it searches that project's chats only.
+- New: File, New Incognito Chat (Shift+Mod+N): not in the sidebar, no memory, never searched, deleted when its tab closes.
+- New: projects hold up to 500 knowledge files; past about 150 KB Claude searches them instead of receiving them whole. A project's page has Settings (its own model, memory, research library) and a Library of what its chats made, which you can add to its knowledge.
+- New: FormCite. Pair in Settings, FormCite and Claude can search your references, cite them in a real style, and, with a write key, add papers and gather them into a project's research collection. Research uses your library first.
+- Not checked for this version: nothing was run on macOS or Windows and the desktop app was not built; no real Ollama or hosted provider was called (a stand-in OpenAI-format server was); FormCite was run with a read key and without its style engine.
+- Engine: new commands for providers, FormCite, chat memory and project settings, library and knowledge.
+
+## 0.37.0 · 2026-12-12
+
+- New: chat tabs. Every chat you open gets a tab under the title; click to switch, x or middle-click to close, and a dot shows while a chat is working. Window has New Chat Tab (Mod+T), Close Chat Tab (Mod+W) and next and previous; Ctrl+Tab and Ctrl+Shift+Tab move between tabs and Mod+1 to Mod+9 jump to one. Tabs come back after a reload.
+- New, in a browser: Window, Open Chat in New Window.
+- Not checked for this version: nothing was run on macOS or Windows, and the desktop app was not built. Checked headless in Chrome.
+
+## 0.36.0 · 2026-12-12
+
+- Fixed: artifacts work when FormAT answers through Claude Code. Without an API key, asking for a page, an app, a document, a spreadsheet or a slide deck used to end as a file in the chat's folder, with no card in the reply and nothing beside the chat. Now Claude publishes it as an artifact on that route too: it shows as a card in the reply, opens beside the chat, keeps its versions and exports, and is listed on the Artifacts page, as on the API route.
+- These artifact steps run without asking for approval on either route, because they only add an artifact to the chat.
+- An artifact that an outside agent publishes into a chat (over MCP or `./format cli artifact.publish`) now shows as a card under that chat's last reply.
+- Research works when FormAT answers through Claude Code: the Research switch now gives Claude Code the same research instructions as the API route.
+- Not checked for this version: no signed-in Claude Code ran a reply (the new artifact server was checked by calling it directly, as Claude Code would); nothing was run on macOS or Windows, and the desktop app was not built.
+- Engine: no new commands (still 120).
+
 ## 0.35.0 · 2026-12-11
 
 - Codex, Cursor and Antigravity tabs in the terminal dock now reach FormAT as an MCP server on their own, as Claude Code and Grok tabs already did, under your Outside agents choice. Before, they needed `./format agents install --user`, which only exists when FormAT runs from source, so in the desktop app those three tabs did not see FormAT. Codex gets the entry on its command line (its key in the tab's environment, never on the line); Cursor and Antigravity get it in `.cursor/mcp.json` and `.agents/mcp_config.json` in the tab's folder, beside anything already there, and it is taken out when the last such tab closes.

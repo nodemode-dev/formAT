@@ -35,7 +35,73 @@ def publish(conversationId: str, html: str, title: str | None = None, artifactId
         a = artifacts.publish(conversationId, None, title or "", html, artifactId)
     except artifacts.ArtifactError as exc:
         raise CommandError(f"artifact.publish: {exc}") from None
+    _show_in_chat(conversationId, a)
     return a | {"url": f"/api/artifacts/{a['id']}/v/{a['version']}"}
+
+
+def _show_in_chat(conversation_id: str, a: dict) -> None:
+    from app.engine import chat, events, store
+    from app.engine.cmd_message import update
+    if chat.running(conversation_id):
+        return
+    leaf = store.row("SELECT m.id, m.role, m.content, m.meta FROM messages m JOIN conversations c ON c.leaf_id = m.id WHERE c.id = ?", (conversation_id,))
+    if not leaf or leaf["role"] != "assistant":
+        return
+    import json
+    meta = json.loads(leaf["meta"] or "{}")
+    key = f"outside-{a['id']}"
+    info = {"id": a["id"], "version": a["version"], "title": a["title"], "kind": a.get("kind") or "html"}
+    meta.setdefault("artifacts", {})[key] = info
+    update(leaf["id"], json.loads(leaf["content"] or "[]"), meta)
+    events.publish("message.artifact", id=leaf["id"], conversationId=conversation_id, toolUseId=key, artifact=info)
+
+
+@command("artifact.storage", "An artifact's storage", {"id": {"type": "string", "required": True}, "op": {"type": "string", "required": True, "enum": ["get", "set", "delete", "list"]},
+                                                       "key": {"type": "string"}, "value": {"description": "any JSON value, for set"}},
+         description="Reads and writes the data an artifact page keeps between visits (window.formatStorage in the page): get, set, delete one key, or list the keys with the bytes used. 20 MB per artifact.")
+def storage(id: str, op: str, key: str | None = None, value=None) -> dict:
+    try:
+        return artifacts.storage(id, op, key, value)
+    except artifacts.ArtifactError as exc:
+        raise CommandError(f"artifact.storage: {exc}") from None
+
+
+@command("artifact.callTool", "Call a connector tool for a page", {"id": {"type": "string", "required": True}, "tool": {"type": "string", "required": True, "description": "mcp__<connector>__<tool>"},
+                                                                  "args": {"type": "object"}},
+         description="Runs a connector tool for an artifact page (window.formatTools.call in the page), only when the person allowed that page that tool. Answers the tool's text.")
+def call_tool(id: str, tool: str, args: dict | None = None) -> dict:
+    try:
+        return artifacts.call_tool(id, tool, args or {})
+    except artifacts.ArtifactError as exc:
+        text = str(exc)
+        if text.startswith("NOT_ALLOWED "):
+            raise CommandError(f"The page may not use {tool} yet; the person allows it in the window", 403, {"needsAllow": tool}) from None
+        raise CommandError(f"artifact.callTool: {text}") from None
+
+
+@command("artifact.allowTool", "Let a page use a connector tool", {"id": {"type": "string", "required": True}, "tool": {"type": "string", "required": True}, "on": {"type": "boolean", "required": True}},
+         description="Lets one artifact page call one connector tool, or takes that back. Only the person decides this, in the FormAT window.", window_only=True)
+def allow_tool(id: str, tool: str, on: bool) -> dict:
+    try:
+        return {"tools": artifacts.allow_tool(id, tool, on)}
+    except artifacts.ArtifactError as exc:
+        raise CommandError(f"artifact.allowTool: {exc}") from None
+
+
+@command("artifact.templates", "Artifact templates", mutates=False, description="The templates a new artifact can start from: dashboard, whiteboard and tracker.")
+def templates_list() -> dict:
+    from app.engine import templates
+    return {"templates": templates.listing()}
+
+
+@command("artifact.fromTemplate", "Start from a template", {"template": {"type": "string", "required": True, "enum": ["dashboard", "whiteboard", "tracker"]}},
+         description="Starts a new chat with an artifact made from a template (a dashboard of a CSV, a whiteboard of linked notes, a tracker), ready for Claude to change or fill.")
+def from_template(template: str) -> dict:
+    from app.engine import templates
+    try:
+        return templates.create(template)
+    except artifacts.ArtifactError as exc:
+        raise CommandError(f"artifact.fromTemplate: {exc}") from None
 
 
 @command("artifact.delete", "Delete an artifact", {"id": {"type": "string", "required": True}},

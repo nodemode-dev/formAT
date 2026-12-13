@@ -8,6 +8,7 @@ import { ui } from './icons-ft';
 import { closeMenus, openMenu, type MenuItem } from './menu';
 import { SlashMenu, type SlashItem } from './slash-menu';
 import { Dictation } from './dictation';
+import { VoiceMode } from './voice-mode';
 
 export interface ComposerHooks {
   send(text: string, files: FileInfo[], comments: FileComment[]): Promise<boolean>;
@@ -58,6 +59,7 @@ export class Composer {
   private queued: Array<{ text: string; files: FileInfo[]; comments: FileComment[] }> = [];
   private micBtn: HTMLButtonElement;
   private dictation: Dictation;
+  readonly voice: VoiceMode;
   private seq = 0;
   private editBar!: HTMLElement;
   private contextEl!: HTMLElement;
@@ -154,6 +156,7 @@ export class Composer {
     this.picker = q(this.root, '.ft-hidden-file');
     this.queueRow = q(this.root, '.ft-queue');
     this.micBtn = q(this.root, '.ft-mic');
+    this.voice = new VoiceMode(() => void this.dictation.start());
     this.dictation = new Dictation(() => this.state.account.voiceLanguage, {
       state: (on, label) => {
         this.micBtn.classList.toggle('is-live', on);
@@ -163,7 +166,7 @@ export class Composer {
       text: (t) => this.insertText(t),
       error: (msg) => this.flash(msg),
     }, () => this.state.account.voiceEngine ?? 'auto');
-    this.micBtn.addEventListener('click', () => this.dictation.toggle());
+    this.micBtn.addEventListener('click', () => { this.voice.hush(); this.dictation.toggle(); });
     q(this.root, '.ft-research-pill').addEventListener('click', () => this.setResearch(false));
     q(this.root, '.ft-output-pill').addEventListener('click', () => this.setOutput(null));
     this.editBar = q(this.root, '.ft-editing');
@@ -604,12 +607,20 @@ export class Composer {
       });
     }
     items.push({ label: 'Show thinking', desc: 'Summaries of Claude’s reasoning, above the reply', checked: s.thinking, action: () => set('thinking', !s.thinking) });
+    if (this.voice.available()) items.push({ label: 'Voice mode', desc: 'Claude reads each reply aloud, then listens for your answer', checked: this.voice.on, action: () => { this.voice.toggle(); } });
     items.push({
       label: 'More models', submenu: () => [
         ...(this.state.modelSource === 'fallback' ? [{ note: this.state.modelError ? `Built-in list: ${this.state.modelError}` : 'Built-in list until an API key is added' }] : []),
-        ...this.state.models.map((m) => ({ label: m.name, desc: m.id, checked: m.id === s.model, action: () => set('model', m.id) })),
+        ...this.state.models.filter((m) => m.provider === 'anthropic').map((m) => ({ label: m.name, desc: m.id, checked: m.id === s.model, action: () => set('model', m.id) })),
       ],
     });
+    const others = [...new Set(this.state.models.filter((m) => m.provider !== 'anthropic').map((m) => m.provider))];
+    for (const p of others) {
+      const ms = this.state.models.filter((m) => m.provider === p);
+      items.push({
+        label: ms[0]?.providerName ?? p, submenu: () => ms.map((m) => ({ label: m.name, desc: m.id, checked: m.id === s.model, action: () => set('model', m.id) })),
+      });
+    }
     if (this.state.keys['claude-code']?.set) {
       const engine = s.chatEngine ?? 'auto';
       items.push({ divider: true }, {

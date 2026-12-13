@@ -123,8 +123,13 @@ def api_messages(history: list[dict], model: dict, accepts, provider=None) -> li
 def project_blocks(project: dict | None, model: dict, accepts, provider=None) -> list[dict]:
     if not project or not project.get("files"):
         return []
+    from app.engine import knowledge, uploads
+    whole = knowledge.attached(project["files"])
     blocks: list[dict] = [{"type": "text", "text": f"Knowledge files of the project \"{project['name']}\", shared by every chat in it:"}]
-    for fid in project["files"]:
+    if len(whole) < len(project["files"]):
+        names = [(uploads.get(f) or {}).get("name") or f for f in project["files"] if f not in whole]
+        blocks.append({"type": "text", "text": f"The project's {len(names)} text files are too many to attach; search them with project_search. They are: " + ", ".join(names[:200])})
+    for fid in whole:
         blocks.extend(content.blocks_for(fid, model, accepts, provider))
     return blocks
 

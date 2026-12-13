@@ -52,6 +52,36 @@ def add_file(id: str, uploadId: str) -> dict:
     return _do(projects.add_file, id, uploadId)
 
 
+@command("project.settings", "Project settings", {"id": PID, "model": {"type": "string", "description": "a model id for every chat in the project; empty for the chat's own"},
+                                                  "effort": {"type": "string", "description": "low, medium, high, xhigh or max; empty for the chat's own"},
+                                                  "memory": {"type": "boolean", "description": "false turns memory off in the project's chats"},
+                                                  "connectorsOff": {"type": "array", "items": {"type": "string"}, "description": "connector names off in the project's chats"},
+                                                  "citeCollection": {"type": "string", "description": "a FormCite collection id that is the project's research library; empty for none"},
+                                                  "accountMemory": {"type": "boolean", "description": "false keeps what Claude remembers from chats outside projects out of this project's chats (on by default)"}},
+         description="Sets a project's own model, effort, memory, account memory, connectors and FormCite research library. Omitted fields stay; an empty value goes back to the chat's own.")
+def settings(id: str, model: str | None = None, effort: str | None = None, memory: bool | None = None, connectorsOff: list | None = None, citeCollection: str | None = None, accountMemory: bool | None = None) -> dict:
+    given = {k: v for k, v in {"model": model, "effort": effort, "memory": memory, "connectorsOff": connectorsOff, "citeCollection": citeCollection, "accountMemory": accountMemory}.items() if v is not None}
+    return _do(projects.set_settings, id, given)
+
+
+@command("project.library", "Project library", {"id": PID}, mutates=False,
+         description="Everything in a project: its knowledge files, and what its chats made (artifacts and the files in each chat's folder), newest first.")
+def library(id: str) -> dict:
+    return _do(projects.library, id)
+
+
+@command("project.addArtifact", "Add an artifact to the project's knowledge", {"id": PID, "artifactId": {"type": "string", "required": True}},
+         description="Saves the latest version of an artifact as a knowledge file of the project (a page as .html, a document or deck as .md, a spreadsheet as .csv).")
+def add_artifact(id: str, artifactId: str) -> dict:
+    return _do(projects.add_artifact, id, artifactId)
+
+
+@command("project.addChatFile", "Add a chat's file to the project's knowledge", {"id": PID, "conversationId": {"type": "string", "required": True}, "path": {"type": "string", "required": True}},
+         description="Copies a file from a chat's folder into the project's knowledge.")
+def add_chat_file(id: str, conversationId: str, path: str) -> dict:
+    return _do(projects.add_chat_file, id, conversationId, path)
+
+
 @command("project.removeFile", "Remove a knowledge file", {"id": PID, "uploadId": {"type": "string", "required": True}},
          description="Removes a file from the project's knowledge.")
 def remove_file(id: str, uploadId: str) -> dict:

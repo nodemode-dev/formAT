@@ -6,6 +6,7 @@
   --ft-panel-w: 41vw;
   --ft-panel-min-w: 360px;
   --ft-topbar-h: var(--cv-titlebar-h);
+  --ft-tabs-h: 32px;
   --ft-nav-row-h: var(--ctl-lg);
   --ft-recent-row-h: var(--ctl-lg);
   --ft-attach-card: 112px;

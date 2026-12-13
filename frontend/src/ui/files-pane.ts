@@ -8,6 +8,7 @@ import { renderMarkdown } from './markdown';
 export interface FilesHooks {
   close(): void;
   comment(c: FileComment): void;
+  substrate(conversationId: string): void;
 }
 
 interface ReadReply { path: string; kind: string; size: number; modified: number; truncated: boolean; text: string }
@@ -61,6 +62,7 @@ export class FilesPane {
         <span class="ft-art-title ft-files-title">Files</span>
         <span class="ft-files-count"></span>
         <span class="ft-art-spacer"></span>
+        <button type="button" class="ft-icon-btn ft-files-sub" title="Open this chat's folder in FormSubstrate" aria-label="Open this chat's folder in FormSubstrate">${ui('terminal', 16)}</button>
         <a class="ft-icon-btn ft-files-pop" target="_blank" rel="noopener" title="Open in a new tab" aria-label="Open in a new tab" hidden>${ui('external', 16)}</a>
         <a class="ft-icon-btn ft-files-dl" title="Download" aria-label="Download" hidden>${ui('download', 16)}</a>
         <button type="button" class="ft-icon-btn ft-files-close" title="Close" aria-label="Close files">${ui('close', 16)}</button>
@@ -91,6 +93,7 @@ export class FilesPane {
     this.cquote = q(this.root, '.ft-files-cquote');
     this.cnote = q<HTMLTextAreaElement>(this.cform, 'textarea');
     q(this.root, '.ft-files-close').addEventListener('click', () => this.hooks.close());
+    q(this.root, '.ft-files-sub').addEventListener('click', () => { if (this.chat) this.hooks.substrate(this.chat); });
     this.back.addEventListener('click', () => this.showList());
     this.list.addEventListener('click', (e) => {
       const path = (e.target as HTMLElement).closest<HTMLElement>('[data-path]')?.dataset.path;
@@ -157,12 +160,52 @@ export class FilesPane {
     if (cur) {
       const now = got.files.find((f) => f.path === cur.path);
       if (!now) this.showList();
+      else if (this.editing === now.path) cur.modified = now.modified;
       else if (now.modified !== cur.modified || now.size !== cur.size) void this.open(now.path).catch(() => this.showList());
     }
     return true;
   }
 
+  private editable(layer: HTMLElement, cid: string, path: string, name: string, doc: ReadReply): void {
+    const bar = el(`<div class="ft-fv-tools"><button type="button" class="ft-btn ft-fv-edit">${ui('pencil', 14)}<span>Edit</span></button><span class="ft-fv-said" aria-live="polite"></span></div>`);
+    layer.insertBefore(bar, layer.firstChild);
+    const said = q(bar, '.ft-fv-said');
+    void run<{ versions: unknown[] }>('files.history', { conversationId: cid, path }).then((h) => {
+      if (!h.versions.length || !bar.isConnected || !bar.querySelector('.ft-fv-edit')) return;
+      const undo = el(`<button type="button" class="ft-btn ft-fv-undo" title="Put back the file as it was before Claude's last change to it">Undo Claude's change</button>`);
+      bar.insertBefore(undo, said);
+      undo.addEventListener('click', () => void run<{ left: number; removed: boolean }>('files.undoClaude', { conversationId: cid, path })
+        .then((got) => { if (got.removed) void this.refresh(); else void this.open(path); })
+        .catch((err) => setText(said, err instanceof Error ? err.message : String(err))));
+    }).catch(() => undefined);
+    q(bar, '.ft-fv-edit').addEventListener('click', () => void (async () => {
+      this.editing = path;
+      const shown = layer.querySelector<HTMLElement>('.ft-fv-code, .ft-fv-doc');
+      const host = el('<div class="ft-fv-editor"></div>');
+      shown?.replaceWith(host);
+      bar.innerHTML = `<button type="button" class="ft-btn ft-btn-primary ft-fv-save">Save</button><button type="button" class="ft-btn ft-fv-cancel">Cancel</button><span class="ft-fv-said" aria-live="polite">Claude sees your saved changes in its next reply.</span>`;
+      let modified = doc.modified;
+      const save = async () => {
+        try {
+          const got = await run<{ modified: number }>('files.write', { conversationId: cid, path, text: editor.text(), modified });
+          modified = got.modified;
+          setText(q(bar, '.ft-fv-said'), 'Saved.');
+        } catch (err) {
+          setText(q(bar, '.ft-fv-said'), err instanceof Error ? err.message : String(err));
+        }
+      };
+      const { mountEditor } = await import('./code-editor');
+      const editor = await mountEditor(host, name, doc.text, () => void save());
+      q(bar, '.ft-fv-save').addEventListener('click', () => void save());
+      q(bar, '.ft-fv-cancel').addEventListener('click', () => { editor.destroy(); this.editing = ''; void this.open(path); });
+      editor.view.focus();
+    })().catch((err) => setText(said, err instanceof Error ? err.message : String(err))));
+  }
+
+  private editing = '';
+
   async open(path: string): Promise<boolean> {
+    this.editing = '';
     const cid = this.chat;
     if (!cid) return false;
     const seq = ++this.seq;
@@ -207,6 +250,7 @@ export class FilesPane {
         layer.appendChild(el(`<div class="ft-code ft-fv-code" data-commentable="text"><pre><code>${html}</code></pre></div>`));
       }
       if (doc.truncated) layer.appendChild(el(`<p class="ft-fv-note">Showing the first 1 MB of ${size(doc.size)}; download the file for the rest.</p>`));
+      else this.editable(layer, cid, path, f.name, doc);
     } else {
       layer.appendChild(el(`<div class="ft-files-empty">${ui('file', 20)}<p>No preview for this kind of file (${esc(f.kind)}, ${size(f.size)}). Download it to open it.</p></div>`));
     }
