@@ -21,6 +21,60 @@ SEARCH_CHATS = {"name": "search_chats", "description": "Search the person's past
                                  "required": ["query"]}}
 
 
+HISTORY = ".format-history"
+HISTORY_KEEP = 20
+
+
+def _history_dir(root: Path, path: Path) -> Path:
+    rel = path.resolve().relative_to(root.resolve())
+    return root / HISTORY / Path(*rel.parts[:-1]) / (rel.name + ".d")
+
+
+def _snaps(folder: Path) -> list[Path]:
+    return sorted((f for f in folder.iterdir() if f.name.removesuffix(".missing").isdigit()), key=lambda f: int(f.name.removesuffix(".missing")))
+
+
+def keep_before(root: Path, path: Path) -> None:
+    if path.is_file() and path.stat().st_size > 5_000_000:
+        return
+    if not path.is_file():
+        folder = _history_dir(root, path)
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / f"{time.time_ns()}.missing").write_text("", encoding="utf-8")
+        return
+    folder = _history_dir(root, path)
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{time.time_ns()}").write_bytes(path.read_bytes())
+    for old in _snaps(folder)[:-HISTORY_KEEP]:
+        old.unlink(missing_ok=True)
+
+
+def history(root: Path, path: Path) -> list[dict]:
+    folder = _history_dir(root, path)
+    if not folder.is_dir():
+        return []
+    out = []
+    for f in reversed(_snaps(folder)):
+        at = int(f.name.removesuffix(".missing")) / 1e9
+        out.append({"at": at, "missing": f.name.endswith(".missing"), "size": f.stat().st_size, "name": f.name})
+    return out
+
+
+def revert(root: Path, path: Path) -> dict:
+    folder = _history_dir(root, path)
+    snaps = _snaps(folder) if folder.is_dir() else []
+    if not snaps:
+        raise ToolError("Claude has not changed this file, so there is nothing to undo")
+    last = snaps[-1]
+    if last.name.endswith(".missing"):
+        path.unlink(missing_ok=True)
+    else:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(last.read_bytes())
+    last.unlink()
+    return {"restored": not last.name.endswith(".missing"), "removed": last.name.endswith(".missing"), "left": len(snaps) - 1}
+
+
 def search_chats(conversation_id: str, query: str, limit: int = 5) -> str:
     import json as _json
 
@@ -125,7 +179,7 @@ SAVE_SKILL = {"name": "save_skill", "description": "Install a skill you wrote or
               "input_schema": {"type": "object", "properties": {"folder": {"type": "string", "description": "Path of the skill folder, relative to the workspace folder"},
                                                                 "overwrite": {"type": "boolean", "description": "true to replace the installed skill of the same name"}}, "required": ["folder"]}}
 NAMES = {d["name"] for d in DEFINITIONS} | {"memory", "skill", "browser", "add_plugin", "save_skill"}
-SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv"}
+SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", ".format-history"}
 
 _waits: dict[str, dict] = {}
 _waits_lock = threading.Lock()
@@ -456,6 +510,7 @@ def run(name: str, args: dict, conversation_id: str, on_output, cancel: threadin
                 raise ToolError("content must be a string")
             path.parent.mkdir(parents=True, exist_ok=True)
             existed = path.exists()
+            keep_before(root, path)
             path.write_text(content, encoding="utf-8")
             return f"{'Replaced' if existed else 'Created'} {path.relative_to(root.resolve())} ({len(content.encode())} bytes)", False
         if name == "edit":
@@ -469,6 +524,7 @@ def run(name: str, args: dict, conversation_id: str, on_output, cancel: threadin
             hits = text.count(old)
             if hits != 1:
                 raise ToolError(f"old_string occurs {hits} times in {args.get('path')}; it must occur exactly once")
+            keep_before(root, path)
             path.write_text(text.replace(old, new, 1), encoding="utf-8")
             return f"Edited {path.relative_to(root.resolve())}: one passage replaced", False
         if name == "glob":

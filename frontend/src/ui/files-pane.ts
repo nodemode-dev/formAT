@@ -167,6 +167,14 @@ export class FilesPane {
     const bar = el(`<div class="ft-fv-tools"><button type="button" class="ft-btn ft-fv-edit">${ui('pencil', 14)}<span>Edit</span></button><span class="ft-fv-said" aria-live="polite"></span></div>`);
     layer.insertBefore(bar, layer.firstChild);
     const said = q(bar, '.ft-fv-said');
+    void run<{ versions: unknown[] }>('files.history', { conversationId: cid, path }).then((h) => {
+      if (!h.versions.length || !bar.isConnected || !bar.querySelector('.ft-fv-edit')) return;
+      const undo = el(`<button type="button" class="ft-btn ft-fv-undo" title="Put back the file as it was before Claude's last change to it">Undo Claude's change</button>`);
+      bar.insertBefore(undo, said);
+      undo.addEventListener('click', () => void run<{ left: number; removed: boolean }>('files.undoClaude', { conversationId: cid, path })
+        .then((got) => { if (got.removed) void this.refresh(); else void this.open(path); })
+        .catch((err) => setText(said, err instanceof Error ? err.message : String(err))));
+    }).catch(() => undefined);
     q(bar, '.ft-fv-edit').addEventListener('click', () => void (async () => {
       this.editing = path;
       const shown = layer.querySelector<HTMLElement>('.ft-fv-code, .ft-fv-doc');

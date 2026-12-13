@@ -92,6 +92,8 @@ GUIDE: dict[str, tuple[str, str]] = {
     "conversation.rename": ("rename_conversation", "Use when a chat's title should change."),
     "demo.list": ("list_demos", "Use to see which demo chats ship with Format and which of them are still in the sidebar."),
     "demo.restore": ("restore_demo", "Use when the person wants a demo chat opened or brought back after deleting it; it returns the demo's conversation."),
+    "files.history": ("file_versions_before_claude", "Use to see whether Claude changed a chat file and how many earlier versions there are."),
+    "files.undoClaude": ("undo_claude_file_change", "Use when the person wants Claude's last change to a chat file undone."),
     "files.list": ("list_chat_files", "Use to see the files Claude wrote or changed in a chat's own folder."),
     "files.read": ("read_chat_file", "Use to read one file from a chat's folder, for example code Claude wrote there."),
     "keys.clear": ("clear_key", "Use only when the person asks to remove a saved API key."),

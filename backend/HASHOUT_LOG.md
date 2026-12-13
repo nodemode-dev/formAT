@@ -1628,3 +1628,10 @@ The bridge gains `window.formatTools.call(name, args)` over the same postMessage
 - logged: 0.43.0 · 2026-12-12
 
 The plan's `data` and `board` kinds are delivered as HTML page templates rather than new native kinds: a page already gets the sandbox, versions, share links, storage and connector calls, and Claude edits a page in the same way it made it, so a dashboard or whiteboard needs no renderer of its own in the panel. Each template is one self-contained file with no CDN, drawing its chart on a canvas, saving through `window.formatStorage`, and following the frame's light or dark scheme. `create` makes a chat with a user line and an assistant reply that carries the artifact under an `outside-` key, so the history stays user-first for the API. Checked headless in Chrome: each template made from the Artifacts page, opened, and its page drew (the dashboard's sample: 6 rows, total 750).
+
+### app/engine/tools.py · versions kept before Claude's write and edit steps
+- refers-to: app/engine/tools.py `HISTORY`, `keep_before`, `history`, `revert`, `_snaps`, `SKIP_DIRS`; app/engine/cmd_files.py `files.history`, `files.undoClaude`; frontend src/ui/files-pane.ts `editable` (Undo Claude's change)
+- kind: feature
+- logged: 0.43.0 · 2026-12-12
+
+Snapshots sit beside the workspace in `.format-history/<path>.d/<ns>` so they need no table and leave with the chat's folder; a `.missing` marker records that Claude created the file, so undo removes it. Names are nanosecond times sorted as numbers: two steps inside one millisecond had sorted the marker after the content snapshot and undo deleted the file. The folder joins `SKIP_DIRS` so glob, grep and the Files list never show it. Shell steps are not tracked: a command can touch any number of files and copying the folder per command would cost more than it saves. Checked in process: write then edit, two undos back to no file, a third refused.

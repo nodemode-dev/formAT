@@ -219,6 +219,12 @@ Creates or revises a document, spreadsheet or slide deck in a chat, the way Clau
 
 ## Chat files and outputs
 
+### file_versions_before_claude
+
+The versions of a file in a chat's folder from before each of Claude's write and edit steps, newest first (the last 20), so a change can be undone. Use to see whether Claude changed a chat file and how many earlier versions there are.
+
+- read-only · command `files.history` · params: `conversationId` string, `path` string
+
 ### list_chat_files
 
 Every file in the chat's own folder (the one Claude's tools work in), as paths relative to it with size, modified time and a preview kind: image, pdf, video, audio, markdown, html, code, zip or binary. Skips .git, node_modules and similar; at most 2000 files. Use to see the files Claude wrote or changed in a chat's own folder.
@@ -236,6 +242,12 @@ The text of one file in the chat's folder, up to 1 MB (longer files are cut and 
 Saves one of the engine's own downloads (an artifact page, an export, a chat file, Download all) into the person's Downloads folder under the server's file name, numbered if taken, and returns where. The desktop app's window uses it for every download. Use to put an artifact page, an export or a chat's file into the person's Downloads folder.
 
 - changes state · command `files.save_download` · params: `url` string, `reveal?` boolean
+
+### undo_claude_file_change
+
+Puts back the file as it was before Claude's last write or edit step to it (or removes it when Claude created it). Repeat to go further back. Use when the person wants Claude's last change to a chat file undone.
+
+- changes state · command `files.undoClaude` · params: `conversationId` string, `path` string
 
 ### files_write
 

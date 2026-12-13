@@ -95,6 +95,31 @@ def write(conversationId: str, path: str, text: str, modified: float | None = No
     return {"path": path, "size": st.st_size, "modified": st.st_mtime}
 
 
+@command("files.history", "What Claude changed in a file", {"conversationId": {"type": "string", "required": True}, "path": {"type": "string", "required": True}}, mutates=False,
+         description="The versions of a file in a chat's folder from before each of Claude's write and edit steps, newest first (the last 20), so a change can be undone.")
+def history(conversationId: str, path: str) -> dict:
+    _chat(conversationId)
+    try:
+        full = tools.output_path(conversationId, path)
+    except tools.ToolError as exc:
+        raise CommandError(f"files.history: {exc}", 403) from None
+    return {"path": path, "versions": tools.history(tools.workspace(conversationId), full)}
+
+
+@command("files.undoClaude", "Undo Claude's last change to a file", {"conversationId": {"type": "string", "required": True}, "path": {"type": "string", "required": True}},
+         description="Puts back the file as it was before Claude's last write or edit step to it (or removes it when Claude created it). Repeat to go further back.")
+def undo_claude(conversationId: str, path: str) -> dict:
+    _chat(conversationId)
+    try:
+        full = tools.output_path(conversationId, path)
+        got = tools.revert(tools.workspace(conversationId), full)
+    except tools.ToolError as exc:
+        raise CommandError(f"files.undoClaude: {exc}", 409) from None
+    from app.engine import events
+    events.publish("files.changed", conversationId=conversationId)
+    return {"path": path} | got
+
+
 def downloads_dir():
     import shutil
     import subprocess
