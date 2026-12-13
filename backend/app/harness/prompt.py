@@ -34,6 +34,35 @@ MEMORY_GENERAL = """Your memory folder (/memories, through the memory tool) is s
 MEMORY_PROJECT = """Your memory folder (/memories, through the memory tool) belongs to the project "{name}" and is shared by its chats only. Keep durable things about the project's work there. The person can read and edit it in Settings."""
 
 
+ACCOUNT_MEMORY_CAP = 12_000
+
+
+def account_memory(project: dict) -> str:
+    from app.engine import memory, projects
+    try:
+        own = projects.settings_of(projects._row(project["id"]))
+    except projects.ProjectError:
+        return ""
+    if own.get("accountMemory") is False:
+        return ""
+    base = memory.root()
+    parts, used = [], 0
+    for f in memory.files(base):
+        p = base / f["path"].removeprefix(memory.PREFIX).lstrip("/")
+        try:
+            body = p.read_text(encoding="utf-8").strip()
+        except (OSError, UnicodeDecodeError):
+            continue
+        if not body or used >= ACCOUNT_MEMORY_CAP:
+            continue
+        body = body[: ACCOUNT_MEMORY_CAP - used]
+        used += len(body)
+        parts.append(f"{f['path']}:\n{body}")
+    if not parts:
+        return ""
+    return "\n\nWhat you remember about the person from their chats outside projects, for reference only (the memory tool here writes to the project's own folder, not to these):\n\n" + "\n\n".join(parts)
+
+
 def system_prompt(account: dict, tools: bool = False, chat_folder: str | None = None, project: dict | None = None, memory: bool = False) -> list[dict]:
     text = BASE.format(workspace=chat_folder or config.workspace_dir(), today=datetime.date.today().strftime("%A, %B %d, %Y"), os=f"{platform.system()} {platform.release()}")
     if tools:
@@ -44,6 +73,8 @@ def system_prompt(account: dict, tools: bool = False, chat_folder: str | None = 
             text += "\n\n" + SKILLS + "\n" + "\n".join(f"- {s['name']}: {s['description']}" for s in found)
         if memory:
             text += "\n\n" + (MEMORY_PROJECT.format(name=project["name"]) if project else MEMORY_GENERAL)
+            if project:
+                text += account_memory(project)
     if project:
         text += "\n\n" + PROJECT.format(name=project["name"])
         if (project.get("instructions") or "").strip():

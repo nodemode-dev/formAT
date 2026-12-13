@@ -56,10 +56,11 @@ def add_file(id: str, uploadId: str) -> dict:
                                                   "effort": {"type": "string", "description": "low, medium, high, xhigh or max; empty for the chat's own"},
                                                   "memory": {"type": "boolean", "description": "false turns memory off in the project's chats"},
                                                   "connectorsOff": {"type": "array", "items": {"type": "string"}, "description": "connector names off in the project's chats"},
-                                                  "citeCollection": {"type": "string", "description": "a FormCite collection id that is the project's research library; empty for none"}},
-         description="Sets a project's own model, effort, memory, connectors and FormCite research library. Omitted fields stay; an empty value goes back to the chat's own.")
-def settings(id: str, model: str | None = None, effort: str | None = None, memory: bool | None = None, connectorsOff: list | None = None, citeCollection: str | None = None) -> dict:
-    given = {k: v for k, v in {"model": model, "effort": effort, "memory": memory, "connectorsOff": connectorsOff, "citeCollection": citeCollection}.items() if v is not None}
+                                                  "citeCollection": {"type": "string", "description": "a FormCite collection id that is the project's research library; empty for none"},
+                                                  "accountMemory": {"type": "boolean", "description": "false keeps what Claude remembers from chats outside projects out of this project's chats (on by default)"}},
+         description="Sets a project's own model, effort, memory, account memory, connectors and FormCite research library. Omitted fields stay; an empty value goes back to the chat's own.")
+def settings(id: str, model: str | None = None, effort: str | None = None, memory: bool | None = None, connectorsOff: list | None = None, citeCollection: str | None = None, accountMemory: bool | None = None) -> dict:
+    given = {k: v for k, v in {"model": model, "effort": effort, "memory": memory, "connectorsOff": connectorsOff, "citeCollection": citeCollection, "accountMemory": accountMemory}.items() if v is not None}
     return _do(projects.set_settings, id, given)
 
 

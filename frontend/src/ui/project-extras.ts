@@ -5,7 +5,7 @@ import { ui } from './icons-ft';
 
 interface Made { kind: 'artifact' | 'file'; id?: string; path?: string; title: string; artifactKind?: string; chatId: string; chatTitle: string; size?: number }
 interface Library { knowledge: Array<{ id: string; name: string }>; made: Made[] }
-interface Own { model?: string; effort?: string; memory?: boolean; citeCollection?: string }
+interface Own { model?: string; effort?: string; memory?: boolean; citeCollection?: string; accountMemory?: boolean }
 
 export class ProjectExtras {
   readonly root: HTMLElement;
@@ -13,6 +13,7 @@ export class ProjectExtras {
   private list: HTMLElement;
   private model: HTMLSelectElement;
   private memory: HTMLInputElement;
+  private account: HTMLInputElement;
   private cite: HTMLSelectElement;
   private msg: HTMLElement;
   private drawn = '';
@@ -24,6 +25,7 @@ export class ProjectExtras {
         <h2 class="ft-proj-sub">Settings</h2>
         <label class="ft-field"><span>Model for this project's chats</span><select class="ft-input ft-proj-model"></select></label>
         <label class="ft-check"><input type="checkbox" class="ft-proj-memory"><span>Memory in this project's chats</span></label>
+        <label class="ft-check"><input type="checkbox" class="ft-proj-account"><span>Use what Claude remembers from chats outside projects (read only)</span></label>
         <label class="ft-field"><span>Research library (FormCite collection)</span><select class="ft-input ft-proj-cite"><option value="">None</option></select></label>
         <span class="ft-proj-msg ft-proj-set-msg" aria-live="polite"></span>
       </section>
@@ -39,6 +41,8 @@ export class ProjectExtras {
     this.msg = q(this.root, '.ft-proj-set-msg');
     this.model.addEventListener('change', () => void this.save({ model: this.model.value }));
     this.memory.addEventListener('change', () => void this.save({ memory: this.memory.checked }));
+    this.account = q<HTMLInputElement>(this.root, '.ft-proj-account');
+    this.account.addEventListener('change', () => void this.save({ accountMemory: this.account.checked }));
     this.cite = q<HTMLSelectElement>(this.root, '.ft-proj-cite');
     this.cite.addEventListener('change', () => void this.save({ citeCollection: this.cite.value }));
     this.list.addEventListener('click', (e) => {
@@ -58,6 +62,9 @@ export class ProjectExtras {
     if (this.model.value !== want) this.model.value = want;
     const mem = own?.memory !== false;
     if (this.memory.checked !== mem) this.memory.checked = mem;
+    const acc = own?.accountMemory !== false;
+    if (this.account.checked !== acc) this.account.checked = acc;
+    if (this.account.disabled !== !mem) this.account.disabled = !mem;
     void run<{ collections: Array<{ id: string; name: string }> }>('formcite.collections').then((got) => {
       const opts = `<option value="">None</option>` + got.collections.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
       if (this.cite.dataset.opts !== opts) { this.cite.dataset.opts = opts; this.cite.innerHTML = opts; }

@@ -58,3 +58,7 @@ In a chat, + then Connectors has a switch for each connector: off keeps its tool
 - A project can hold up to 500 knowledge files. While they are small, every chat gets them all at its start. Past about 150 KB of files, or more than 12 files, the text files are no longer attached: Claude searches them with project search and reads only the passages it needs, and the reply shows each search. PDFs and images are still attached.
 - Settings on the project's page: a model for every chat in the project (or the chat's own) and memory on or off for its chats. `project.settings` also takes an effort and connectors to keep off.
 - Library on the project's page lists what the project's chats made: artifacts and the files in each chat's folder. The + beside one adds it to the project's knowledge (a page as .html, a document or deck as .md, a sheet as .csv).
+
+## Account memory in projects
+
+A project's chats keep their own memory folder. With "Use what Claude remembers from chats outside projects" on (the default), they also see your general memory, read only, so Claude still knows your preferences inside a project; turn it off for a project that should start from nothing. It has no effect when memory is off for the project.
