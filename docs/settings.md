@@ -79,3 +79,9 @@ Besides your Anthropic key and Claude Code, FormAT can answer through any servic
 - Test asks the service for its models now. Remove takes a provider and its key away; for Ollama it is Reset, back to the default address.
 - Each provider's models are a submenu of the model menu. Tools, artifacts and documents work with models that can call tools; web search, thinking and long-chat summaries are Anthropic features and are off for these models.
 - Keys are kept in FormAT's key file like the Anthropic key, and never come back to the window.
+
+## FormCite
+
+FormCite is the Form family's research library on this computer. Pair in Settings, FormCite: FormAT asks FormCite for a key, you approve it in FormCite's Connections (choose read, or write so Claude may add sources and fill collections), and FormAT collects the key by itself. Unpair forgets it here; revoke it in FormCite too.
+
+Paired, Claude can search your library (cite_search), read an item (cite_item), and format citations and bibliographies in any style FormCite has (cite_format); with a write key it can add papers by DOI, arXiv id, ISBN or PubMed id (cite_add) and gather them into a collection (cite_collect). With Research on, Claude searches your library before the web and builds its Sources list with FormCite. On a project's page, Research library picks the FormCite collection that is that project's knowledge bank: searches and new sources stay in it.

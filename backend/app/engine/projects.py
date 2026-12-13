@@ -5,7 +5,7 @@ from app.core import config
 from app.engine import events, store, uploads
 
 MAX_FILES = 500
-SETTING_KEYS = ("model", "effort", "connectorsOff", "memory")
+SETTING_KEYS = ("model", "effort", "connectorsOff", "memory", "citeCollection")
 MAX_INSTRUCTIONS = 20_000
 
 

@@ -18,7 +18,7 @@ ALWAYS_ASK_PREFIXES = ("terminal.",)
 CODE_GROUPS = frozenset({"connector", "plugin", "marketplace", "skill", "schedule"})
 ALWAYS_ASK = frozenset({
     "keys.set", "keys.clear", "tool.approve", "tool.answer", "conversation.allowAll", "conversation.setConnector", "settings.set", "browser.install",
-    "providers.add", "providers.remove",
+    "providers.add", "providers.remove", "formcite.pair", "formcite.poll", "formcite.forget",
 })
 NOT_CODE = frozenset({"chat.send"})
 SECRET_ARGS = {"keys.set": {"key"}, "providers.add": {"key"},"marketplace.add": {"token"}, "connector.add": {"token", "clientSecret"}, "connector.update": {"token"}}

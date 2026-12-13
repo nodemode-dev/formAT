@@ -36,7 +36,8 @@ _cache: dict = {"at": 0.0, "value": None}
 VIEW_NAMES = {"Bash": "bash", "Read": "read", "Write": "write", "Edit": "edit", "MultiEdit": "edit", "NotebookEdit": "edit", "Glob": "glob", "Grep": "grep",
               "WebSearch": "web_search", "WebFetch": "web_fetch", "Task": "spawn_agent", "Agent": "spawn_agent", "TodoWrite": "task_list", "AskUserQuestion": "ask_user",
               "mcp__format__publish_artifact": "publish_artifact", "mcp__format__write_document": "write_document", "mcp__format__search_chats": "search_chats"}
-CHAT_TOOLS = frozenset({"mcp__format__publish_artifact", "mcp__format__write_document", "mcp__format__search_chats"})
+CHAT_TOOLS = frozenset({"mcp__format__publish_artifact", "mcp__format__write_document", "mcp__format__search_chats",
+                        "mcp__format__cite_search", "mcp__format__cite_item", "mcp__format__cite_format"})
 ARTIFACT_TOOLS = frozenset({"mcp__format__publish_artifact", "mcp__format__write_document"})
 
 

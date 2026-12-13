@@ -10,6 +10,7 @@ import type { PrefsWindow } from './prefs-window';
 import { DEFAULT_ACCENT, THEMES, readChoice, setAccent, setTheme } from './themes';
 import { UI_SCALE_EVENT, UI_SCALE_PRESETS, readScale, setScale } from './ui-scale';
 import { ProvidersPane } from './providers-pane';
+import { FormCitePane } from './formcite-pane';
 
 const THEME_IDS = Object.keys(THEMES);
 
@@ -105,9 +106,9 @@ interface PairedDevice { id: string; name: string; created: number; seen: number
 interface PairRequest { id: string; name: string; check: string; created: number }
 interface DevicesStatus { on: boolean; port: number; urls: string[]; pairUrl: string | null; qr: string | null; pairExpiresIn?: number | null; fingerprint?: string | null; devices?: PairedDevice[]; pending?: PairRequest[] }
 
-export type SettingsSection = 'Account' | 'Appearance' | 'API keys' | 'Providers' | 'Tools' | 'Long chats' | 'Memory' | 'Voice' | 'Other devices' | 'Outside agents' | 'About';
+export type SettingsSection = 'Account' | 'Appearance' | 'API keys' | 'Providers' | 'FormCite' | 'Tools' | 'Long chats' | 'Memory' | 'Voice' | 'Other devices' | 'Outside agents' | 'About';
 
-const SECTION_ORDER: SettingsSection[] = ['Account', 'Appearance', 'API keys', 'Providers', 'Tools', 'Long chats', 'Memory', 'Voice', 'Other devices', 'Outside agents', 'About'];
+const SECTION_ORDER: SettingsSection[] = ['Account', 'Appearance', 'API keys', 'Providers', 'FormCite', 'Tools', 'Long chats', 'Memory', 'Voice', 'Other devices', 'Outside agents', 'About'];
 
 export class SettingsView {
   private root: HTMLElement;
@@ -221,6 +222,7 @@ export class SettingsView {
           <small class="ft-key-msg" aria-live="polite"></small>
         </section>`).join('')}`);
     prefs.add('Providers', 'key', new ProvidersPane(onProviders).root);
+    prefs.add('FormCite', 'file', new FormCitePane().root);
     prefs.add('Memory', 'file', memory);
     prefs.add('About', 'settings', `
       <p class="ft-set-note" translate="no">by nodemode.ai</p>

@@ -277,9 +277,9 @@ Removes a file from the project's knowledge. Use when a knowledge file should st
 
 ### set_project_settings
 
-Sets a project's own model, effort, memory and connectors. Omitted fields stay; an empty value goes back to the chat's own. Use when the person wants a project's chats on a given model, effort, memory or connectors.
+Sets a project's own model, effort, memory, connectors and FormCite research library. Omitted fields stay; an empty value goes back to the chat's own. Use when the person wants a project's chats on a given model, effort, memory or connectors.
 
-- changes state · command `project.settings` · params: `id` string, `model?` string, `effort?` string, `memory?` boolean, `connectorsOff?` array
+- changes state · command `project.settings` · params: `id` string, `model?` string, `effort?` string, `memory?` boolean, `connectorsOff?` array, `citeCollection?` string
 
 ### update_project
 
@@ -666,6 +666,36 @@ Whether Format is reachable from other devices on this network (a phone or anoth
 Stops the network listener; paired devices and shared links stop working until it starts again. Paired devices stay paired. Use when the person wants Format reachable from this computer only.
 
 - changes state · command `devices.stop` · params: none
+
+### list_formcite_collections
+
+The collections in the person's FormCite library, to pick a project's research library. Use to pick a FormCite collection as a project's research library.
+
+- read-only · command `formcite.collections` · params: none
+
+### unpair_formcite
+
+Forgets FormAT's FormCite token. Revoke it in FormCite too, under Connections. Use only when the person asks to disconnect FormCite.
+
+- changes state · command `formcite.forget` · params: none
+
+### pair_formcite
+
+Asks FormCite for a service token. The person approves it in FormCite's Connections view; then formcite.poll collects the token. Use when the person asks to connect FormCite; they then approve it in FormCite.
+
+- changes state · command `formcite.pair` · params: `scope?` string
+
+### check_formcite_pairing
+
+Collects the FormCite token once the person approved the pairing: answers paired, pending, denied or expired. Use after pair_formcite, once the person says they approved it.
+
+- read-only · command `formcite.poll` · params: none
+
+### get_formcite_status
+
+Whether FormAT is paired with FormCite, the person's research library on this computer, with what scope, where FormCite listens and whether it is running. Use to see whether FormAT is paired with the person's FormCite library.
+
+- read-only · command `formcite.status` · params: none
 
 ### clear_key
 

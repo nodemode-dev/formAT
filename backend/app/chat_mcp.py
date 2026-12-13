@@ -11,7 +11,7 @@ from app.core import config
 HEADER = "x-format-run-key"
 PATH = "/mcp/chat"
 SERVER = "format"
-NAMES = ("publish_artifact", "write_document", "search_chats")
+NAMES = ("publish_artifact", "write_document", "search_chats", "cite_search", "cite_item", "cite_format", "cite_add", "cite_collect")
 RUNS: dict[str, dict] = {}
 _lock = threading.Lock()
 _app = None
@@ -54,8 +54,8 @@ def config_entry(port: int, key: str) -> dict:
 
 
 def _definitions(search: bool = True) -> list[dict]:
-    from app.engine import tools
-    return [d for d in tools.DEFINITIONS if d["name"] in NAMES] + ([tools.SEARCH_CHATS] if search else [])
+    from app.engine import formcite, tools
+    return [d for d in tools.DEFINITIONS if d["name"] in NAMES] + ([tools.SEARCH_CHATS] if search else []) + formcite.definitions()
 
 
 def _header(ctx) -> str | None:
