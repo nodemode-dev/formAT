@@ -221,6 +221,18 @@ The chat's task list as Claude last set it with task_list: titles with pending, 
 
 ## Projects
 
+### add_artifact_to_project
+
+Saves the latest version of an artifact as a knowledge file of the project (a page as .html, a document or deck as .md, a spreadsheet as .csv). Use when the person wants an artifact kept as project knowledge.
+
+- changes state · command `project.addArtifact` · params: `id` string, `artifactId` string
+
+### add_chat_file_to_project
+
+Copies a file from a chat's folder into the project's knowledge. Use when the person wants a file from a chat's folder kept as project knowledge.
+
+- changes state · command `project.addChatFile` · params: `id` string, `conversationId` string, `path` string
+
 ### add_project_file
 
 Adds an uploaded file to the project's knowledge, which every chat in the project receives (text inline, images and PDFs as blocks). At most 50 files. Use after uploading a file, to give every chat in a project that file as knowledge.
@@ -245,6 +257,12 @@ One project with its instructions, its knowledge files (fileList) and its chats 
 
 - read-only · command `project.get` · params: `id` string
 
+### get_project_library
+
+Everything in a project: its knowledge files, and what its chats made (artifacts and the files in each chat's folder), newest first. Use to see a project's knowledge files and everything its chats made.
+
+- read-only · command `project.library` · params: `id` string
+
 ### list_projects
 
 Projects, most recently active first, with their chat and file counts and instructions. Use to find a project id by name.
@@ -256,6 +274,12 @@ Projects, most recently active first, with their chat and file counts and instru
 Removes a file from the project's knowledge. Use when a knowledge file should stop going to the project's chats.
 
 - changes state · command `project.removeFile` · params: `id` string, `uploadId` string
+
+### set_project_settings
+
+Sets a project's own model, effort, memory and connectors. Omitted fields stay; an empty value goes back to the chat's own. Use when the person wants a project's chats on a given model, effort, memory or connectors.
+
+- changes state · command `project.settings` · params: `id` string, `model?` string, `effort?` string, `memory?` boolean, `connectorsOff?` array
 
 ### update_project
 

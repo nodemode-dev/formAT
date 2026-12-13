@@ -12,7 +12,7 @@ from pathlib import Path
 from app.core import config
 from app.engine import events
 
-READ_ONLY = {"read", "glob", "grep", "task_list", "send_file", "ask_user", "spawn_agent", "publish_artifact", "write_document", "memory", "skill", "search_chats"}
+READ_ONLY = {"read", "glob", "grep", "task_list", "send_file", "ask_user", "spawn_agent", "publish_artifact", "write_document", "memory", "skill", "search_chats", "project_search"}
 AGENT_EXCLUDED = {"spawn_agent", "ask_user", "send_file", "task_list", "publish_artifact", "write_document", "memory", "browser"}
 MEMORY = {"type": "memory_20250818", "name": "memory"}
 SEARCH_CHATS = {"name": "search_chats", "description": "Search the person's past chats in FormAT for words they used before: a topic, a name, a project term. Use it when the person refers to something from an earlier chat (\"the plan we made\", \"what did you suggest\") that is not in this chat. Inside a project it searches that project's chats only; outside, chats outside projects. Returns matching chats with their titles, dates and the lines that matched.",
@@ -162,6 +162,9 @@ def definitions(settings: dict, model: dict, agent: bool = False) -> list[dict]:
         out.append(dict(MEMORY))
     if settings.get("chatSearch", True) and settings.get("memory") and not agent:
         out.append(dict(SEARCH_CHATS))
+    if settings.get("projectSearch"):
+        from app.engine import knowledge
+        out.append(dict(knowledge.SEARCH_TOOL))
     if settings.get("output") == "plugin" and not agent:
         out.append(dict(ADD_PLUGIN))
     if settings.get("output") == "skill" and not agent:
@@ -342,6 +345,12 @@ def run(name: str, args: dict, conversation_id: str, on_output, cancel: threadin
             return memory.handle(args, memory.root(memory.scope_of(conversation_id)))
         if name == "search_chats":
             return search_chats(conversation_id, str(args.get("query") or ""), int(args.get("limit") or 5)), False
+        if name == "project_search":
+            from app.engine import knowledge, projects
+            p = projects.context(conversation_id)
+            if not p:
+                raise ToolError("This chat is not in a project")
+            return knowledge.search(p["id"], p["files"], str(args.get("query") or ""), int(args.get("limit") or 6)), False
         if name == "skill":
             from app.engine import skills
             return skills.load(args)

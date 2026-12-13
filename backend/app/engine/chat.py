@@ -41,6 +41,10 @@ def start(conversation_id: str) -> dict:
     meta: dict = {}
     try:
         settings = current() | {"connectorsOff": connectors.chat_off(conversation_id)}
+        own = (projects.context(conversation_id) or {}).get("settings") or {}
+        if own:
+            settings = settings | {k: own[k] for k in ("model", "effort", "memory") if k in own}
+            settings["connectorsOff"] = sorted(set(settings["connectorsOff"] or []) | set(own.get("connectorsOff") or []))
         model = find_model(settings["model"])
         path = messages_of(conversation_id)
         asked = (path[-1].get("meta") or {}) if path and path[-1]["role"] == "user" else {}
@@ -76,6 +80,10 @@ def _run(conversation_id: str, mid: str, model: dict, settings: dict, cancel: th
     provider = providers.get(providers.provider_of(model["id"]))
     if memory_off(conversation_id):
         settings = settings | {"memory": False, "chatSearch": False}
+    from app.engine import knowledge
+    known = projects.context(conversation_id)
+    if known and knowledge.searching(known["files"]):
+        settings = settings | {"projectSearch": True}
     if provider.name != "anthropic":
         settings = settings | {"thinking": False, "webTools": False, "autoCompact": False}
         if model.get("tools") is False:
