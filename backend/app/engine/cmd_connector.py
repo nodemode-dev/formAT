@@ -46,6 +46,18 @@ def install_bundle(uploadId: str, config: dict | None = None, inspect: bool | No
         raise CommandError(f"connector.installBundle: {exc}") from None
 
 
+@command("connector.addFormSlot", "Connect FormSlot", {"binary": {"type": "string", "description": "the formslot program, when it is not on the PATH"}},
+         description="Adds FormSlot, the Form family's codebase memory, as a local connector running `formslot mcp`: Claude can then find code the person's repositories already have (slot_find, slot_source, slot_context_pack) before writing a second copy, and recall their rules and decisions. Needs FormSlot installed.")
+def add_formslot(binary: str | None = None) -> dict:
+    import os
+    import shlex
+    import shutil
+    found = binary or os.environ.get("FORMAT_FORMSLOT_BIN") or shutil.which("formslot")
+    if not found or not os.path.isfile(os.path.expanduser(found)):
+        raise CommandError("connector.addFormSlot: FormSlot is not installed here; install it from formai.tools, or give binary, the full path of the formslot program", 404)
+    return _do(connectors.add, "formslot", "", f"{shlex.quote(os.path.expanduser(found))} mcp", "", None, None, "none", "register", "", "", "")
+
+
 @command("connector.signin", "Sign in to a connector", {"id": CID},
          description="Starts the server's OAuth sign-in (discovery, client registration or your own client, PKCE) and returns url, the page to open; after you approve there, the server sends you back to Format, which stores the sign-in and connects. Disconnect signs out.")
 def signin(id: str) -> dict:

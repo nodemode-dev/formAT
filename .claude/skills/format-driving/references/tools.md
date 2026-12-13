@@ -395,6 +395,12 @@ Adds an MCP server by URL or by command. A public https URL goes to Claude throu
 
 - changes state · command `connector.add` · params: `name` string, `url?` string, `command?` string, `token?` string, `env?` object, `headers?` object, `auth?` string, `oauthClient?` string, `clientId?` string, `clientSecret?` string, `transport?` string
 
+### connect_formslot
+
+Adds FormSlot, the Form family's codebase memory, as a local connector running `formslot mcp`: Claude can then find code the person's repositories already have (slot_find, slot_source, slot_context_pack) before writing a second copy, and recall their rules and decisions. Needs FormSlot installed. Use when the person wants Claude to reuse code their repositories already have, through FormSlot.
+
+- changes state · command `connector.addFormSlot` · params: `binary?` string
+
 ### connect_connector
 
 Connects to the server (starting it, for a command) and lists its tools; run it again to reconnect. Returns the connector with status connected or error. Use after add_connector, or when a connector shows an error, to (re)connect and list its tools.
@@ -597,7 +603,7 @@ Version, ports, data folder, which provider keys are set, the file saved keys ar
 
 ### list_form_apps
 
-The Form family apps FormAT can show beside the chat (FormCite, FormSubstrate, FormSlot and any added), whether each is listening, started by FormAT, and the address of its live window. Use to see which Form apps FormAT can show beside the chat and whether each is running.
+The Form family apps FormAT can show beside the chat (FormCite, FormSubstrate and any added), whether each is listening, started by FormAT, and the address of its live window. Use to see which Form apps FormAT can show beside the chat and whether each is running.
 
 - read-only · command `apps.list` · params: none
 

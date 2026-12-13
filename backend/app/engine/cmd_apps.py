@@ -12,7 +12,7 @@ def _do(fn, *args):
 
 
 @command("apps.list", "Form apps", mutates=False,
-         description="The Form family apps FormAT can show beside the chat (FormCite, FormSubstrate, FormSlot and any added), whether each is listening, started by FormAT, and the address of its live window.")
+         description="The Form family apps FormAT can show beside the chat (FormCite, FormSubstrate and any added), whether each is listening, started by FormAT, and the address of its live window.")
 def list_() -> dict:
     return {"apps": formapps.listing()}
 

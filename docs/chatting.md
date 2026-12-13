@@ -80,7 +80,7 @@ Choose Create in the + menu and pick Document, Spreadsheet or Slides. The pill a
 
 ## Form apps beside the chat
 
-The Form apps button in the top bar opens a pane beside the chat with another Form app's own window, live: FormCite, FormSubstrate and FormSlot are listed from the start, and you can add others. Start runs the app from its folder without a window of its own and shows the window it serves here, using the one-time address it prints; Stop ends it. An app that is already running on its usual port is shown as it is. Tell Claude where an app's folder is ("FormCite is in ~/code/formcite") and it sets it up with `apps.set`; Claude can then start an app and work with it through that app's own MCP server, while you watch it happen in the pane.
+The Form apps button in the top bar opens a pane beside the chat with another Form app's own window, live: FormCite and FormSubstrate are listed from the start, and you can add others. Start runs the app from its folder without a window of its own and shows the window it serves here, using the one-time address it prints; Stop ends it. An app that is already running on its usual port is shown as it is. Tell Claude where an app's folder is ("FormCite is in ~/code/formcite") and it sets it up with `apps.set`; Claude can then start an app and work with it through that app's own MCP server, while you watch it happen in the pane.
 
 ## Editing files beside Claude
 
@@ -93,3 +93,7 @@ In the model menu, Voice mode makes Claude read each reply aloud with your syste
 ## Desktop extensions (.mcpb)
 
 Customize, Plugins, Upload plugin or extension also takes an `.mcpb` desktop extension: FormAT unpacks it in its data folder and adds its server as a local connector, filling in its folder, your home folder and its settings' defaults. Its tools ask before they run, like any local connector's.
+
+## FormSlot: reuse before rewriting
+
+FormSlot is the Form family's codebase memory, a command line program with no window. With FormSlot installed, ask Claude to connect it (or run `connector.addFormSlot`): FormAT adds it as a local connector running `formslot mcp`, and Claude can find the code your indexed repositories already have, read a slot's source, build a context pack under a token budget, and recall your rules and past decisions before it writes new code. Index a repository first with `formslot add <folder>` in the terminal dock.

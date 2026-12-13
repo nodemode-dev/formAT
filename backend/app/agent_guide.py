@@ -51,6 +51,7 @@ GUIDE: dict[str, tuple[str, str]] = {
     "chat.stop": ("stop_reply", "Use when a running reply should end now; what was written stays."),
     "chat.wait": ("wait_for_reply", "Use right after send_message, retry_reply or edit_message to get Claude's finished reply text."),
     "connector.add": ("add_connector", "Use when the person wants Claude in Format to reach another MCP server, by URL or by command."),
+    "connector.addFormSlot": ("connect_formslot", "Use when the person wants Claude to reuse code their repositories already have, through FormSlot."),
     "connector.installBundle": ("install_mcp_bundle", "Use when the person gives an .mcpb desktop extension to install as a connector."),
     "connector.connect": ("connect_connector", "Use after add_connector, or when a connector shows an error, to (re)connect and list its tools."),
     "connector.directory": ("list_connector_directory", "Use to find a known remote MCP server (with its maker's URL) before adding one by hand."),

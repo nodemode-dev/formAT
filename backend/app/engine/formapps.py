@@ -17,7 +17,6 @@ URL = re.compile(r"https?://(?:127\.0\.0\.1|localhost):\d{2,5}[^\s'\"<>]*")
 BUILT_IN = [
     {"id": "formcite", "name": "FormCite", "port": 8330, "command": "./formcite serve", "folderHint": "the formcite repository"},
     {"id": "formsubstrate", "name": "FormSubstrate", "port": 5655, "command": "./formsubstrate", "folderHint": "the formsubstrate repository"},
-    {"id": "formslot", "name": "FormSlot", "port": 0, "command": "./formslot", "folderHint": "the formslot repository"},
 ]
 _procs: dict[str, subprocess.Popen] = {}
 _urls: dict[str, str] = {}
