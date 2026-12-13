@@ -91,6 +91,8 @@ def programs(fresh: bool = False) -> dict:
 
 def route(settings: dict) -> str:
     choice = settings.get("chatEngine", "auto")
+    if providers.provider_of(str(settings.get("model") or "")) != "anthropic":
+        return "api"
     if choice == "api" or (choice == "auto" and providers.get("anthropic").configured()):
         return "api"
     if info()["installed"]:

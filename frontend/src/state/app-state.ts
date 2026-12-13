@@ -104,6 +104,7 @@ export interface Model {
   name: string;
   displayName?: string;
   provider: string;
+  providerName?: string;
   description: string;
   efforts: string[];
   maxTokens?: number | null;

@@ -745,6 +745,30 @@ The plugins installed in Format: each bundles skills, commands (installed as ski
 
 - read-only · command `plugin.list` · params: none
 
+### add_provider
+
+Adds or updates a provider that speaks the OpenAI chat completions format (OpenAI, OpenRouter, Groq, Mistral, Together, LM Studio, a server of your own). Its models appear in the model menu as id/model. Use only when the person asks to add or change a model provider, with its base address and key.
+
+- changes state · command `providers.add` · params: `id` string, `name?` string, `baseUrl` string, `key?` string, `models?` array, `tools?` boolean
+
+### list_providers
+
+Model providers besides Anthropic: Ollama on this computer and every endpoint the person added that speaks the OpenAI chat completions format, with whether each has its key. Use to see Ollama and the OpenAI-compatible endpoints the person added, and whether each has its key.
+
+- read-only · command `providers.list` · params: none
+
+### remove_provider
+
+Removes a provider the person added and its saved key. Ollama goes back to its default address instead. Use only when the person asks to remove a provider they added.
+
+- changes state · command `providers.remove` · params: `id` string
+
+### test_provider
+
+Reads the provider's model list now and says how many models it offers, or why it could not. Use after add_provider, to check the endpoint answers and lists models.
+
+- read-only · command `providers.test` · params: `id` string
+
 ### get_sandbox_status
 
 Whether Claude's bash commands run sandboxed on this computer (bubblewrap on Linux, sandbox-exec on macOS), whether the sandbox is on (setting sandbox) and whether it allows the network (setting sandboxNetwork). claudeCode says the same for chats answered through Claude Code, which use Claude Code's own sandbox (sandboxed, domains, note). Use when a command Claude ran in Format failed on files outside its folder or on the network, to see whether the sandbox caused it.

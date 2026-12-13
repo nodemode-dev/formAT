@@ -607,9 +607,16 @@ export class Composer {
     items.push({
       label: 'More models', submenu: () => [
         ...(this.state.modelSource === 'fallback' ? [{ note: this.state.modelError ? `Built-in list: ${this.state.modelError}` : 'Built-in list until an API key is added' }] : []),
-        ...this.state.models.map((m) => ({ label: m.name, desc: m.id, checked: m.id === s.model, action: () => set('model', m.id) })),
+        ...this.state.models.filter((m) => m.provider === 'anthropic').map((m) => ({ label: m.name, desc: m.id, checked: m.id === s.model, action: () => set('model', m.id) })),
       ],
     });
+    const others = [...new Set(this.state.models.filter((m) => m.provider !== 'anthropic').map((m) => m.provider))];
+    for (const p of others) {
+      const ms = this.state.models.filter((m) => m.provider === p);
+      items.push({
+        label: ms[0]?.providerName ?? p, submenu: () => ms.map((m) => ({ label: m.name, desc: m.id, checked: m.id === s.model, action: () => set('model', m.id) })),
+      });
+    }
     if (this.state.keys['claude-code']?.set) {
       const engine = s.chatEngine ?? 'auto';
       items.push({ divider: true }, {

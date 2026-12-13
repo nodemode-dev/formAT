@@ -25,11 +25,28 @@ def _shape(m: dict) -> dict:
             "maxTokens": m.get("max_tokens"), "contextWindow": m.get("max_input_tokens"), "raw": m}
 
 
+def _custom_shape(m: dict, provider_name: str) -> dict:
+    return {"id": m["id"], "name": m["display_name"], "displayName": f"{m['display_name']} ({provider_name})", "provider": m["provider"], "providerName": provider_name,
+            "line": None, "description": f"Through {provider_name}", "efforts": [], "maxTokens": None, "contextWindow": None, "tools": m.get("tools", True), "raw": m}
+
+
+def custom_models() -> list[dict]:
+    out = []
+    for p in providers.custom():
+        if not p.configured():
+            continue
+        try:
+            out += [_custom_shape(m, p.entry.get("name") or p.name) for m in p.list_models()]
+        except providers.ProviderError:
+            continue
+    return out
+
+
 def model_records() -> tuple[list[dict], str, str | None]:
     try:
-        return [_shape(m) for m in providers.get("anthropic").list_models()], "anthropic", None
+        return [_shape(m) for m in providers.get("anthropic").list_models()] + custom_models(), "anthropic", None
     except providers.ProviderError as exc:
-        return [_shape(m) for m in FALLBACK_MODELS], "fallback", str(exc)
+        return [_shape(m) for m in FALLBACK_MODELS] + custom_models(), "fallback", str(exc)
 
 
 def find_model(model_id: str) -> dict:

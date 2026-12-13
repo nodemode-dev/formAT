@@ -9,6 +9,7 @@ import { openMenu } from './menu';
 import type { PrefsWindow } from './prefs-window';
 import { DEFAULT_ACCENT, THEMES, readChoice, setAccent, setTheme } from './themes';
 import { UI_SCALE_EVENT, UI_SCALE_PRESETS, readScale, setScale } from './ui-scale';
+import { ProvidersPane } from './providers-pane';
 
 const THEME_IDS = Object.keys(THEMES);
 
@@ -104,15 +105,15 @@ interface PairedDevice { id: string; name: string; created: number; seen: number
 interface PairRequest { id: string; name: string; check: string; created: number }
 interface DevicesStatus { on: boolean; port: number; urls: string[]; pairUrl: string | null; qr: string | null; pairExpiresIn?: number | null; fingerprint?: string | null; devices?: PairedDevice[]; pending?: PairRequest[] }
 
-export type SettingsSection = 'Account' | 'Appearance' | 'API keys' | 'Tools' | 'Long chats' | 'Memory' | 'Voice' | 'Other devices' | 'Outside agents' | 'About';
+export type SettingsSection = 'Account' | 'Appearance' | 'API keys' | 'Providers' | 'Tools' | 'Long chats' | 'Memory' | 'Voice' | 'Other devices' | 'Outside agents' | 'About';
 
-const SECTION_ORDER: SettingsSection[] = ['Account', 'Appearance', 'API keys', 'Tools', 'Long chats', 'Memory', 'Voice', 'Other devices', 'Outside agents', 'About'];
+const SECTION_ORDER: SettingsSection[] = ['Account', 'Appearance', 'API keys', 'Providers', 'Tools', 'Long chats', 'Memory', 'Voice', 'Other devices', 'Outside agents', 'About'];
 
 export class SettingsView {
   private root: HTMLElement;
   private codeTimer = 0;
 
-  constructor(private state: AppState, prefs: PrefsWindow, memory: HTMLElement) {
+  constructor(private state: AppState, prefs: PrefsWindow, memory: HTMLElement, onProviders: () => void = () => undefined) {
     this.root = prefs.pages;
     prefs.add('Account', 'user', `
       <section class="ft-prefs-group">
@@ -219,6 +220,7 @@ export class SettingsView {
           <div class="ft-key-form"><input class="ft-input" type="password" autocomplete="off" spellcheck="false" placeholder="Paste a new ${label} key" aria-label="${label} API key"><button type="button" class="ft-btn ft-key-save">Save</button><button type="button" class="ft-btn ft-key-clear" hidden>Remove</button></div>
           <small class="ft-key-msg" aria-live="polite"></small>
         </section>`).join('')}`);
+    prefs.add('Providers', 'key', new ProvidersPane(onProviders).root);
     prefs.add('Memory', 'file', memory);
     prefs.add('About', 'settings', `
       <p class="ft-set-note" translate="no">by nodemode.ai</p>

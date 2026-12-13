@@ -73,7 +73,11 @@ def start(conversation_id: str) -> dict:
 
 
 def _run(conversation_id: str, mid: str, model: dict, settings: dict, cancel: threading.Event) -> None:
-    provider = providers.get("anthropic")
+    provider = providers.get(providers.provider_of(model["id"]))
+    if provider.name != "anthropic":
+        settings = settings | {"thinking": False, "webTools": False, "autoCompact": False}
+        if model.get("tools") is False:
+            settings = settings | {"workspaceTools": False, "browserTools": False}
     blocks: list[dict] = []
     meta: dict = {"model": model["id"], "status": "streaming", "effort": settings.get("effort")} | ({"research": True} if settings.get("research") else {})
     pending: dict[int, str] = {}

@@ -159,7 +159,7 @@ export class App {
     this.state.on('active', () => this.updateContext());
     this.state.on('settings', () => this.updateContext());
     this.prefs = new PrefsWindow('Settings');
-    this.settingsView = new SettingsView(this.state, this.prefs, this.memoryPanel.root);
+    this.settingsView = new SettingsView(this.state, this.prefs, this.memoryPanel.root, () => void this.loadModels().catch(() => undefined));
     const panel = new SidePanel(() => this.toggle('panel', false), (p) => this.openFiles(p));
     this.panel = panel;
     this.state.on('active', () => this.refreshOutputs());
