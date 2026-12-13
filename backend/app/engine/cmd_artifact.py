@@ -88,6 +88,22 @@ def allow_tool(id: str, tool: str, on: bool) -> dict:
         raise CommandError(f"artifact.allowTool: {exc}") from None
 
 
+@command("artifact.templates", "Artifact templates", mutates=False, description="The templates a new artifact can start from: dashboard, whiteboard and tracker.")
+def templates_list() -> dict:
+    from app.engine import templates
+    return {"templates": templates.listing()}
+
+
+@command("artifact.fromTemplate", "Start from a template", {"template": {"type": "string", "required": True, "enum": ["dashboard", "whiteboard", "tracker"]}},
+         description="Starts a new chat with an artifact made from a template (a dashboard of a CSV, a whiteboard of linked notes, a tracker), ready for Claude to change or fill.")
+def from_template(template: str) -> dict:
+    from app.engine import templates
+    try:
+        return templates.create(template)
+    except artifacts.ArtifactError as exc:
+        raise CommandError(f"artifact.fromTemplate: {exc}") from None
+
+
 @command("artifact.delete", "Delete an artifact", {"id": {"type": "string", "required": True}},
          description="Deletes an artifact and all its versions. Not undoable.")
 def delete(id: str) -> dict:

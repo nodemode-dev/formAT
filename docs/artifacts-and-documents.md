@@ -41,3 +41,7 @@ A page can keep data between visits: trackers, journals, games and small tools r
 ## Pages with live data from your connectors
 
 A page can show live data from your connectors: Claude writes `window.formatTools.call('mcp__<connector>__<tool>', args)` in it, and the page gets the tool's answer each time it runs. The first time a page asks for a tool, FormAT asks you, naming the tool; allow it and that page may call that tool again whenever it runs, until you delete the artifact. Only connectors FormAT runs itself (local ones, and servers on this computer or your network) can be called this way.
+
+## Templates
+
+The Artifacts page has New from a template: a Dashboard (paste CSV, or ask Claude to fill it in; totals, a bar chart by any column and the table), a Whiteboard (sticky notes you drag, colour and link) and a Tracker (a checklist with dates). Each starts a chat with the page open, remembers its contents, and Claude can change it like any page it made.

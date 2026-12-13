@@ -30,12 +30,19 @@ export class ArtifactsView {
 
   constructor(private open: (a: ArtifactSummary) => void, private openChat: (id: string) => void) {
     this.root = el(`<section class="ft-page" data-view="artifacts" hidden>
-      <header class="ft-page-head"><h1>Artifacts</h1></header>
+      <header class="ft-page-head"><h1>Artifacts</h1><button type="button" class="ft-btn ft-gallery-new">${ui('plus', 14)}<span>New from a template</span></button></header>
       <div class="ft-gallery" role="list" hidden></div>
       <div class="ft-page-empty" hidden>${ui('artifacts', 28)}<p>Pages, apps and tools Claude publishes in your chats collect here, with every version.</p></div>
     </section>`);
     this.list = q(this.root, '.ft-gallery');
     this.empty = q(this.root, '.ft-page-empty');
+    q(this.root, '.ft-gallery-new').addEventListener('click', (e) => {
+      const anchor = e.currentTarget as HTMLElement;
+      void run<{ templates: Array<{ id: string; title: string; description: string }> }>('artifact.templates').then((got) => openMenu(anchor, got.templates.map((t) => ({
+        label: t.title, desc: t.description, icon: 'artifacts' as const,
+        action: () => void run<{ conversationId: string; artifact: { id: string } }>('artifact.fromTemplate', { template: t.id }).then((made) => this.openChat(made.conversationId)),
+      })), 'down'));
+    });
     this.list.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
       const row = t.closest<HTMLElement>('[data-id]');

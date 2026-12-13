@@ -157,6 +157,12 @@ Writes an artifact version as a file: a document as md, docx or pdf; a spreadshe
 
 - changes state · command `artifact.export` · params: `id` string, `format` string, `version?` integer
 
+### start_artifact_from_template
+
+Starts a new chat with an artifact made from a template (a dashboard of a CSV, a whiteboard of linked notes, a tracker), ready for Claude to change or fill. Use when the person wants a dashboard, whiteboard or tracker to start from.
+
+- changes state · command `artifact.fromTemplate` · params: `template` string
+
 ### get_artifact
 
 One artifact with its versions and the source of one version (the latest unless version is given), plus the URL the window shows it from. Use when you need a published page's HTML or its version list, for example before publishing a new version.
@@ -192,6 +198,12 @@ The artifact's share links, if any. Use to see whether an artifact is shared and
 Reads and writes the data an artifact page keeps between visits (window.formatStorage in the page): get, set, delete one key, or list the keys with the bytes used. 20 MB per artifact. 
 
 - changes state · command `artifact.storage` · params: `id` string, `op` string, `key?` string, `value?` any
+
+### list_artifact_templates
+
+The templates a new artifact can start from: dashboard, whiteboard and tracker. Use to see which templates a new artifact can start from.
+
+- read-only · command `artifact.templates` · params: none
 
 ### unshare_artifact
 

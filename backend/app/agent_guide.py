@@ -51,6 +51,8 @@ GUIDE: dict[str, tuple[str, str]] = {
     "chat.stop": ("stop_reply", "Use when a running reply should end now; what was written stays."),
     "chat.wait": ("wait_for_reply", "Use right after send_message, retry_reply or edit_message to get Claude's finished reply text."),
     "connector.add": ("add_connector", "Use when the person wants Claude in Format to reach another MCP server, by URL or by command."),
+    "artifact.templates": ("list_artifact_templates", "Use to see which templates a new artifact can start from."),
+    "artifact.fromTemplate": ("start_artifact_from_template", "Use when the person wants a dashboard, whiteboard or tracker to start from."),
     "artifact.callTool": ("call_tool_for_artifact", "Use only to test what a page's window.formatTools.call would answer; the person allows each tool per page."),
     "artifact.allowTool": ("allow_tool_for_artifact", "Window only: the person lets a page call a connector tool."),
     "connector.addFormSlot": ("connect_formslot", "Use when the person wants Claude to reuse code their repositories already have, through FormSlot."),
