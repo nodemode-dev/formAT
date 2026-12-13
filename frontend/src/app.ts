@@ -275,6 +275,7 @@ export class App {
     this.tabs = new ChatTabs(this.state, { openChat: (id) => void this.openListed(id).catch(() => undefined), newChat: () => this.newChat(),
       forget: (id) => void run('conversation.delete', { id }).catch(() => undefined) });
     q(this.shell, '.ft-tabs-slot').replaceWith(this.tabs.root);
+    (window as unknown as { __formatQuickEntry?: () => void }).__formatQuickEntry = () => { this.tabs.run('new'); this.composer.focus(); };
     document.addEventListener('keydown', (e) => this.keys(e));
     interceptDownloads();
     this.state.on('active', () => this.renderTitle());

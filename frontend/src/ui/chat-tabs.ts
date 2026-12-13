@@ -1,6 +1,7 @@
 import type { AppState } from '../state/app-state';
 import { el, esc, readPref, setAttr, setText, writePref } from './dom';
 import { ui } from './icons-ft';
+import { openChatWindow } from './desktop-windows';
 
 const PREF = 'format-chat-tabs';
 const NEW = 'new';
@@ -68,7 +69,7 @@ export class ChatTabs {
   }
 
   openInWindow(id: string): void {
-    window.open(`${location.origin}${location.pathname}#open=${encodeURIComponent(id)}`, '_blank', 'noopener');
+    openChatWindow(id, this.state.conversations.get(id)?.title || 'FormAT');
   }
 
   run(action: 'new' | 'close' | 'next' | 'prev' | 'window'): void {

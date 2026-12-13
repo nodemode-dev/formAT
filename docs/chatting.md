@@ -97,3 +97,7 @@ Customize, Plugins, Upload plugin or extension also takes an `.mcpb` desktop ext
 ## FormSlot: reuse before rewriting
 
 FormSlot is the Form family's codebase memory, a command line program with no window. With FormSlot installed, ask Claude to connect it (or run `connector.addFormSlot`): FormAT adds it as a local connector running `formslot mcp`, and Claude can find the code your indexed repositories already have, read a slot's source, build a context pack under a token budget, and recall your rules and past decisions before it writes new code. Index a repository first with `formslot add <folder>` in the terminal dock.
+
+## More windows and quick entry
+
+Window, Open tab in new window opens the chat in a second FormAT window in the desktop app (a new browser tab on the web). In the desktop app, Ctrl+Shift+Space (Cmd+Shift+Space on a Mac) brings FormAT to the front from anywhere with a new chat ready to type in.

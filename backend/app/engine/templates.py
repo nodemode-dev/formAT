@@ -47,13 +47,15 @@ board.addEventListener('pointerup',()=>{if(drag){drag=null;save()}});
 </script></body></html>"""
 
 TRACKER = """<!doctype html><html><head><meta charset="utf-8"><title>Tracker</title>""" + STYLE + """<style>
-main{padding:14px;max-width:760px}form{display:flex;gap:8px;margin-bottom:12px}form input[name=t]{flex:1}ul{list-style:none;padding:0;margin:0}li{display:flex;gap:10px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--line)}li.done span{text-decoration:line-through;color:var(--mut)}li span{flex:1}small{color:var(--mut)}</style></head><body>
-<header><h1>Tracker</h1><small id="count"></small></header><main><form id="f"><input name="t" placeholder="Something to track" required><input name="d" type="date"><button class="p">Add</button></form><ul id="l"></ul></main>
+main{padding:14px;max-width:760px}#f{display:flex;gap:8px;margin-bottom:12px}#f input[name=t]{flex:1}ul{list-style:none;padding:0;margin:0}li{display:flex;gap:10px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--line)}li.done span{text-decoration:line-through;color:var(--mut)}li span{flex:1}small{color:var(--mut)}</style></head><body>
+<header><h1>Tracker</h1><small id="count"></small></header><main><div id="f"><input name="t" placeholder="Something to track"><input name="d" type="date"><button class="p" type="button">Add</button></div><ul id="l"></ul></main>
 <script>
 let items=[];const save=()=>window.formatStorage&&formatStorage.set('items',items);
 function draw(){document.getElementById('l').innerHTML=items.map((it,i)=>`<li class="${it.done?'done':''}"><input type="checkbox" data-i="${i}" ${it.done?'checked':''}><span>${it.t.replace(/</g,'&lt;')}</span><small>${it.d||''}</small><button data-del="${i}">x</button></li>`).join('');
  document.getElementById('count').textContent=`${items.filter(i=>i.done).length} of ${items.length} done`}
-document.getElementById('f').onsubmit=e=>{e.preventDefault();const f=e.target;items.push({t:f.t.value,d:f.d.value,done:false});f.reset();draw();save()};
+const box=document.getElementById('f'),ti=box.querySelector('[name=t]'),di=box.querySelector('[name=d]');
+function add(){if(!ti.value.trim())return;items.push({t:ti.value.trim(),d:di.value,done:false});ti.value='';di.value='';draw();save();ti.focus()}
+box.querySelector('button').onclick=add;ti.addEventListener('keydown',e=>{if(e.key==='Enter')add()});
 document.getElementById('l').onclick=e=>{const i=e.target.dataset.i,d=e.target.dataset.del;if(i!==undefined){items[i].done=e.target.checked;draw();save()}if(d!==undefined){items.splice(d,1);draw();save()}};
 (window.formatStorage?formatStorage.get('items'):Promise.resolve(null)).then(v=>{items=v||[];draw()});
 </script></body></html>"""

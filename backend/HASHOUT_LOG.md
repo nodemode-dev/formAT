@@ -1635,3 +1635,10 @@ The plan's `data` and `board` kinds are delivered as HTML page templates rather 
 - logged: 0.43.0 · 2026-12-12
 
 Snapshots sit beside the workspace in `.format-history/<path>.d/<ns>` so they need no table and leave with the chat's folder; a `.missing` marker records that Claude created the file, so undo removes it. Names are nanosecond times sorted as numbers: two steps inside one millisecond had sorted the marker after the content snapshot and undo deleted the file. The folder joins `SKIP_DIRS` so glob, grep and the Files list never show it. Shell steps are not tracked: a command can touch any number of files and copying the folder per command would cost more than it saves. Checked in process: write then edit, two undos back to no file, a third refused.
+
+### app/routers/files.py · artifact app host page
+- refers-to: app/routers/files.py `APP_HOST`, `artifact_app`; src-tauri/src/windows.rs `open_app_window`; frontend src/ui/desktop-windows.ts `openAppWindow`; src/ui/artifact-panel.ts `.ft-art-app`; app/engine/templates.py `TRACKER`
+- kind: feature
+- logged: 0.43.0 · 2026-12-12
+
+A page's bridge posts to its parent, so a page alone in a window would never get an answer. `/api/artifacts/{id}/app` is a small trusted page that frames the latest version in the same sandbox and answers storage and tool messages with the window key, which the desktop shell injects only into this host's origin; the framed page has an opaque origin and cannot read it. The allow prompt for connector tools is an in-page sheet because native confirm is not dependable across the three webviews. The tracker template used a form, and the artifact sandbox has no allow-forms, so its submit never fired; it now adds on a button click or Enter. Checked headless in Chrome: a tracker opened from the panel's window button, an item added, the window reloaded, the item still there.

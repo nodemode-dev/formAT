@@ -111,6 +111,38 @@ def artifact_page(aid: str, number: int, download: bool = False) -> Response:
     return Response(v["content"] if download else artifacts.with_bridge(v["content"]), media_type="text/html; charset=utf-8", headers=headers)
 
 
+APP_HOST = """<!doctype html><html><head><meta charset="utf-8"><title>{title}</title><style>
+html,body{{margin:0;height:100%;background:#111214;color:#e9e9ee;font:14px system-ui,sans-serif}}iframe{{border:0;width:100%;height:100%;display:block;background:#fff}}
+#ask{{position:fixed;inset:auto 16px 16px auto;max-width:360px;background:#1b1c20;border:1px solid #2a2b31;border-radius:10px;padding:14px;box-shadow:0 8px 30px #0008}}#ask[hidden]{{display:none}}
+#ask p{{margin:0 0 10px}}#ask button{{font:inherit;color:inherit;background:transparent;border:1px solid #2a2b31;border-radius:6px;padding:5px 10px;margin-right:6px;cursor:pointer}}#ask .ok{{background:#e6c34a;color:#111;border-color:#e6c34a}}
+</style></head><body><iframe id="f" sandbox="allow-scripts allow-popups allow-modals allow-downloads allow-forms" src="/api/artifacts/{aid}/v/{number}"></iframe>
+<div id="ask" hidden><p></p><button class="ok">Allow</button><button class="no">Not now</button></div>
+<script>
+const key=window.__FORMAT_WINDOW_KEY||'';delete window.__FORMAT_WINDOW_KEY;const id={aid_json};const f=document.getElementById('f');
+async function run(cmd,params){{const r=await fetch('/api/commands/'+cmd,{{method:'POST',headers:{{'Content-Type':'application/json','X-Format-Window-Key':key}},body:JSON.stringify(params)}});const b=await r.json().catch(()=>({{}}));if(!r.ok||!b.ok){{const e=new Error(b.error||('engine answered '+r.status));e.data=b.data;throw e}}return b.result}}
+function ask(text){{return new Promise(res=>{{const a=document.getElementById('ask');a.querySelector('p').textContent=text;a.hidden=false;a.querySelector('.ok').onclick=()=>{{a.hidden=true;res(true)}};a.querySelector('.no').onclick=()=>{{a.hidden=true;res(false)}}}})}}
+window.addEventListener('message',e=>{{const d=e.data;if(e.source!==f.contentWindow||!d||typeof d.formatStorage!=='number')return;
+ const reply=b=>f.contentWindow.postMessage(Object.assign({{formatStorageReply:d.formatStorage}},b),'*');
+ if(d.op==='tool'){{const tool=String(d.key||'');const call=()=>run('artifact.callTool',{{id,tool,args:d.value||{{}}}});
+  call().catch(async err=>{{if(!(err.data&&err.data.needsAllow))throw err;if(!await ask('Let this page use '+tool+'? It can call it again whenever it runs, until you delete the artifact.'))throw new Error('The person did not allow this tool');await run('artifact.allowTool',{{id,tool,on:true}});return call()}}).then(result=>reply({{result}})).catch(err=>reply({{error:String(err.message||err)}}));return}}
+ run('artifact.storage',{{id,op:d.op,key:d.key,value:d.value}}).then(result=>reply({{result}})).catch(err=>reply({{error:String(err.message||err)}}))}});
+</script></body></html>"""
+
+
+@router.get("/artifacts/{aid}/app")
+def artifact_app(aid: str) -> Response:
+    import html as _html
+    import json as _json
+    a = artifacts.get(aid)
+    latest = artifacts.version(aid)
+    if a is None or latest is None:
+        raise HTTPException(404, "No such artifact")
+    number = latest["version"]
+    page = APP_HOST.format(title=_html.escape(a["title"]), aid=aid, number=int(number), aid_json=_json.dumps(aid))
+    csp = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"
+    return Response(page, media_type="text/html; charset=utf-8", headers={"content-security-policy": csp, "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "cache-control": "no-store"})
+
+
 @router.get("/artifacts/{aid}/v/{number}/source")
 def artifact_source(aid: str, number: int) -> Response:
     v = artifacts.version(aid, number)

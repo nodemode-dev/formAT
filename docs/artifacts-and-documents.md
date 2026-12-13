@@ -49,3 +49,7 @@ The Artifacts page has New from a template: a Dashboard (paste CSV, or ask Claud
 ## Undo Claude's change to a file
 
 Before each write or edit step Claude takes in a chat's folder, FormAT keeps the file as it was (the last 20 versions, files up to 5 MB, in a hidden `.format-history` folder). A file Claude changed shows Undo Claude's change in the Files pane; each click goes one step further back, and undoing the step that created a file removes it. Changes made by commands Claude runs in the terminal are not kept this way.
+
+## An artifact in its own window
+
+The window icon in the artifact panel opens a page as an app of its own: in the desktop app it gets its own window (opening it again focuses that window), in a browser a new tab. Its saved data and connector permissions are the same as in the chat.

@@ -1,6 +1,7 @@
 import hljs from 'highlight.js/lib/common';
 import { EngineError, run } from '../engine-client/api';
 import { confirmSheet } from './confirm';
+import { openAppWindow } from './desktop-windows';
 import type { ArtifactSummary } from '../state/app-state';
 import type { FileComment } from '../state/app-state';
 import { DocView, exportsFor, type DocKind } from './doc-view';
@@ -31,6 +32,7 @@ export class ArtifactPanel {
   private msg: HTMLElement;
   private download: HTMLAnchorElement;
   private popout: HTMLAnchorElement;
+  private appBtn: HTMLButtonElement;
   private copy: HTMLButtonElement;
   private current: Opened | null = null;
   private codeFor = '';
@@ -49,6 +51,7 @@ export class ArtifactPanel {
         <button type="button" class="ft-icon-btn ft-art-copy" title="Copy the code" aria-label="Copy the code">${ui('copy', 16)}</button>
         <a class="ft-icon-btn ft-art-dl" title="Download" aria-label="Download">${ui('download', 16)}</a>
         <button type="button" class="ft-icon-btn ft-art-share" title="Share a link" aria-label="Share a link">${ui('share', 16)}</button>
+        <button type="button" class="ft-icon-btn ft-art-app" title="Open as an app in its own window" aria-label="Open as an app in its own window">${ui('artifacts', 16)}</button>
         <a class="ft-icon-btn ft-art-pop" target="_blank" rel="noopener" title="Open in a new tab" aria-label="Open in a new tab">${ui('external', 16)}</a>
         <button type="button" class="ft-icon-btn ft-art-close" title="Close" aria-label="Close the artifact">${ui('close', 16)}</button>
       </div>
@@ -69,6 +72,8 @@ export class ArtifactPanel {
     this.download = q<HTMLAnchorElement>(this.root, '.ft-art-dl');
     this.popout = q<HTMLAnchorElement>(this.root, '.ft-art-pop');
     this.copy = q<HTMLButtonElement>(this.root, '.ft-art-copy');
+    this.appBtn = q<HTMLButtonElement>(this.root, '.ft-art-app');
+    this.appBtn.addEventListener('click', () => { const a = this.current; if (a) openAppWindow(a.id, a.title); });
     this.doc = new DocView({ comment });
     q(this.root, '.ft-art-body').insertBefore(this.doc.root, this.codeBox);
     this.download.addEventListener('click', (e) => {
@@ -163,6 +168,8 @@ export class ArtifactPanel {
     if (this.select.hidden !== hideSelect) this.select.hidden = hideSelect;
     setAttr(this.download, 'href', `${a.url}?download=1`);
     setAttr(this.popout, 'href', a.url);
+    const notApp = (a.kind ?? 'html') !== 'html';
+    if (this.appBtn.hidden !== notApp) this.appBtn.hidden = notApp;
     if (this.tab === 'code') this.paintCode();
     return true;
   }
