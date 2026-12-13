@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.41.0 · 2026-12-12
+
+This release carries 0.38.0, 0.39.0 and 0.40.0 as well, which were never published on their own.
+
+- New: your own providers. Settings, Providers adds any service that speaks the OpenAI chat format (OpenAI, OpenRouter, Groq, Mistral, Together, LM Studio, a server of your own), and Ollama on this computer is listed from the start. Their models are submenus of the model menu, and tools, artifacts and documents work through them.
+- New: memory is on from the start. Turn it off in Settings, Memory for every chat, or in a chat's title menu for that chat.
+- New: Claude can search your past chats when you refer to something from before; inside a project it searches that project's chats only.
+- New: File, New Incognito Chat (Shift+Mod+N): not in the sidebar, no memory, never searched, deleted when its tab closes.
+- New: projects hold up to 500 knowledge files; past about 150 KB Claude searches them instead of receiving them whole. A project's page has Settings (its own model, memory, research library) and a Library of what its chats made, which you can add to its knowledge.
+- New: FormCite. Pair in Settings, FormCite and Claude can search your references, cite them in a real style, and, with a write key, add papers and gather them into a project's research collection. Research uses your library first.
+- Not checked for this version: nothing was run on macOS or Windows and the desktop app was not built; no real Ollama or hosted provider was called (a stand-in OpenAI-format server was); FormCite was run with a read key and without its style engine.
+- Engine: new commands for providers, FormCite, chat memory and project settings, library and knowledge.
+
 ## 0.37.0 · 2026-12-12
 
 - New: chat tabs. Every chat you open gets a tab under the title; click to switch, x or middle-click to close, and a dot shows while a chat is working. Window has New Chat Tab (Mod+T), Close Chat Tab (Mod+W) and next and previous; Ctrl+Tab and Ctrl+Shift+Tab move between tabs and Mod+1 to Mod+9 jump to one. Tabs come back after a reload.
