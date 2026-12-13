@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.36.0 · 2026-12-12
+
+- Fixed: artifacts work when FormAT answers through Claude Code. Without an API key, asking for a page, an app, a document, a spreadsheet or a slide deck used to end as a file in the chat's folder, with no card in the reply and nothing beside the chat. Now Claude publishes it as an artifact on that route too: it shows as a card in the reply, opens beside the chat, keeps its versions and exports, and is listed on the Artifacts page, as on the API route.
+- These artifact steps run without asking for approval on either route, because they only add an artifact to the chat.
+- An artifact that an outside agent publishes into a chat (over MCP or `./format cli artifact.publish`) now shows as a card under that chat's last reply.
+- Research works when FormAT answers through Claude Code: the Research switch now gives Claude Code the same research instructions as the API route.
+- Not checked for this version: no signed-in Claude Code ran a reply (the new artifact server was checked by calling it directly, as Claude Code would); nothing was run on macOS or Windows, and the desktop app was not built.
+- Engine: no new commands (still 120).
+
 ## 0.35.0 · 2026-12-11
 
 - Codex, Cursor and Antigravity tabs in the terminal dock now reach FormAT as an MCP server on their own, as Claude Code and Grok tabs already did, under your Outside agents choice. Before, they needed `./format agents install --user`, which only exists when FormAT runs from source, so in the desktop app those three tabs did not see FormAT. Codex gets the entry on its command line (its key in the tab's environment, never on the line); Cursor and Antigravity get it in `.cursor/mcp.json` and `.agents/mcp_config.json` in the tab's folder, beside anything already there, and it is taken out when the last such tab closes.
