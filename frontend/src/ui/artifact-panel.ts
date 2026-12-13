@@ -87,6 +87,16 @@ export class ArtifactPanel {
       const t = (e.target as HTMLElement).closest<HTMLElement>('[data-tab]')?.dataset.tab as 'preview' | 'code' | undefined;
       if (t) this.setTab(t);
     });
+    window.addEventListener('message', (e) => {
+      const frame = this.frames.find((f) => f.contentWindow === e.source);
+      const d = e.data as { formatStorage?: number; op?: string; key?: string; value?: unknown } | null;
+      const owner = /\/api\/artifacts\/([0-9a-f]+)\/v\//.exec(frame?.dataset.src ?? '')?.[1];
+      if (!frame || !d || typeof d.formatStorage !== 'number' || !owner) return;
+      const reply = (body: Record<string, unknown>) => frame.contentWindow?.postMessage({ formatStorageReply: d.formatStorage, ...body }, '*');
+      void run('artifact.storage', { id: owner, op: d.op, key: d.key, value: d.value })
+        .then((result) => reply({ result }))
+        .catch((err) => reply({ error: err instanceof Error ? err.message : String(err) }));
+    });
     this.copy.addEventListener('click', () => {
       const text = this.current?.content ?? '';
       if (!text) return;

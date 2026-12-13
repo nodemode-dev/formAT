@@ -108,7 +108,7 @@ def artifact_page(aid: str, number: int, download: bool = False) -> Response:
     if a["kind"] != "html":
         from app.engine import documents
         return Response(documents.standalone_html(a["kind"], v["content"], a["title"]), media_type="text/html; charset=utf-8", headers=headers)
-    return Response(v["content"], media_type="text/html; charset=utf-8", headers=headers)
+    return Response(v["content"] if download else artifacts.with_bridge(v["content"]), media_type="text/html; charset=utf-8", headers=headers)
 
 
 @router.get("/artifacts/{aid}/v/{number}/source")

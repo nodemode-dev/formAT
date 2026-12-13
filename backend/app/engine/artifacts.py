@@ -65,11 +65,53 @@ def publish(conversation_id: str, message_id: str | None, title: str, content: s
     return summary | {"version": number}
 
 
+STORAGE_CAP = 20_000_000
+KEY_MAX = 200
+
+
+def storage(artifact_id: str, op: str, key: str | None = None, value=None) -> dict:
+    import json
+    if get(artifact_id) is None:
+        raise ArtifactError(f"no artifact {artifact_id}")
+    if op == "list":
+        rows = store.rows("SELECT key, LENGTH(value) AS size FROM artifact_storage WHERE artifact_id = ? ORDER BY key", (artifact_id,))
+        return {"keys": [r["key"] for r in rows], "used": sum(r["size"] for r in rows), "cap": STORAGE_CAP}
+    if not isinstance(key, str) or not key or len(key) > KEY_MAX:
+        raise ArtifactError(f"a storage key is 1 to {KEY_MAX} characters")
+    if op == "get":
+        row = store.row("SELECT value FROM artifact_storage WHERE artifact_id = ? AND key = ?", (artifact_id, key))
+        return {"key": key, "value": json.loads(row["value"]) if row else None}
+    if op == "delete":
+        store.run("DELETE FROM artifact_storage WHERE artifact_id = ? AND key = ?", (artifact_id, key))
+        return {"key": key, "deleted": True}
+    if op == "set":
+        text = json.dumps(value)
+        used = (store.row("SELECT COALESCE(SUM(LENGTH(value)), 0) AS n FROM artifact_storage WHERE artifact_id = ? AND key != ?", (artifact_id, key)) or {}).get("n") or 0
+        if used + len(text) > STORAGE_CAP:
+            raise ArtifactError(f"this page's storage is full ({STORAGE_CAP // 1_000_000} MB)")
+        store.run("INSERT INTO artifact_storage(artifact_id, key, value, updated) VALUES (?, ?, ?, ?) ON CONFLICT(artifact_id, key) DO UPDATE SET value = excluded.value, updated = excluded.updated",
+                  (artifact_id, key, text, store.now()))
+        return {"key": key, "saved": True}
+    raise ArtifactError("op is get, set, delete or list")
+
+
+BRIDGE = """<script>(function(){var n=0,w={};addEventListener('message',function(e){var d=e.data;if(e.source!==parent||!d||d.formatStorageReply===undefined)return;var p=w[d.formatStorageReply];if(!p)return;delete w[d.formatStorageReply];d.error?p[1](new Error(d.error)):p[0](d.result);});function call(op,key,value){return new Promise(function(ok,no){var id=++n;w[id]=[ok,no];parent.postMessage({formatStorage:id,op:op,key:key,value:value},'*');});}window.formatStorage={get:function(k){return call('get',k).then(function(r){return r.value;});},set:function(k,v){return call('set',k,v).then(function(){return true;});},delete:function(k){return call('delete',k).then(function(){return true;});},list:function(){return call('list').then(function(r){return r.keys;});}};})();</script>"""
+
+
+def with_bridge(html: str) -> str:
+    low = html[:4000].lower()
+    at = low.find("<head>")
+    if at >= 0:
+        return html[: at + 6] + BRIDGE + html[at + 6:]
+    return BRIDGE + html
+
+
 def delete(artifact_id: str) -> bool:
     a = store.row("SELECT conversation_id FROM artifacts WHERE id = ?", (artifact_id,))
     if a is None:
         return False
     store.run("DELETE FROM artifact_versions WHERE artifact_id = ?", (artifact_id,))
+    store.run("DELETE FROM artifact_storage WHERE artifact_id = ?", (artifact_id,))
     store.run("DELETE FROM artifacts WHERE id = ?", (artifact_id,))
     events.publish("artifact.deleted", id=artifact_id, conversationId=a["conversation_id"])
     return True

@@ -175,6 +175,12 @@ The artifact's share links, if any. Use to see whether an artifact is shared and
 
 - read-only · command `artifact.shares` · params: `id` string
 
+### artifact_storage
+
+Reads and writes the data an artifact page keeps between visits (window.formatStorage in the page): get, set, delete one key, or list the keys with the bytes used. 20 MB per artifact. 
+
+- changes state · command `artifact.storage` · params: `id` string, `op` string, `key?` string, `value?` any
+
 ### unshare_artifact
 
 Revokes every link to the artifact at once; opening an old link shows that it is no longer shared. Use when the person wants a shared link to stop working.

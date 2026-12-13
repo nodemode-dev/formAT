@@ -56,6 +56,16 @@ def _show_in_chat(conversation_id: str, a: dict) -> None:
     events.publish("message.artifact", id=leaf["id"], conversationId=conversation_id, toolUseId=key, artifact=info)
 
 
+@command("artifact.storage", "An artifact's storage", {"id": {"type": "string", "required": True}, "op": {"type": "string", "required": True, "enum": ["get", "set", "delete", "list"]},
+                                                       "key": {"type": "string"}, "value": {"description": "any JSON value, for set"}},
+         description="Reads and writes the data an artifact page keeps between visits (window.formatStorage in the page): get, set, delete one key, or list the keys with the bytes used. 20 MB per artifact.")
+def storage(id: str, op: str, key: str | None = None, value=None) -> dict:
+    try:
+        return artifacts.storage(id, op, key, value)
+    except artifacts.ArtifactError as exc:
+        raise CommandError(f"artifact.storage: {exc}") from None
+
+
 @command("artifact.delete", "Delete an artifact", {"id": {"type": "string", "required": True}},
          description="Deletes an artifact and all its versions. Not undoable.")
 def delete(id: str) -> dict:

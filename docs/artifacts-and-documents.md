@@ -33,3 +33,7 @@ The folder button in the top bar lists every file in the chat's folder and previ
 ## Outputs
 
 The Outputs button (Mod+.) opens a floating card: Progress (Claude's plan), the files Claude sent you, each with its caption and a Download arrow, and Download all (one .zip of everything in the list, saved as the chat's title followed by "- all files.zip", so it is never confused with a zip that is itself one of the files), and Used in this session (your uploads, the searches, pages, commands and file changes).
+
+## Pages that remember
+
+A page can keep data between visits: trackers, journals, games and small tools remember their state. Claude writes it with `window.formatStorage` (`get`, `set`, `delete`, `list`; JSON values, up to 20 MB per page). The data stays on this computer with the artifact and is deleted with it. The page itself still runs in its sandbox: it asks the panel, and only for its own artifact's data.
