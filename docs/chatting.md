@@ -81,3 +81,7 @@ Choose Create in the + menu and pick Document, Spreadsheet or Slides. The pill a
 ## Form apps beside the chat
 
 The Form apps button in the top bar opens a pane beside the chat with another Form app's own window, live: FormCite, FormSubstrate and FormSlot are listed from the start, and you can add others. Start runs the app from its folder without a window of its own and shows the window it serves here, using the one-time address it prints; Stop ends it. An app that is already running on its usual port is shown as it is. Tell Claude where an app's folder is ("FormCite is in ~/code/formcite") and it sets it up with `apps.set`; Claude can then start an app and work with it through that app's own MCP server, while you watch it happen in the pane.
+
+## Editing files beside Claude
+
+Open a code, Markdown or HTML file from the chat's files pane and choose Edit: it opens in an editor with syntax colours for JavaScript, TypeScript, Python, Markdown, HTML, CSS and JSON. Save (or Mod+S) writes it to the chat's folder, and Claude sees your saved changes in its next reply. If Claude changed the file after you opened it, Save says so instead of overwriting; open it again to see Claude's version. For bigger coding work in a repository, open FormSubstrate in the Form apps pane.

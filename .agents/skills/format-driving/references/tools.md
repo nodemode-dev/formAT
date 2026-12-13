@@ -213,6 +213,12 @@ Saves one of the engine's own downloads (an artifact page, an export, a chat fil
 
 - changes state · command `files.save_download` · params: `url` string, `reveal?` boolean
 
+### files_write
+
+Saves text the person edited in FormAT's editor to a file in the chat's folder (code, Markdown or HTML, up to 1 MB). With modified, refuses when Claude changed the file since it was opened, so nothing is overwritten unseen. 
+
+- changes state · command `files.write` · params: `conversationId` string, `path` string, `text` string, `modified?` number
+
 ### list_outputs
 
 Files Claude sent in this chat (send_file) with their download paths, and what was used in the session: uploads, web searches and fetches, commands, files changed. Use to get the files Claude handed over in a chat and their download paths.

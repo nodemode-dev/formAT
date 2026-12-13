@@ -166,7 +166,6 @@ def conn() -> sqlite3.Connection:
             if "incognito" not in conv_cols:
                 c.execute("ALTER TABLE conversations ADD COLUMN incognito INTEGER NOT NULL DEFAULT 0")
             c.execute("CREATE INDEX IF NOT EXISTS messages_by_parent ON messages(conversation_id, parent_id)")
-            c.execute("CREATE TABLE IF NOT EXISTS artifact_storage (artifact_id TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, updated REAL NOT NULL, PRIMARY KEY (artifact_id, key))")
             c.execute("INSERT OR IGNORE INTO meta(key, value) VALUES ('schema', '9')")
             c.execute("UPDATE meta SET value = '9' WHERE key = 'schema'")
             _conn = c

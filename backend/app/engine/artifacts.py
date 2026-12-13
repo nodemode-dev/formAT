@@ -73,24 +73,24 @@ def storage(artifact_id: str, op: str, key: str | None = None, value=None) -> di
     import json
     if get(artifact_id) is None:
         raise ArtifactError(f"no artifact {artifact_id}")
+    prefix = f"artifact-storage.{artifact_id}."
     if op == "list":
-        rows = store.rows("SELECT key, LENGTH(value) AS size FROM artifact_storage WHERE artifact_id = ? ORDER BY key", (artifact_id,))
-        return {"keys": [r["key"] for r in rows], "used": sum(r["size"] for r in rows), "cap": STORAGE_CAP}
+        rows = store.rows("SELECT key, LENGTH(value) AS size FROM meta WHERE substr(key, 1, ?) = ? ORDER BY key", (len(prefix), prefix))
+        return {"keys": [r["key"][len(prefix):] for r in rows], "used": sum(r["size"] for r in rows), "cap": STORAGE_CAP}
     if not isinstance(key, str) or not key or len(key) > KEY_MAX:
         raise ArtifactError(f"a storage key is 1 to {KEY_MAX} characters")
     if op == "get":
-        row = store.row("SELECT value FROM artifact_storage WHERE artifact_id = ? AND key = ?", (artifact_id, key))
+        row = store.row("SELECT value FROM meta WHERE key = ?", (prefix + key,))
         return {"key": key, "value": json.loads(row["value"]) if row else None}
     if op == "delete":
-        store.run("DELETE FROM artifact_storage WHERE artifact_id = ? AND key = ?", (artifact_id, key))
+        store.run("DELETE FROM meta WHERE key = ?", (prefix + key,))
         return {"key": key, "deleted": True}
     if op == "set":
         text = json.dumps(value)
-        used = (store.row("SELECT COALESCE(SUM(LENGTH(value)), 0) AS n FROM artifact_storage WHERE artifact_id = ? AND key != ?", (artifact_id, key)) or {}).get("n") or 0
+        used = (store.row("SELECT COALESCE(SUM(LENGTH(value)), 0) AS n FROM meta WHERE substr(key, 1, ?) = ? AND key != ?", (len(prefix), prefix, prefix + key)) or {}).get("n") or 0
         if used + len(text) > STORAGE_CAP:
             raise ArtifactError(f"this page's storage is full ({STORAGE_CAP // 1_000_000} MB)")
-        store.run("INSERT INTO artifact_storage(artifact_id, key, value, updated) VALUES (?, ?, ?, ?) ON CONFLICT(artifact_id, key) DO UPDATE SET value = excluded.value, updated = excluded.updated",
-                  (artifact_id, key, text, store.now()))
+        store.run("INSERT INTO meta(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", (prefix + key, text))
         return {"key": key, "saved": True}
     raise ArtifactError("op is get, set, delete or list")
 
@@ -111,7 +111,7 @@ def delete(artifact_id: str) -> bool:
     if a is None:
         return False
     store.run("DELETE FROM artifact_versions WHERE artifact_id = ?", (artifact_id,))
-    store.run("DELETE FROM artifact_storage WHERE artifact_id = ?", (artifact_id,))
+    store.run("DELETE FROM meta WHERE substr(key, 1, ?) = ?", (len(f"artifact-storage.{artifact_id}."), f"artifact-storage.{artifact_id}."))
     store.run("DELETE FROM artifacts WHERE id = ?", (artifact_id,))
     events.publish("artifact.deleted", id=artifact_id, conversationId=a["conversation_id"])
     return True

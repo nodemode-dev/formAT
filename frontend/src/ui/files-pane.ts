@@ -157,12 +157,44 @@ export class FilesPane {
     if (cur) {
       const now = got.files.find((f) => f.path === cur.path);
       if (!now) this.showList();
+      else if (this.editing === now.path) cur.modified = now.modified;
       else if (now.modified !== cur.modified || now.size !== cur.size) void this.open(now.path).catch(() => this.showList());
     }
     return true;
   }
 
+  private editable(layer: HTMLElement, cid: string, path: string, name: string, doc: ReadReply): void {
+    const bar = el(`<div class="ft-fv-tools"><button type="button" class="ft-btn ft-fv-edit">${ui('pencil', 14)}<span>Edit</span></button><span class="ft-fv-said" aria-live="polite"></span></div>`);
+    layer.insertBefore(bar, layer.firstChild);
+    const said = q(bar, '.ft-fv-said');
+    q(bar, '.ft-fv-edit').addEventListener('click', () => void (async () => {
+      this.editing = path;
+      const shown = layer.querySelector<HTMLElement>('.ft-fv-code, .ft-fv-doc');
+      const host = el('<div class="ft-fv-editor"></div>');
+      shown?.replaceWith(host);
+      bar.innerHTML = `<button type="button" class="ft-btn ft-btn-primary ft-fv-save">Save</button><button type="button" class="ft-btn ft-fv-cancel">Cancel</button><span class="ft-fv-said" aria-live="polite">Claude sees your saved changes in its next reply.</span>`;
+      let modified = doc.modified;
+      const save = async () => {
+        try {
+          const got = await run<{ modified: number }>('files.write', { conversationId: cid, path, text: editor.text(), modified });
+          modified = got.modified;
+          setText(q(bar, '.ft-fv-said'), 'Saved.');
+        } catch (err) {
+          setText(q(bar, '.ft-fv-said'), err instanceof Error ? err.message : String(err));
+        }
+      };
+      const { mountEditor } = await import('./code-editor');
+      const editor = await mountEditor(host, name, doc.text, () => void save());
+      q(bar, '.ft-fv-save').addEventListener('click', () => void save());
+      q(bar, '.ft-fv-cancel').addEventListener('click', () => { editor.destroy(); this.editing = ''; void this.open(path); });
+      editor.view.focus();
+    })().catch((err) => setText(said, err instanceof Error ? err.message : String(err))));
+  }
+
+  private editing = '';
+
   async open(path: string): Promise<boolean> {
+    this.editing = '';
     const cid = this.chat;
     if (!cid) return false;
     const seq = ++this.seq;
@@ -207,6 +239,7 @@ export class FilesPane {
         layer.appendChild(el(`<div class="ft-code ft-fv-code" data-commentable="text"><pre><code>${html}</code></pre></div>`));
       }
       if (doc.truncated) layer.appendChild(el(`<p class="ft-fv-note">Showing the first 1 MB of ${size(doc.size)}; download the file for the rest.</p>`));
+      else this.editable(layer, cid, path, f.name, doc);
     } else {
       layer.appendChild(el(`<div class="ft-files-empty">${ui('file', 20)}<p>No preview for this kind of file (${esc(f.kind)}, ${size(f.size)}). Download it to open it.</p></div>`));
     }

@@ -71,6 +71,30 @@ def read(conversationId: str, path: str) -> dict:
     return {"path": path, "kind": k, "size": st.st_size, "modified": st.st_mtime, "truncated": len(raw) > READ_CAP, "text": text}
 
 
+@command("files.write", "Save a file in a chat's folder", {"conversationId": {"type": "string", "required": True}, "path": {"type": "string", "required": True},
+                                                          "text": {"type": "string", "required": True}, "modified": {"type": "number", "description": "the modified time read with the file; a newer file on disk refuses the save"}},
+         description="Saves text the person edited in FormAT's editor to a file in the chat's folder (code, Markdown or HTML, up to 1 MB). With modified, refuses when Claude changed the file since it was opened, so nothing is overwritten unseen.")
+def write(conversationId: str, path: str, text: str, modified: float | None = None) -> dict:
+    _chat(conversationId)
+    try:
+        full = tools.output_path(conversationId, path)
+    except tools.ToolError as exc:
+        raise CommandError(f"files.write: {exc}", 403) from None
+    if kind(full.name) not in ("code", "markdown", "html"):
+        raise CommandError(f"files.write: {path} is not a text file FormAT edits", 415)
+    data = text.encode("utf-8")
+    if len(data) > READ_CAP:
+        raise CommandError("files.write: the text is larger than 1 MB")
+    if modified is not None and full.is_file() and full.stat().st_mtime > float(modified) + 0.001:
+        raise CommandError(f"files.write: {path} changed on disk since it was opened; open it again to see the new text", 409)
+    full.parent.mkdir(parents=True, exist_ok=True)
+    full.write_bytes(data)
+    from app.engine import events
+    events.publish("files.changed", conversationId=conversationId)
+    st = full.stat()
+    return {"path": path, "size": st.st_size, "modified": st.st_mtime}
+
+
 def downloads_dir():
     import shutil
     import subprocess
