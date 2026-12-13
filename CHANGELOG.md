@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.42.0 · 2026-12-12
+
+- Fixed: the window starts with the new Providers and FormCite sections in Settings. In 0.41.0, which was never published, building Settings stopped at start.
+- New: pages Claude publishes can remember their data between visits (trackers, journals, games), up to 20 MB per page, kept on this computer with the artifact.
+- New: Form apps beside the chat. The Form apps button shows FormCite, FormSubstrate or an app you add, live, in a pane: FormAT starts it from its folder without a window of its own, and Claude can work with it through its MCP server while you watch.
+- New: edit a chat's code and text files beside Claude. Edit in the files pane opens an editor with syntax colours; Save writes the file, and Claude sees your changes in its next reply. A file Claude changed after you opened it is never overwritten.
+- New: Voice mode in the model menu reads each reply aloud and then listens for your answer.
+- New: `.mcpb` desktop extensions install from Customize, Plugins as connectors.
+- New: connect FormSlot, and Claude finds the code your repositories already have before writing a second copy.
+- Not checked for this version: nothing was run on macOS or Windows and the desktop app was not built; voice mode was not heard (no audio here); no real FormSlot, Ollama, hosted provider or published .mcpb was used; FormCite was used with a read key only.
+
 ## 0.41.0 · 2026-12-12
 
 This release carries 0.38.0, 0.39.0 and 0.40.0 as well, which were never published on their own.
