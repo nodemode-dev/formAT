@@ -61,7 +61,8 @@ export class Dictation {
     this.hooks.state(on, label);
   }
 
-  private async start(): Promise<void> {
+  async start(): Promise<void> {
+    if (this.live) return;
     const Native = nativeRecognition();
     const pref = this.engine() || 'auto';
     const browser = pref === 'browser' || (pref === 'auto' && (await this.engines()).length === 0);

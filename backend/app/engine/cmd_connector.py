@@ -34,6 +34,18 @@ def add(name: str, url: str | None = None, command: str | None = None, token: st
     return _do(connectors.add, name, url or "", command or "", token or "", env, headers, auth or "none", oauthClient or "register", clientId or "", clientSecret or "", transport or "")
 
 
+@command("connector.installBundle", "Install an MCP bundle", {"uploadId": {"type": "string", "required": True, "description": "an uploaded .mcpb file, from POST /api/uploads"},
+                                                              "config": {"type": "object", "description": "values for the bundle's user_config settings, by key"},
+                                                              "inspect": {"type": "boolean", "description": "true to only read the bundle's name and settings"}},
+         description="Installs a desktop extension bundle (.mcpb): unpacks it in FormAT's data folder and adds its server as a local connector, with ${__dirname}, ${HOME} and ${user_config.*} filled in. Its tools ask for approval like any local connector's.")
+def install_bundle(uploadId: str, config: dict | None = None, inspect: bool | None = None) -> dict:
+    from app.engine import bundles
+    try:
+        return bundles.inspect(uploadId) if inspect else bundles.install(uploadId, config or {})
+    except bundles.BundleError as exc:
+        raise CommandError(f"connector.installBundle: {exc}") from None
+
+
 @command("connector.signin", "Sign in to a connector", {"id": CID},
          description="Starts the server's OAuth sign-in (discovery, client registration or your own client, PKCE) and returns url, the page to open; after you approve there, the server sends you back to Format, which stores the sign-in and connects. Disconnect signs out.")
 def signin(id: str) -> dict:

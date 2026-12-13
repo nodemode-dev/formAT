@@ -413,6 +413,12 @@ Remote MCP servers whose makers publish them, each with its URL as given on the 
 
 - read-only · command `connector.directory` · params: none
 
+### install_mcp_bundle
+
+Installs a desktop extension bundle (.mcpb): unpacks it in FormAT's data folder and adds its server as a local connector, with ${__dirname}, ${HOME} and ${user_config.*} filled in. Its tools ask for approval like any local connector's. Use when the person gives an .mcpb desktop extension to install as a connector.
+
+- changes state · command `connector.installBundle` · params: `uploadId` string, `config?` object, `inspect?` boolean
+
 ### list_connectors
 
 MCP servers added to Format: name, URL or command, route (api: sent to Anthropic's MCP connector; local: run by the engine), status, and their tools with on and off. Use to see which MCP servers Format's Claude can use and whether they are connected.

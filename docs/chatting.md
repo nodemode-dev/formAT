@@ -85,3 +85,11 @@ The Form apps button in the top bar opens a pane beside the chat with another Fo
 ## Editing files beside Claude
 
 Open a code, Markdown or HTML file from the chat's files pane and choose Edit: it opens in an editor with syntax colours for JavaScript, TypeScript, Python, Markdown, HTML, CSS and JSON. Save (or Mod+S) writes it to the chat's folder, and Claude sees your saved changes in its next reply. If Claude changed the file after you opened it, Save says so instead of overwriting; open it again to see Claude's version. For bigger coding work in a repository, open FormSubstrate in the Form apps pane.
+
+## Voice mode
+
+In the model menu, Voice mode makes Claude read each reply aloud with your system's voice and then start dictation for your answer, so you can talk a whole chat through. Code blocks are not read out ("code is in the chat"). The microphone button stops the reading. Turn Voice mode off in the same menu.
+
+## Desktop extensions (.mcpb)
+
+Customize, Plugins, Upload plugin or extension also takes an `.mcpb` desktop extension: FormAT unpacks it in its data folder and adds its server as a local connector, filling in its folder, your home folder and its settings' defaults. Its tools ask before they run, like any local connector's.

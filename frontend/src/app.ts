@@ -522,6 +522,7 @@ export class App {
       if (e.conversationId === this.state.activeId) this.chat.applyCitation(e.id as string, e.index as number, e.citation as Citation);
     } else if (e.type === 'message.completed') {
       const m = e.message as Message;
+      if (m.conversation_id === this.state.activeId) this.composer.voice.replied(m);
       const more = !!m.meta?.compactNext;
       this.scheduledView.conversationChanged(m.conversation_id);
       this.setWaiting(m.conversation_id, null, false);
