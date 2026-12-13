@@ -8,6 +8,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.routing import Route
 
+from app import chat_mcp
 from app.core import config
 from app.core.local_guard import LocalGuard
 from app.core.window_key import WindowKeyGuard
@@ -21,7 +22,7 @@ mimetypes.add_type("text/css", ".css")
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     await startup()
-    async with mcp_http.running():
+    async with mcp_http.running(), chat_mcp.running():
         yield
     await shutdown()
 
@@ -33,6 +34,7 @@ app.add_middleware(LocalGuard, origins=config.cors_origins())
 for router in ROUTERS:
     app.include_router(router)
 app.router.routes.append(Route("/mcp", endpoint=mcp_http.Endpoint(), methods=["GET", "POST", "DELETE"]))
+app.router.routes.append(Route(chat_mcp.PATH, endpoint=chat_mcp.Endpoint(), methods=["GET", "POST", "DELETE"]))
 
 
 @app.exception_handler(Exception)

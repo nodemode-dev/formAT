@@ -2,7 +2,7 @@
 
 ## Artifacts
 
-When Claude publishes a page, an app or a small tool, the reply shows a card. Open puts it beside the chat. The panel has:
+When Claude publishes a page, an app or a small tool, the reply shows a card. Open puts it beside the chat. This is the same whether the chat answers through your API key or through Claude Code. The panel has:
 
 - **Preview** and **Code** (highlighted), with **Copy**.
 - **Version** picker: each revision is a new version; the panel follows the latest unless you pick an older one.

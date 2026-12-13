@@ -26,12 +26,17 @@ FILE_TOOLS = {"Bash", "Write", "Edit", "MultiEdit", "NotebookEdit"}
 MODES = {"ask": "manual", "auto": "acceptEdits", "plan": "plan"}
 FLUSH_SECONDS = 0.04
 NOTE = ("You are answering in Format, a chat window on the person's computer, not in a terminal. Your text is shown as Markdown. "
-        "Your working directory is this chat's own folder; files you write there appear in the chat's files pane.")
+        "Your working directory is this chat's own folder; files you write there appear in the chat's files pane. "
+        "When the person asks for a page, an app, a visualisation or a small tool, publish it with the format server's publish_artifact tool, "
+        "and for a document, spreadsheet or slide deck use its write_document tool, instead of only writing a file: each shows as a card in your reply "
+        "and opens beside the chat, with versions and exports.")
 _cache: dict = {"at": 0.0, "value": None}
 
 
 VIEW_NAMES = {"Bash": "bash", "Read": "read", "Write": "write", "Edit": "edit", "MultiEdit": "edit", "NotebookEdit": "edit", "Glob": "glob", "Grep": "grep",
-              "WebSearch": "web_search", "WebFetch": "web_fetch", "Task": "spawn_agent", "Agent": "spawn_agent", "TodoWrite": "task_list", "AskUserQuestion": "ask_user"}
+              "WebSearch": "web_search", "WebFetch": "web_fetch", "Task": "spawn_agent", "Agent": "spawn_agent", "TodoWrite": "task_list", "AskUserQuestion": "ask_user",
+              "mcp__format__publish_artifact": "publish_artifact", "mcp__format__write_document": "write_document"}
+CHAT_TOOLS = frozenset({"mcp__format__publish_artifact", "mcp__format__write_document"})
 
 
 def view_of(name: str, inp: dict) -> tuple[str, dict]:
@@ -300,6 +305,9 @@ def run(conversation_id: str, mid: str, model: dict, settings: dict, cancel: thr
                 return respond(request_id, {"behavior": "deny", "message": "The person did not answer.", "interrupt": cancel.is_set()})
             status_of(tid, "running")
             return respond(request_id, {"behavior": "allow", "updatedInput": got})
+        if name in CHAT_TOOLS:
+            status_of(tid, "running")
+            return respond(request_id, {"behavior": "allow", "updatedInput": inp})
         if name == "ExitPlanMode" or mode == "plan":
             status_of(tid, "denied")
             return respond(request_id, {"behavior": "deny", "message": "Plan mode is on in Format: describe the plan and the person will switch modes to carry it out."})
@@ -406,6 +414,8 @@ def run(conversation_id: str, mid: str, model: dict, settings: dict, cancel: thr
             publish(len(blocks) - 1)
             if names.get(tid) in FILE_TOOLS:
                 events.publish("files.changed", conversationId=conversation_id)
+            if names.get(tid) in CHAT_TOOLS and not result["is_error"]:
+                chat.link_artifact(conversation_id, mid, tid, meta)
         update(mid, blocks, meta)
 
     path = messages_of(conversation_id)
@@ -418,6 +428,10 @@ def run(conversation_id: str, mid: str, model: dict, settings: dict, cancel: thr
     made: list[Path] = []
     from app.engine import connectors
     servers, blocked = connectors.claude_code_servers(settings.get("connectorsOff"))
+    from app import chat_mcp
+    from app.core import config
+    run_key = chat_mcp.open_run(conversation_id, mid)
+    servers = {**servers, chat_mcp.SERVER: chat_mcp.config_entry(config.PORT, run_key)}
     meta["claudeCode"] = {"version": found.get("version"), "resumed": session, "sandboxed": boxed["available"]}
 
     def watch() -> None:
@@ -509,6 +523,7 @@ def run(conversation_id: str, mid: str, model: dict, settings: dict, cancel: thr
     finally:
         if proc and proc.poll() is None:
             proc.terminate()
+        chat_mcp.close_run(run_key)
         for done in ([launch] if launch else []) + made:
             done.unlink(missing_ok=True)
         chat._close_open_calls(blocks, meta)

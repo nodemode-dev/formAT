@@ -230,6 +230,17 @@ def tool_view(block: dict, meta: dict) -> dict:
     return {"type": t}
 
 
+def link_artifact(conversation_id: str, mid: str, tid: str, meta: dict) -> dict | None:
+    from app.engine import store
+    row = store.row("SELECT v.artifact_id, v.version, a.title, a.kind FROM artifact_versions v JOIN artifacts a ON a.id = v.artifact_id WHERE v.message_id = ? ORDER BY v.created DESC, v.version DESC LIMIT 1", (mid,))
+    if not row:
+        return None
+    info = {"id": row["artifact_id"], "version": row["version"], "title": row["title"], "kind": row["kind"]}
+    meta.setdefault("artifacts", {})[tid] = info
+    events.publish("message.artifact", id=mid, conversationId=conversation_id, toolUseId=tid, artifact=info)
+    return info
+
+
 def _set_status(conversation_id: str, mid: str, meta: dict, tool_use_id: str, status: str) -> None:
     meta.setdefault("tools", {})[tool_use_id] = {"status": status}
     events.publish("message.tool", id=mid, conversationId=conversation_id, toolUseId=tool_use_id, status=status)
@@ -295,12 +306,7 @@ def _call_tool(conversation_id: str, mid: str, call: dict, live: list[dict], can
         tail = text.rsplit("\n", 1)[-1] if text.endswith("]") else ""
         terminal.agent_write(mirror, f"\n\x1b[2m{tail or ('[failed]' if is_error else '[done]')}\x1b[0m\n\n")
     if name in ("publish_artifact", "write_document") and not is_error:
-        from app.engine import store
-        row = store.row("SELECT v.artifact_id, v.version, a.title, a.kind FROM artifact_versions v JOIN artifacts a ON a.id = v.artifact_id WHERE v.message_id = ? ORDER BY v.created DESC, v.version DESC LIMIT 1", (mid,))
-        if row:
-            info = {"id": row["artifact_id"], "version": row["version"], "title": row["title"], "kind": row["kind"]}
-            meta.setdefault("artifacts", {})[tid] = info
-            events.publish("message.artifact", id=mid, conversationId=conversation_id, toolUseId=tid, artifact=info)
+        link_artifact(conversation_id, mid, tid, meta)
     if name in ("bash", "write", "edit"):
         events.publish("files.changed", conversationId=conversation_id)
     if buf:

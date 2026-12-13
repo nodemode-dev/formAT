@@ -19,6 +19,7 @@ TICKET_LIFE = 30.0
 READS = ("GET", "HEAD", "OPTIONS")
 OPEN = ("/api/window/key",)
 MCP = "/mcp"
+CHAT_MCP = "/mcp/chat"
 AGENT_PREFIXES = ("/api/commands/",)
 PRIVATE_READS = ("/api/browser/frame", "/api/agents/consent")
 KEY = secrets.token_urlsafe(32)
@@ -142,6 +143,9 @@ def needs_key(method, path: str) -> bool:
 
 def admitted(scope) -> bool:
     method, path = scope.get("method"), str(scope.get("path", ""))
+    if path == CHAT_MCP:
+        from app import chat_mcp
+        return chat_mcp.valid(header_of(scope, chat_mcp.HEADER))
     if not needs_key(method, path) or is_window(scope):
         return True
     return agent_path(method, path) and is_agent(scope)

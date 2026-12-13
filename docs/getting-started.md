@@ -41,7 +41,7 @@ If Claude Code is installed (the `claude` command) and you have signed in to it 
 - If a reply says Claude Code is not signed in, run `claude` in a terminal (FormAT's terminal dock works), sign in with `/login`, then retry.
 - FormAT looks for `claude` on your PATH and in its usual install folders; set `FORMAT_CLAUDE_BIN` to its full path if it lives elsewhere.
 
-FormAT's own tools (artifacts, documents, memory, the built-in browser) belong to the API path; through Claude Code, Claude uses Claude Code's tools.
+Artifacts work through Claude Code too (from 0.36.0): Claude publishes pages with FormAT's publish_artifact and writes documents, spreadsheets and slides with write_document, and each shows as a card in the reply, opens beside the chat, keeps its versions and appears on the Artifacts page, as on the API path. They need no approval, because they only add an artifact to this chat. FormAT's other own tools (memory, the built-in browser) belong to the API path; through Claude Code, Claude uses Claude Code's tools for the rest.
 
 ## Your API key
 
