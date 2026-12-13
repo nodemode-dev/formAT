@@ -289,7 +289,7 @@ export class SettingsView {
     this.root.querySelectorAll<HTMLElement>('.ft-save-account').forEach((btn) => {
       btn.addEventListener('click', () => void this.saveAccount(q(btn.parentElement as HTMLElement, '.ft-saved')));
     });
-    this.root.querySelectorAll<HTMLElement>('.ft-key-row').forEach((row) => {
+    this.root.querySelectorAll<HTMLElement>('.ft-key-row[data-p]').forEach((row) => {
       const provider = row.dataset.p as string;
       const input = q<HTMLInputElement>(row, 'input');
       const msg = q(row, '.ft-key-msg');
@@ -529,7 +529,7 @@ export class SettingsView {
   }
 
   private fillKeys(): void {
-    this.root.querySelectorAll<HTMLElement>('.ft-key-row').forEach((row) => {
+    this.root.querySelectorAll<HTMLElement>('.ft-key-row[data-p]').forEach((row) => {
       const k = this.state.keys[row.dataset.p as string];
       setText(q(row, '.ft-key-status'), sourceText(k));
       q(row, '.ft-key-status').classList.toggle('is-set', !!k?.set);
