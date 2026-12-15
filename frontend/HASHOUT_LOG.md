@@ -1360,3 +1360,17 @@ The window showed one chat at a time. A tab strip now sits in its own grid row u
 - logged: 0.43.0 · 2026-12-12
 
 Both helpers call the shell through `__TAURI_INTERNALS__.invoke` and fall back to a browser tab when there is no shell or the call fails, so the web build behaves as before. Chat windows are labelled `chat-n` and share the main window's capability and window key (the engine accepts the key from any number of pages); app windows are `app-<id>`, carry no capability and no key, and get the key only through the host page. The quick-entry shortcut is registered by the shell after the main window is built and calls `window.__formatQuickEntry`, which opens a new chat tab and focuses the composer. The shell compiles with `cargo check` on Linux; the windows themselves were not run in a desktop session here.
+
+### src/ui/providers-pane.ts, src/styles/ft-prefs.css · every provider preset in Settings, Providers
+- refers-to: src/ui/providers-pane.ts `ProvidersPane` (`refresh`, `make`, `paint`, `add`, `save`, `test`, `use`, `remove`); src/styles/ft-prefs.css `.ft-providers .ft-field[hidden]`; engine `providers.list`, `providers.add`, `providers.set`, `providers.use`, `providers.remove`, `providers.test`
+- kind: feature
+- logged: 0.44.0 · 2026-12-15
+
+The pane keeps its look (one `ft-prefs-group` per provider, the key-row head, the Add a provider group) and now lists the nine presets and the person's own providers. Rows carry input fields, so the list is no longer replaced as one string: each provider's row is built once, kept in a map by id, moved into order with `insertBefore`, and only its text, attributes and, when the stored value changed and the field is not focused, its field values are written; a typed key or model survives a `providers.changed` refresh. The address field shows only for Ollama, LM Studio and own providers, the key field for everything but Anthropic (whose key is under API keys). Test fills a `datalist` on the Model field with the provider's model names, so the model is typed or picked. Add a provider no longer asks for a short name: the engine gives `custom-N`.
+
+### src/ui/terminal-dock.ts, src/app.ts · the Agents menu: found, Not found, Providers
+- refers-to: src/ui/terminal-dock.ts `AGENT_PROGRAMS`, `agentsMenu`, `providerItems`, the `openProviders` constructor argument; src/app.ts `SETTINGS.providers`, `openSettings`
+- kind: feature
+- logged: 0.44.0 · 2026-12-15
+
+The menu lists, in the family's order, the agent programs that are installed; the rest go under a Not found heading with the maker's install line as their description and Install as their chip, as before. An Ollama found only as a server opens the provider settings instead of a tab. A Providers heading lists every provider that is ready (a key set, or none needed) with a check on the one in use; choosing one is `providers.use`, and Provider settings opens Settings at Providers. The labels are Claude Code, Codex, OpenCode, Grok Build, Cursor, Antigravity and Ollama; the View menu's Agent Programs submenu reads the same list.

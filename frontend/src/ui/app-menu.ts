@@ -16,7 +16,7 @@ export interface MenuHost {
   newProject(): void;
   newTask(): void;
   setView(view: View): void;
-  openSettings(section?: 'account' | 'keys' | 'about'): void;
+  openSettings(section?: 'account' | 'keys' | 'providers' | 'about'): void;
   layout(which: Layout): string;
   toggle(which: Layout): void;
   side(): string | null;

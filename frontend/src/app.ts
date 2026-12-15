@@ -37,7 +37,7 @@ import { AgentConsent, type ConsentRequest } from './ui/agent-consent';
 
 type Layout = 'sidebar' | 'panel' | 'term';
 const PREF: Record<Layout, string> = { sidebar: 'format.sidebar', panel: 'format.panel', term: 'format.terminal' };
-const SETTINGS: Record<'account' | 'keys' | 'about', SettingsSection> = { account: 'Account', keys: 'API keys', about: 'About' };
+const SETTINGS: Record<'account' | 'keys' | 'providers' | 'about', SettingsSection> = { account: 'Account', keys: 'API keys', providers: 'Providers', about: 'About' };
 
 export class App {
   readonly state = new AppState();
@@ -167,7 +167,7 @@ export class App {
     const panel = new SidePanel(() => this.toggle('panel', false), (p) => this.openFiles(p));
     this.panel = panel;
     this.state.on('active', () => this.refreshOutputs());
-    this.dock = new TerminalDock(() => this.toggle('term', false), (e) => this.menus.commands.forEvent(e)?.id === 'toggle-terminal');
+    this.dock = new TerminalDock(() => this.toggle('term', false), (e) => this.menus.commands.forEvent(e)?.id === 'toggle-terminal', () => this.openSettings('providers'));
     this.palette = new Palette(this.state, () => [
       { label: 'New chat', icon: 'plus', hint: this.menus.keyLabel('new-chat'), run: () => this.newChat() },
       { label: 'Toggle sidebar', icon: 'sidebar', hint: this.menus.keyLabel('toggle-sidebar'), run: () => this.toggle('sidebar') },
@@ -397,7 +397,7 @@ export class App {
     sheet.hidden = !sheet.hidden;
   }
 
-  openSettings(section?: 'account' | 'keys' | 'about'): void {
+  openSettings(section?: 'account' | 'keys' | 'providers' | 'about'): void {
     closeMenus();
     this.prefs.show(section ? SETTINGS[section] : undefined);
   }

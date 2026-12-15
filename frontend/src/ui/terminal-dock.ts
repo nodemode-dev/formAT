@@ -8,10 +8,11 @@ import { ui } from './icons-ft';
 import { openMenu, type MenuItem } from './menu';
 import { notify } from './save';
 
-export const AGENT_PROGRAMS = [['claude', 'Claude Code'], ['codex', 'Codex'], ['cursor', 'Cursor'], ['antigravity', 'Antigravity'], ['grok', 'Grok']] as const;
+export const AGENT_PROGRAMS = [['claude', 'Claude Code'], ['codex', 'Codex'], ['opencode', 'OpenCode'], ['grok', 'Grok Build'], ['cursor', 'Cursor'], ['antigravity', 'Antigravity'], ['ollama', 'Ollama']] as const;
 export type ProgramKind = (typeof AGENT_PROGRAMS)[number][0];
 
-interface ProgramRow { installed: boolean; finding: string; version?: string | null; said: string }
+interface ProgramRow { installed: boolean; finding: string; version?: string | null; said: string; install?: string }
+interface ProviderRow { id: string; name: string; configured: boolean; active: boolean }
 
 interface Tab {
   id: string;
@@ -39,12 +40,12 @@ export class TerminalDock {
   private programs: Record<string, ProgramRow> | null = null;
   private installing: ProgramKind | null = null;
 
-  constructor(onClose: () => void, private appKey: (e: KeyboardEvent) => boolean = () => false) {
+  constructor(onClose: () => void, private appKey: (e: KeyboardEvent) => boolean = () => false, private openProviders: () => void = () => undefined) {
     this.root = el(`<section class="ft-dock" aria-label="Terminal">
       <div class="ft-dock-head">
         <div class="ft-dock-tabs" role="tablist"></div>
         <span class="ft-dock-spacer"></span>
-        <button type="button" class="ft-text-btn ft-dock-agents" aria-haspopup="menu" title="Open or install Claude Code, Codex, Cursor, Antigravity or Grok in a tab">${ui('terminal', 16)}<span>Agents</span></button>
+        <button type="button" class="ft-text-btn ft-dock-agents" aria-haspopup="menu" title="Open or install Claude Code, Codex, OpenCode, Grok Build, Cursor, Antigravity or Ollama in a tab, or chat through a provider">${ui('terminal', 16)}<span>Agents</span></button>
         <button type="button" class="ft-icon-btn ft-dock-new" aria-label="New terminal" title="New terminal">${ui('plus', 16)}</button>
         <button type="button" class="ft-text-btn ft-dock-restart" aria-label="Restart terminal" title="Restart this terminal's shell">${ui('retry', 16)}<span>Restart</span></button>
         <button type="button" class="ft-text-btn ft-dock-close" aria-label="Hide terminal" title="Hide terminal (${modKey}J); the shells keep running">${ui('hide', 16)}<span>Hide</span></button>
@@ -137,15 +138,31 @@ export class TerminalDock {
       notify('FormAT could not check which agent programs are installed.');
       return;
     }
-    const items = AGENT_PROGRAMS.map(([kind, title]): MenuItem => {
+    const items: MenuItem[] = [];
+    const missing: MenuItem[] = [];
+    for (const [kind, title] of AGENT_PROGRAMS) {
       const row = found[kind];
-      if (row?.installed) return { label: title, desc: row.version ? `Version ${row.version}` : 'Installed', action: () => void this.program(kind) };
-      if (this.installing === kind) return { label: title, desc: 'Installing in its own tab', chip: 'Installing', chipTone: 'plain', disabled: true };
-      const broken = row?.finding === 'broken';
-      return { label: title, desc: broken ? 'Found but does not start; install it again' : 'Not installed', chip: 'Install', chipTone: broken ? 'warn' : 'plain', action: () => void this.install(kind) };
-    });
+      if (row?.finding === 'server') items.push({ label: title, desc: 'Server at its address; chat with it as a provider', action: () => this.openProviders() });
+      else if (row?.installed) items.push({ label: title, desc: row.version ? `Version ${row.version}` : 'Installed', action: () => void this.program(kind) });
+      else if (this.installing === kind) missing.push({ label: title, desc: 'Installing in its own tab', chip: 'Installing', chipTone: 'plain', disabled: true });
+      else {
+        const broken = row?.finding === 'broken';
+        missing.push({ label: title, desc: broken ? 'Found but does not start; install it again' : row?.install || 'Not installed', chip: 'Install', chipTone: broken ? 'warn' : 'plain', action: () => void this.install(kind) });
+      }
+    }
+    if (missing.length) items.push({ divider: true }, { note: 'Not found' }, ...missing);
+    items.push({ divider: true }, { note: 'Providers' }, ...(await this.providerItems()));
     openMenu(anchor, items, 'up', 0, 'Agent programs');
     void this.status(true).catch(() => undefined);
+  }
+
+  private async providerItems(): Promise<MenuItem[]> {
+    const got = await run<{ providers: ProviderRow[] }>('providers.list').catch(() => ({ providers: [] as ProviderRow[] }));
+    const ready = got.providers.filter((p) => p.configured).map((p): MenuItem => ({
+      label: p.name, desc: p.active ? 'New chats use it' : 'Chat through it', checked: p.active,
+      action: () => void run('providers.use', { id: p.id }).catch((err) => notify(err instanceof Error ? err.message : String(err))),
+    }));
+    return [...ready, { label: 'Provider settings...', desc: 'Keys, models and your own providers', action: () => this.openProviders() }];
   }
 
   adopt(info: { id: string; title: string }): void {
