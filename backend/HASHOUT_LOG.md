@@ -1663,3 +1663,10 @@ FormSubstrate 0.28.0 reads `FORMSUBSTRATE_OPEN` at start and opens that folder; 
 - logged: 0.43.0 · 2026-12-12
 
 A deck's html export is `standalone_html`, the same self-contained page the panel shows for a deck, rather than the raw Markdown that `html` meant for a page artifact; the branch sits before the plain-text formats so a page artifact still exports its own source. Checked in process: a two-slide deck exported as a page with both slides and no script.
+
+### app/core/formportal_paths.py, app/engine/formapps.py · Form apps that FormPortal installed
+- refers-to: app/core/formportal_paths.py `portal_root`, `apps_folder`, `install_path`, `is_portal_install`; app/engine/formapps.py `portal_program`, `listing` (`portal`), `start`; frontend src/ui/apps-pane.ts `paint`
+- kind: feature
+- logged: 0.44.0 · 2026-12-15
+
+FormAT starts other Form apps (FormCite, FormSubstrate) and before this knew them only by a folder the person typed. `formportal_paths` is the family's one definition of FormPortal's folders (sprint contract C1, the same names in every app): `FORMPORTAL_ROOT`, else the per-system root (macOS `studio.formai.portal`, falling back to an older `dev.formai.portal` that FormPortal has not moved yet; Windows `%LOCALAPPDATA%\FormPortal`; Linux `$XDG_DATA_HOME/formportal`), then `app_folders[product]`, `apps_folder` and `<root>/apps` from `preferences.json`, and the install FormPortal recorded in `installed.json`. An install counts only when it lies under that folder plus the product's name, never under `<root>/apps` alone, so a person's own apps folder is honoured (formVFX #57). When an app has no folder set and FormPortal installed it, `apps.list` names the program and `apps.start` runs it: the executable inside a macOS `.app`, the program named after the product in an install folder, or the installed file itself (an AppImage or `.exe`). A folder the person set still wins.

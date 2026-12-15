@@ -2,7 +2,7 @@ import { run } from '../engine-client/api';
 import { el, esc, q, setAttr, setText } from './dom';
 import { ui } from './icons-ft';
 
-interface FormApp { id: string; name: string; folder?: string; command?: string; port?: number; started: boolean; listening: boolean; url: string | null; folderHint?: string }
+interface FormApp { id: string; name: string; folder?: string; command?: string; port?: number; started: boolean; listening: boolean; url: string | null; folderHint?: string; portal?: string | null }
 
 export class AppsPane {
   readonly root: HTMLElement;
@@ -84,7 +84,7 @@ export class AppsPane {
     const url = a && a.listening ? a.url : null;
     setAttr(this.pop, 'href', url);
     if (!a) { this.say('No Form apps yet. Set one up with Customize or ask Claude: "start FormCite beside the chat".'); return; }
-    if (!url) { this.say(a.folder ? `${a.name} is not running. Start runs it here without its own window.` : `${a.name} needs its folder: ask Claude to set it up, or run apps.set with its folder (${a.folderHint ?? 'where its launcher is'}).`); }
+    if (!url) { this.say(a.folder || a.portal ? `${a.name} is not running. Start runs ${a.portal ? 'the copy FormPortal installed' : 'it here without its own window'}.` : `${a.name} needs its folder: ask Claude to set it up, or run apps.set with its folder (${a.folderHint ?? 'where its launcher is'}).`); }
     else this.say('');
     const want = url ?? '';
     if (want !== this.shown) { this.shown = want; this.frame.src = want || 'about:blank'; }
