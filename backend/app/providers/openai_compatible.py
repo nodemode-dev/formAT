@@ -12,6 +12,8 @@ from app.providers.base import Provider, ProviderError, StreamEvent
 STOP = {"tool_calls": "tool_use", "function_call": "tool_use", "length": "max_tokens", "stop": "end_turn", "content_filter": "refusal"}
 ZEN = "opencode-zen"
 INFERENCE_OPENAI = "/inference/openai/v1"
+RETRY_FIRST = 5.0
+RETRY_MAX = 300.0
 ANTHROPIC_VERSION = "2023-06-01"
 MESSAGES_KEEP = ("model", "max_tokens", "system", "messages", "stop_sequences", "temperature")
 
@@ -140,6 +142,8 @@ class OpenAICompatibleProvider(Provider):
         self.name = entry["id"]
         self._models: list[dict] | None = None
         self._messages: dict[str, bool] | None = None
+        self._retry_at = 0.0
+        self._failures = 0
         self._at = 0.0
 
     @property
@@ -192,11 +196,12 @@ class OpenAICompatibleProvider(Provider):
             return "chat"
         if model.startswith("gpt-"):
             return "responses"
-        if self._messages is None:
+        if self._messages is None and time.time() >= self._retry_at:
             try:
                 self._listed()
             except (httpx.HTTPError, ValueError):
-                self._messages = {}
+                self._failures += 1
+                self._retry_at = time.time() + min(RETRY_MAX, RETRY_FIRST * 2 ** (self._failures - 1))
         return "messages" if (self._messages or {}).get(model) else "chat"
 
     def stream(self, request: dict, cancel: threading.Event) -> Iterator[StreamEvent]:
