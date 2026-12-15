@@ -15,7 +15,7 @@ None. Read `references/architecture.md` once per session before routing a build 
 
 ## Procedure
 
-1. **Classify.** Use: the person wants Format to do something (a chat, a page, a schedule). Route to the operator specialists, or to the separate format-driving skill when acting as an outside agent over MCP. Build: the repo changes. Route to `engine-builder`, `ui-builder` or `native-render-builder`, plus the feature specialist whose area it is.
+1. **Classify.** Use: the person wants Format to do something (a chat, a page, a schedule). Route to the operator specialists, or to the separate format-driving skill when acting as an outside agent over MCP. Build: the repo changes. Route to `engine-builder`, `ui-builder` or `native-render-builder`, plus the feature specialist whose area it is; Android, providers, the agent dock's entries, menus and the titlebar go to `platform-keeper`.
 2. **Locate.** For each area, name the files from the table in `references/architecture.md` and read the matching HASHOUT log section before touching anything.
 3. **Order the work engine first.** A feature is a command before it is a button: command, events, then the window, then `./format agents sync`, then docs.
 4. **Keep the ledger.** One line per step: what changed, which file, which check proves it. Update it as you go rather than reconstructing it at the end.

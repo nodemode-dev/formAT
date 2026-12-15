@@ -39,6 +39,7 @@ Start with `sub-skills/harness-director/SUB-SKILL.md` for anything that changes 
 | Window code: TypeScript, CSS, tokens, zero shift, hidden scrollbars | `ui-builder` |
 | The Rust crate, wgpu, native snapshots, the desktop bridge to come | `native-render-builder` |
 | Versions, commits, tags, CHANGELOG, parity tracker, the two zips | `release-keeper` |
+| The Android app, providers and presets, the agent dock's entries, menus and the titlebar | `platform-keeper` |
 
 ## The laws
 

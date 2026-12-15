@@ -387,6 +387,7 @@
         "engine-builder",
         "harness-director",
         "native-render-builder",
+        "platform-keeper",
         "project-keeper",
         "release-keeper",
         "task-runner",
