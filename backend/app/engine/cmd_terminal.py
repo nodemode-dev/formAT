@@ -23,9 +23,9 @@ def open_(cwd: str | None = None, cols: int | None = None, rows: int | None = No
         raise CommandError(str(exc), 404) from None
 
 
-@command("terminal.program", "Open an agent program", {"kind": {"type": "string", "required": True, "description": "claude, codex, cursor, antigravity or grok"},
+@command("terminal.program", "Open an agent program", {"kind": {"type": "string", "required": True, "description": "claude, codex, opencode, grok, cursor, antigravity or ollama"},
                                                       "cols": {"type": "integer"}, "rows": {"type": "integer"}},
-         description="Starts an agent program (Claude Code, Codex, Cursor, Antigravity or Grok) in a new terminal tab, in its own folder under the workspace, and returns the tab. Each program gets FormAT as an MCP server for that tab (entry format_tab, with the agent key), taken out when the tab closes: Claude Code through --mcp-config, Codex through -c overrides, Grok, Cursor and Antigravity through their project file in the tab's folder (.mcp.json, .cursor/mcp.json, .agents/mcp_config.json), merged with what is there. Refused when the program is not installed or does not start; claudecode.status says which are.")
+         description="Starts an agent program (Claude Code, Codex, OpenCode, Grok Build, Cursor, Antigravity, or Ollama running its chosen model) in a new terminal tab, in its own folder under the workspace, and returns the tab. Each agent gets FormAT as an MCP server for that tab (entry format_tab, with the agent key), taken out when the tab closes: Claude Code through --mcp-config, Codex through -c overrides, OpenCode through opencode.json, Grok Build, Cursor and Antigravity through their project file in the tab's folder (.mcp.json, .cursor/mcp.json, .agents/mcp_config.json), merged with what is there. Refused when the program is not installed or does not start; claudecode.status says which are.")
 def program(kind: str, cols: int | None = None, rows: int | None = None) -> dict:
     from app.engine import agent_tabs
     try:
@@ -36,7 +36,7 @@ def program(kind: str, cols: int | None = None, rows: int | None = None) -> dict
         raise CommandError(str(exc), 409) from None
 
 
-@command("terminal.install", "Install an agent program", {"kind": {"type": "string", "required": True, "description": "claude, codex, cursor, antigravity or grok"},
+@command("terminal.install", "Install an agent program", {"kind": {"type": "string", "required": True, "description": "claude, codex, opencode, grok, cursor, antigravity or ollama"},
                                                           "cols": {"type": "integer"}, "rows": {"type": "integer"}},
          description="Runs the maker's install command for an agent program on this computer (PowerShell on Windows, the login shell elsewhere) in a new terminal tab titled Install <program>, shows the command first, and returns the tab. Refused for a program with no install command on this system.")
 def install(kind: str, cols: int | None = None, rows: int | None = None) -> dict:
