@@ -191,9 +191,14 @@ export class MenuBar {
   private barBack: HTMLElement | null = null;
 
   constructor(host: HTMLElement, commands: Commands, defs: MenuDef[], private readonly dialogOpen: () => boolean = () => false) {
-    for (const def of defs) {
+    const fold: MenuDef = { label: '', items: () => defs.map((d): SubMenu => ({ label: d.label, items: itemsOf(d) })) };
+    for (const def of [...defs, fold]) {
       const btn = el<HTMLButtonElement>('<button class="ft-menu-btn" type="button" aria-haspopup="menu"></button>');
-      setText(btn, def.label);
+      if (def === fold) {
+        btn.classList.add('ft-menu-fold');
+        btn.setAttribute('aria-label', 'Menus');
+        btn.innerHTML = ui('more', 16);
+      } else setText(btn, def.label);
       host.appendChild(btn);
       const menu = new PopupMenu(commands);
       menu.setItems(itemsOf(def));
