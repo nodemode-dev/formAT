@@ -10,6 +10,63 @@ from app.providers import providers as setting
 from app.providers.base import Provider, ProviderError, StreamEvent
 
 STOP = {"tool_calls": "tool_use", "function_call": "tool_use", "length": "max_tokens", "stop": "end_turn", "content_filter": "refusal"}
+ZEN = "opencode-zen"
+ANTHROPIC_VERSION = "2023-06-01"
+MESSAGES_KEEP = ("model", "max_tokens", "system", "messages", "stop_sequences", "temperature")
+
+
+def says_messages(row: dict) -> bool:
+    api = row.get("api")
+    if row.get("recommended_api") == "messages" or api == "messages" or (isinstance(api, (dict, list)) and "messages" in api):
+        return True
+    return any("anthropic" in str(row.get(k) or "").lower() for k in ("owned_by", "provider", "type", "format", "npm"))
+
+
+def _client_tools(request: dict) -> list[dict]:
+    return [t for t in request.get("tools") or [] if isinstance(t, dict) and t.get("input_schema")]
+
+
+def to_messages(request: dict, model: str) -> dict:
+    out = {k: request[k] for k in MESSAGES_KEEP if k in request} | {"model": model, "stream": True}
+    out.setdefault("max_tokens", 8192)
+    tools = [{k: v for k, v in t.items() if k in ("name", "description", "input_schema")} for t in _client_tools(request)]
+    if tools:
+        out["tools"] = tools
+    return out
+
+
+def to_responses(request: dict, model: str) -> dict:
+    items: list[dict] = []
+    for m in request.get("messages") or []:
+        content = m.get("content")
+        if isinstance(content, str):
+            items.append({"role": m["role"], "content": content})
+            continue
+        if m["role"] == "assistant":
+            said = "".join(b.get("text") or "" for b in content if b.get("type") == "text")
+            if said:
+                items.append({"role": "assistant", "content": said})
+            items += [{"type": "function_call", "call_id": b["id"], "name": b["name"], "arguments": json.dumps(b.get("input") or {})}
+                      for b in content if b.get("type") == "tool_use"]
+            continue
+        for r in content:
+            if r.get("type") == "tool_result":
+                items.append({"type": "function_call_output", "call_id": r.get("tool_use_id"), "output": _text_of(r.get("content")) or ("error" if r.get("is_error") else "done")})
+        parts = []
+        for p in _user_parts([b for b in content if b.get("type") != "tool_result"]):
+            parts.append({"type": "input_image", "image_url": p["image_url"]["url"]} if p["type"] == "image_url" else {"type": "input_text", "text": p["text"]})
+        if parts:
+            items.append({"role": "user", "content": parts})
+    out: dict = {"model": model, "input": items, "stream": True, "store": False}
+    system = _text_of(request.get("system")) if request.get("system") else ""
+    if system:
+        out["instructions"] = system
+    if request.get("max_tokens"):
+        out["max_output_tokens"] = request["max_tokens"]
+    fns = [{"type": "function", "name": t["name"], "description": t.get("description") or "", "parameters": t["input_schema"]} for t in _client_tools(request)]
+    if fns:
+        out["tools"] = fns
+    return out
 
 
 def _text_of(content) -> str:
@@ -81,6 +138,7 @@ class OpenAICompatibleProvider(Provider):
         self.entry = entry
         self.name = entry["id"]
         self._models: list[dict] | None = None
+        self._messages: dict[str, bool] | None = None
         self._at = 0.0
 
     @property
@@ -103,9 +161,7 @@ class OpenAICompatibleProvider(Provider):
         names = [str(n) for n in self.entry.get("models") or [] if str(n).strip()]
         if not names:
             try:
-                r = httpx.get(f"{self.base}/models", headers=self._headers(), timeout=4)
-                r.raise_for_status()
-                names = sorted({str(m.get("id")).removeprefix("models/") for m in (r.json().get("data") or []) if isinstance(m, dict) and m.get("id")})
+                names = sorted(self._listed())
             except (httpx.HTTPError, ValueError) as exc:
                 self._models, self._at = [], time.time()
                 raise ProviderError(f"{self.entry.get('name') or self.name} did not list its models ({exc})") from None
@@ -113,9 +169,36 @@ class OpenAICompatibleProvider(Provider):
         self._at = time.time()
         return self._models
 
+    def _listed(self) -> dict[str, bool]:
+        r = httpx.get(f"{self.base}/models", headers=self._headers(), timeout=4)
+        r.raise_for_status()
+        body = r.json()
+        rows = body.get("data") or body.get("models") or [] if isinstance(body, dict) else []
+        self._messages = {str(m.get("id")).removeprefix("models/"): says_messages(m) for m in rows if isinstance(m, dict) and m.get("id")}
+        return self._messages
+
+    def wire(self, model: str) -> str:
+        if self.name != ZEN:
+            return "chat"
+        if model.startswith("gpt-"):
+            return "responses"
+        if self._messages is None:
+            try:
+                self._listed()
+            except (httpx.HTTPError, ValueError):
+                self._messages = {}
+        return "messages" if (self._messages or {}).get(model) else "chat"
+
     def stream(self, request: dict, cancel: threading.Event) -> Iterator[StreamEvent]:
         model = str(request.get("model") or "")
         model = model.split("/", 1)[1] if model.startswith(self.name + "/") else model
+        how = self.wire(model)
+        if how == "messages":
+            yield from self._stream_messages(request, model, cancel)
+            return
+        if how == "responses":
+            yield from self._stream_responses(request, model, cancel)
+            return
         body = to_openai(request, model)
         yield StreamEvent("start", data={"id": "", "model": model, "usage": {}})
         text_open = False
@@ -171,6 +254,103 @@ class OpenAICompatibleProvider(Provider):
         for c in calls.values():
             yield StreamEvent("block_stop", index=c["index"])
         yield StreamEvent("message_delta", data={"stop_reason": "tool_use" if calls else STOP.get(finish or "stop", "end_turn"), "usage": usage})
+        yield StreamEvent("stop")
+
+    def _sse(self, path: str, body: dict, headers: dict, cancel: threading.Event) -> Iterator[dict]:
+        label = self.entry.get("name") or self.name
+        try:
+            with httpx.stream("POST", f"{self.base}{path}", headers=headers | {"content-type": "application/json"}, json=body,
+                              timeout=httpx.Timeout(600, connect=10)) as res:
+                if res.status_code >= 400:
+                    raise ProviderError(f"{label} answered {res.status_code}: {res.read().decode(errors='replace')[:300]}", res.status_code)
+                for line in res.iter_lines():
+                    if cancel.is_set():
+                        yield {"type": "__stopped"}
+                        return
+                    if not line.startswith("data:"):
+                        continue
+                    data = line[5:].strip()
+                    if data == "[DONE]":
+                        return
+                    try:
+                        chunk = json.loads(data)
+                    except ValueError:
+                        continue
+                    if isinstance(chunk, dict):
+                        yield chunk
+        except httpx.HTTPError as exc:
+            raise ProviderError(f"{label} could not be reached at {self.base} ({exc})") from None
+
+    def _stream_messages(self, request: dict, model: str, cancel: threading.Event) -> Iterator[StreamEvent]:
+        body = to_messages(request, model)
+        key = self._key() or ""
+        headers = {"x-api-key": key, "authorization": f"Bearer {key}", "anthropic-version": ANTHROPIC_VERSION} if key else {"anthropic-version": ANTHROPIC_VERSION}
+        for ev in self._sse("/messages", body, headers, cancel):
+            t = ev.get("type")
+            if t == "__stopped":
+                yield StreamEvent("stopped")
+                return
+            if t == "error":
+                raise ProviderError(f"{self.entry.get('name') or self.name}: {(ev.get('error') or {}).get('message') or ev}")
+            if t == "message_start":
+                msg = ev.get("message") or {}
+                yield StreamEvent("start", data={"id": msg.get("id") or "", "model": msg.get("model") or model, "usage": msg.get("usage") or {}})
+            elif t == "content_block_start":
+                yield StreamEvent("block_start", index=int(ev.get("index") or 0), block=ev.get("content_block") or {})
+            elif t == "content_block_delta":
+                d, i = ev.get("delta") or {}, int(ev.get("index") or 0)
+                kind = {"text_delta": ("text", "text"), "thinking_delta": ("thinking", "thinking"), "signature_delta": ("signature", "signature"),
+                        "input_json_delta": ("input_json", "partial_json")}.get(d.get("type"))
+                if kind:
+                    yield StreamEvent(kind[0], index=i, text=d.get(kind[1]) or "")
+            elif t == "content_block_stop":
+                yield StreamEvent("block_stop", index=int(ev.get("index") or 0))
+            elif t == "message_delta":
+                yield StreamEvent("message_delta", data={"stop_reason": (ev.get("delta") or {}).get("stop_reason"), "usage": ev.get("usage") or {}})
+            elif t == "message_stop":
+                yield StreamEvent("stop")
+                return
+        yield StreamEvent("stop")
+
+    def _stream_responses(self, request: dict, model: str, cancel: threading.Event) -> Iterator[StreamEvent]:
+        body = to_responses(request, model)
+        yield StreamEvent("start", data={"id": "", "model": model, "usage": {}})
+        text_open = False
+        calls: dict[int, dict] = {}
+        stop, usage = "end_turn", {}
+        for ev in self._sse("/responses", body, self._headers(), cancel):
+            t = ev.get("type")
+            if t == "__stopped":
+                yield StreamEvent("stopped")
+                return
+            if t in ("error", "response.failed"):
+                said = ev.get("error") or (ev.get("response") or {}).get("error") or {}
+                raise ProviderError(f"{self.entry.get('name') or self.name}: {said.get('message') if isinstance(said, dict) else said}")
+            if t == "response.output_text.delta":
+                if not text_open:
+                    text_open = True
+                    yield StreamEvent("block_start", index=0, block={"type": "text", "text": ""})
+                yield StreamEvent("text", index=0, text=str(ev.get("delta") or ""))
+            elif t == "response.output_item.added" and (ev.get("item") or {}).get("type") == "function_call":
+                item, n = ev["item"], int(ev.get("output_index") or 0)
+                idx = 1 + len(calls)
+                calls[n] = {"index": idx, "id": item.get("call_id") or item.get("id") or f"call_{idx}"}
+                yield StreamEvent("block_start", index=idx, block={"type": "tool_use", "id": calls[n]["id"], "name": item.get("name") or "", "input": {}})
+            elif t == "response.function_call_arguments.delta" and int(ev.get("output_index") or 0) in calls:
+                yield StreamEvent("input_json", index=calls[int(ev.get("output_index") or 0)]["index"], text=str(ev.get("delta") or ""))
+            elif t in ("response.completed", "response.incomplete"):
+                done = ev.get("response") or {}
+                u = done.get("usage") or {}
+                usage = {"input_tokens": u.get("input_tokens") or 0, "output_tokens": u.get("output_tokens") or 0}
+                if t == "response.incomplete":
+                    stop = "max_tokens" if (done.get("incomplete_details") or {}).get("reason") == "max_output_tokens" else "refusal"
+                break
+        if not text_open:
+            yield StreamEvent("block_start", index=0, block={"type": "text", "text": ""})
+        yield StreamEvent("block_stop", index=0)
+        for c in calls.values():
+            yield StreamEvent("block_stop", index=c["index"])
+        yield StreamEvent("message_delta", data={"stop_reason": "tool_use" if calls else stop, "usage": usage})
         yield StreamEvent("stop")
 
     def test(self) -> dict:
