@@ -7,6 +7,7 @@ import { el, esc, modKey, q, setText } from './dom';
 import { ui } from './icons-ft';
 import { openMenu, type MenuItem } from './menu';
 import { notify } from './save';
+import { hasAndroidBridge, termuxAllow, termuxProbe, termuxRun, termuxState } from './android';
 
 export const AGENT_PROGRAMS = [['claude', 'Claude Code'], ['codex', 'Codex'], ['opencode', 'OpenCode'], ['grok', 'Grok Build'], ['cursor', 'Cursor'], ['antigravity', 'Antigravity'], ['ollama', 'Ollama']] as const;
 export type ProgramKind = (typeof AGENT_PROGRAMS)[number][0];
@@ -132,7 +133,28 @@ export class TerminalDock {
     if (found?.[kind]?.installed) await this.program(kind);
   }
 
+  private async termuxItems(): Promise<MenuItem[]> {
+    const state = termuxState();
+    if (!state) return [];
+    const head: MenuItem[] = [{ divider: true }, { note: 'Termux agents' }];
+    const steps = (list: string[]): MenuItem[] => list.map((s, i) => ({ label: `Step ${i + 1}`, desc: s, disabled: true }));
+    if (!state.installed) return [...head, { label: 'Termux is not installed', desc: 'Install Termux to run Claude Code, Codex, OpenCode and Grok Build on this device', disabled: true }];
+    if (!state.permitted) {
+      return [...head, ...steps(state.steps), { label: 'Allow Run commands in Termux', desc: 'Asks Android for the permission now', action: () => void termuxAllow().then((ok) => notify(ok ? 'Allowed. Open Agents again to see what Termux has.' : 'Not allowed.')) }];
+    }
+    const probed = await termuxProbe();
+    if (!probed?.answered) return [...head, { label: 'Termux did not answer', desc: probed?.note || 'Set allow-external-apps', disabled: true }, ...steps(probed?.steps ?? state.steps)];
+    const found = probed.agents ?? [];
+    if (!found.length) return [...head, { label: 'No agents in Termux yet', desc: 'Install one in Termux, for example: npm install -g @anthropic-ai/claude-code', disabled: true }];
+    return [...head, ...found.map((a): MenuItem => ({ label: a.label, desc: `Starts ${a.program} in a Termux session`, action: () => void termuxRun(a.id).then((ok) => { if (!ok) notify(`Termux did not start ${a.label}.`); }) }))];
+  }
+
   private async agentsMenu(anchor: HTMLElement): Promise<void> {
+    if (hasAndroidBridge()) {
+      const items: MenuItem[] = [{ note: 'Providers' }, ...(await this.providerItems()), ...(await this.termuxItems())];
+      openMenu(anchor, items, 'up', 0, 'Agents');
+      return;
+    }
     const found = this.programs ?? (await this.status().catch(() => null));
     if (!found) {
       notify('FormAT could not check which agent programs are installed.');

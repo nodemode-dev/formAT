@@ -31,6 +31,7 @@ import { FindBar } from './ui/find-bar';
 import { EngineNote } from './ui/engine-note';
 import { mountMenus, type AppMenus } from './ui/app-menu';
 import { CaptionButtons } from './ui/caption-buttons';
+import { takeSharedFiles } from './ui/android';
 import { formatKeys } from './ui/commands';
 import { demoConversation, demoPage, type DemoDef } from './demos';
 import { deleteChat } from './ui/confirm';
@@ -282,6 +283,7 @@ export class App {
     (window as unknown as { __formatQuickEntry?: () => void }).__formatQuickEntry = () => { this.tabs.run('new'); this.composer.focus(); };
     document.addEventListener('keydown', (e) => this.keys(e));
     interceptDownloads();
+    takeSharedFiles((files) => { if (this.state.view !== 'chat') this.setView('chat'); this.composer.addFiles(files); this.composer.focus(); });
     this.state.on('active', () => this.renderTitle());
     this.state.on('conversations', () => this.renderTitle());
     this.sidebar.setTerminalOpen(html.dataset.ftTerm === 'open');

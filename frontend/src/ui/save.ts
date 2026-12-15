@@ -1,4 +1,5 @@
 import { run } from '../engine-client/api';
+import { androidDownload, hasAndroidBridge } from './android';
 import { el, q, setText } from './dom';
 import { ui } from './icons-ft';
 
@@ -51,6 +52,10 @@ function isDownload(a: HTMLAnchorElement): boolean {
 }
 
 export function save(href: string): void {
+  if (hasAndroidBridge()) {
+    void androidDownload(href).then((name) => { if (name) notify(`Saved ${name}`); });
+    return;
+  }
   if (!desktop) {
     const link = document.createElement('a');
     link.href = href;
@@ -67,7 +72,7 @@ export function save(href: string): void {
 
 export function interceptDownloads(): void {
   document.addEventListener('click', (e) => {
-    if (!desktop || e.defaultPrevented || e.button !== 0) return;
+    if ((!desktop && !hasAndroidBridge()) || e.defaultPrevented || e.button !== 0) return;
     const a = (e.target as HTMLElement | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
     if (!a || a.getAttribute('aria-disabled') === 'true' || a.hasAttribute('data-own-click') || !isDownload(a)) return;
     e.preventDefault();
