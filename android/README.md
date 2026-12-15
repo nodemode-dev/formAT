@@ -28,7 +28,7 @@ The Agents menu on Android lists Providers (every provider with a key, including
 
 ## What stays on the desktop
 
-Terminals inside FormAT, the built-in browser (Playwright), local dictation (faster-whisper with FFmpeg), Claude Code as the chat engine, and the MCP server for agents on another computer need programs Android does not have. Each says it is not available on Android.
+The built-in browser (Playwright and Chromium), local dictation (faster-whisper with FFmpeg) and Claude Code as the chat engine need programs Android does not have; the browser pane says so, and dictation offers only the transcription services that work with a key. Terminal tabs run Android's own shell, which has few tools; agent programs run in Termux.
 
 ## Build
 

@@ -100,7 +100,8 @@
 
 - **Engine:** Python 3.12 and FastAPI on `127.0.0.1:8490`, with a store, an event stream and one module per command group.
 - **Window:** vanilla TypeScript and Vite, with inline SVG icons and no UI framework.
-- **Desktop:** Tauri 2 around the engine frozen with PyInstaller, so the app needs no Python or Node. It starts behind the family's splash and shows the window once the page has drawn; on macOS the menus are in the system menu bar.
+- **Desktop:** Tauri 2 around the engine frozen with PyInstaller, so the app needs no Python or Node. It starts behind the family's splash and shows the window once the page has drawn. On macOS the menus are only in the system menu bar; on Windows and Linux FormAT draws its own titlebar with the menus inside it, and on Linux View, Use the Desktop's Titlebar brings the desktop's frame back.
+- **Providers:** Claude through your Anthropic key, or OpenCode Zen and Go, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio and your own OpenAI-compatible service, set in Settings, Providers.
 - **Tested:** engine tests (the local guard, commands, approvals, chat tree, artifacts, the devices gate, MCP, migrations, versions, release profiles) and a window smoke that loads the built window with no error and no layout shift.
 
 ## Download
@@ -112,6 +113,10 @@
 | Linux | [Download FormAT for Linux](https://formai.tools/get/format/linux) | [FormAT releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=format-v&expanded=true) |
 
 All FormAT builds are compiled and released from [FormCompiler](https://github.com/nodemode-dev/formcompiler); this repo holds the source.
+
+## Android
+
+FormAT runs on Android 14 and newer (64-bit Arm): tablets, Samsung DeX, Chromebooks and phones. The app carries the same engine, run inside it by Chaquopy, and the same window in a WebView, so chats, providers, tools, artifacts, documents, projects and memory work as on a computer. A desktop window with a mouse gets the desktop layout, a tablet a touch-sized one with the menus in one button, a phone a single column. Share text, a PDF or images to FormAT and they arrive in the composer; exports go through Android's save sheet. The Agents menu offers your providers (an Ollama server by its address included) and the agents Termux has (Claude Code, Codex, OpenCode, Grok Build), or the two steps that let FormAT start them. The built-in browser and local dictation stay on the desktop. Build it with `setup/build_android`; [android/README.md](android/README.md) has the details.
 
 ## Run it from source
 
