@@ -2,7 +2,7 @@
 .ft-menu-btn { flex: none; height: var(--ctl-md); padding: 0 var(--space-2); border: 0; border-radius: var(--radius); background: transparent; color: var(--text-secondary); font: var(--fs-12) var(--font-ui); white-space: nowrap; cursor: default; }
 .ft-menu-btn:hover, .ft-menu-btn.is-open, .ft-menu-btn:focus-visible { background: var(--bg-tertiary); color: var(--text-primary); outline: none; }
 .is-menu-mnemonics .ft-menu-btn::first-letter { text-decoration: underline; }
-.has-native-menus .ft-menubar { display: none; }
+.has-native-menus .ft-menubar, .is-mac-desktop .ft-menubar { display: none; }
 
 .ft-mainmenu { min-width: 232px; max-width: none; max-height: calc(100vh - var(--space-2)); overscroll-behavior: contain; }
 .ft-mainmenu[hidden] { display: none; }

@@ -3,7 +3,8 @@ import type { AppState, View } from '../state/app-state';
 import { Commands, type Command } from './commands';
 import { isMac } from './dom';
 import { MenuBar, type MenuDef } from './menubar';
-import { MENUS_IN_WINDOW_KEY, NativeMenus, OS_ITEMS, desktopWindow, isMacDesktop, menusInWindow, wantsNativeMenus } from './native-menu';
+import { desktopTitlebar, onLinux, setDesktopTitlebar, wantsCustomTitleBar } from './caption-buttons';
+import { NativeMenus, OS_ITEMS, desktopWindow, isMacDesktop, wantsNativeMenus } from './native-menu';
 import { AGENT_PROGRAMS } from './terminal-dock';
 import { zoomIn, zoomOut, zoomReset } from './ui-scale';
 
@@ -33,6 +34,7 @@ export interface MenuHost {
   openDemo(id: string): void;
   agentTab(kind: string, install: boolean): void;
   chatTab(action: 'new' | 'close' | 'next' | 'prev' | 'window'): void;
+  titlebar(): void;
 }
 
 export interface AppMenus {
@@ -101,6 +103,7 @@ export function mountMenus(bar: HTMLElement, host: MenuHost): AppMenus {
   const go = (id: string, label: string, v: View): Command => ({ id, label, checked: view(v), run: () => host.setView(v) });
   const inWindow = (): boolean => !!desktopWindow();
   const native = isMacDesktop() ? new NativeMenus(commands, () => menus) : null;
+  if (isMacDesktop()) document.documentElement.classList.add('is-mac-desktop');
 
   commands.add(
     { id: 'home', label: 'Home', keys: ['Alt+Mod+H'], run: () => host.newChat() },
@@ -132,7 +135,7 @@ export function mountMenus(bar: HTMLElement, host: MenuHost): AppMenus {
     { id: 'zoom-in', label: 'Zoom In', keys: ['Mod+='], run: () => void zoomIn() },
     { id: 'zoom-out', label: 'Zoom Out', keys: ['Mod+-'], run: () => void zoomOut() },
     { id: 'zoom-reset', label: 'Actual Size', keys: ['Mod+0'], run: () => void zoomReset() },
-    { id: 'menus-in-window', label: 'Menus in Window', enabled: isMacDesktop, checked: menusInWindow, run: () => { try { localStorage.setItem(MENUS_IN_WINDOW_KEY, menusInWindow() ? '0' : '1'); } catch { return; } void native?.apply().catch(() => undefined); } },
+    { id: 'desktop-titlebar', label: "Use the Desktop's Titlebar", enabled: () => wantsCustomTitleBar() && onLinux(), checked: desktopTitlebar, run: () => { setDesktopTitlebar(!desktopTitlebar()); host.titlebar(); } },
 
     { id: 'palette', label: 'Command Palette', keys: ['Mod+K', 'Shift+Mod+K'], run: () => host.togglePalette() },
     go('go-chat', 'Chat', 'chat'),
@@ -160,7 +163,7 @@ export function mountMenus(bar: HTMLElement, host: MenuHost): AppMenus {
     { label: 'Edit', items: ['undo', 'redo', '-', 'cut', 'copy', 'paste', 'select-all', '-', 'find', '-', 'compact'] },
     { label: 'View', items: () => ['toggle-sidebar', 'toggle-outputs', 'toggle-terminal',
       { label: 'Agent Programs', items: [...AGENT_PROGRAMS.map(([kind]) => `agent-${kind}`), '-', ...AGENT_PROGRAMS.map(([kind]) => `install-${kind}`)] }, '-',
-      'zoom-in', 'zoom-out', 'zoom-reset', '-', 'toggle-files', 'toggle-browser', 'toggle-background', ...(isMacDesktop() ? ['-', 'menus-in-window'] : [])] },
+      'zoom-in', 'zoom-out', 'zoom-reset', '-', 'toggle-files', 'toggle-browser', 'toggle-background', ...(wantsCustomTitleBar() && onLinux() ? ['-', 'desktop-titlebar'] : [])] },
     { label: 'Go', items: ['home', 'palette', '-', 'go-chat', 'go-projects', 'go-artifacts', 'go-scheduled', 'go-customize'] },
     { label: 'Window', items: ['tab-new', 'tab-close', 'tab-next', 'tab-prev', 'tab-window', '-', 'window-minimize', 'window-zoom'] },
     { label: 'Help', items: () => ['shortcuts', '-', ...(demoList().length ? [{ label: 'Demos', items: demoList().map((d) => demoCommand(d.id)) }, '-'] : []), 'about'] },

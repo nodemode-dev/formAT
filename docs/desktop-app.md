@@ -37,7 +37,7 @@ The desktop app keeps its own data, separate from a FormAT you run from the repo
 
 - **Starting.** A small card with a progress bar shows while the engine starts; the window appears when it is ready, after at least a couple of seconds. If the engine cannot start, a message with the last lines of its log and the log's place appears instead, and the app closes when you dismiss it.
 - **One at a time.** Opening FormAT while it is already open brings the open window forward; a second copy never starts.
-- **Menus.** On macOS the menus are in the system menu bar (View, Menus in Window moves them into the window at once, and back); on Windows and Linux they are in the window's top bar.
+- **Menus and titlebar.** On macOS the menus are only in the system menu bar at the top of the screen, and the window keeps its traffic lights. On Windows and Linux FormAT draws its own titlebar: the top bar holds the menus, its empty space drags the window, a double click maximises or restores it, minimise, maximise and close sit at the far right, and every edge resizes. On Linux, View, Use the Desktop's Titlebar brings back your desktop's own titlebar, with FormAT's menu row under it.
 - **Port.** The engine listens on `127.0.0.1:8490` when that port is free (so agents' MCP settings keep working), otherwise on a free port. Other devices still use 8492.
 - **Links.** Links to other sites, Open link and Open in a new tab open in your default browser.
 - **Downloads.** Downloads and exports are saved to your Downloads folder and shown there.

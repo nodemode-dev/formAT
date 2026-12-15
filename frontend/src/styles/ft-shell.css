@@ -140,6 +140,22 @@
 .ft-topbar > .ft-icon-btn:hover:not(:disabled) { background: var(--surface-raised); }
 .ft-topbar > .ft-icon-btn[aria-pressed="true"], .ft-topbar > .ft-icon-btn[aria-expanded="true"] { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent-color); }
 .ft-topbar-spacer { flex: 1; }
+.has-caption-buttons .ft-topbar { padding-right: 0; }
+.ft-captions { display: flex; align-self: stretch; margin-left: var(--space-2); }
+.ft-captions[hidden] { display: none; }
+.ft-caption-btn { display: grid; place-items: center; width: calc(var(--ft-topbar-h) + var(--space-3)); border: 0; background: transparent; color: var(--text-secondary); cursor: default; }
+.ft-caption-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+.ft-caption-btn.is-close:hover { background: var(--danger); color: var(--text-on-accent); }
+.ft-resize-edges[hidden] { display: none; }
+.ft-resize-edge { position: fixed; z-index: var(--z-overlay); }
+.ft-resize-edge[data-edge="North"] { top: 0; left: 8px; right: 8px; height: 4px; cursor: ns-resize; }
+.ft-resize-edge[data-edge="South"] { bottom: 0; left: 8px; right: 8px; height: 4px; cursor: ns-resize; }
+.ft-resize-edge[data-edge="East"] { top: 8px; bottom: 8px; right: 0; width: 4px; cursor: ew-resize; }
+.ft-resize-edge[data-edge="West"] { top: 8px; bottom: 8px; left: 0; width: 4px; cursor: ew-resize; }
+.ft-resize-edge[data-edge="NorthWest"] { top: 0; left: 0; width: 8px; height: 8px; cursor: nwse-resize; }
+.ft-resize-edge[data-edge="SouthEast"] { bottom: 0; right: 0; width: 8px; height: 8px; cursor: nwse-resize; }
+.ft-resize-edge[data-edge="NorthEast"] { top: 0; right: 0; width: 8px; height: 8px; cursor: nesw-resize; }
+.ft-resize-edge[data-edge="SouthWest"] { bottom: 0; left: 0; width: 8px; height: 8px; cursor: nesw-resize; }
 .ft-crumb { flex: 0 1 auto; min-width: 0; max-width: 220px; height: var(--ctl-md); padding: 0 var(--space-2); border: 0; border-radius: var(--radius); background: transparent; color: var(--text-secondary); font: var(--fs-13) var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .ft-crumb:hover { background: var(--bg-hover); color: var(--text-primary); }
 .ft-crumb-sep { color: var(--text-muted); font-size: var(--fs-13); }

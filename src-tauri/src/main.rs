@@ -212,6 +212,7 @@ fn open_main(handle: &tauri::AppHandle, port: u16, key: &str) {
         .min_inner_size(MIN_LOGICAL.0, MIN_LOGICAL.1)
         .center()
         .theme(Some(Theme::Dark))
+        .decorations(cfg!(target_os = "macos"))
         .background_color(reveal::BACKGROUND)
         .disable_drag_drop_handler()
         .on_navigation(move |target| {

@@ -57,6 +57,9 @@ const UI: Record<string, string> = {
   back: `<path d="M12 5l-5 5 5 5" ${S}/>`,
   play: `<path d="M7 4.5v11l9-5.5z" fill="currentColor"/>`,
   wave: `<path d="M3 10h1.5M6 7v6M9 4.5v11M12 7.5v5M15 6v8M17 9v2" ${S}/>`,
+  capMin: `<path d="M5.5 10h9" ${S}/>`,
+  capMax: `<rect x="5.5" y="5.5" width="9" height="9" rx="1" ${S}/>`,
+  capRestore: `<rect x="5.5" y="7.5" width="7" height="7" rx="1" ${S}/><path d="M7.5 7.5V5.5h7v7h-2" ${S}/>`,
 };
 
 export type UiIcon = keyof typeof UI;
