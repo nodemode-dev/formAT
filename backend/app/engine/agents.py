@@ -18,11 +18,11 @@ ALWAYS_ASK_PREFIXES = ("terminal.",)
 CODE_GROUPS = frozenset({"connector", "plugin", "marketplace", "skill", "schedule"})
 ALWAYS_ASK = frozenset({
     "keys.set", "keys.clear", "tool.approve", "tool.answer", "conversation.allowAll", "conversation.setConnector", "settings.set", "browser.install",
-    "providers.add", "providers.remove", "formcite.pair", "formcite.poll", "formcite.forget",
+    "providers.add", "providers.set", "providers.use", "providers.remove", "formcite.pair", "formcite.poll", "formcite.forget",
     "apps.set", "apps.start", "apps.openChat", "connector.installBundle",
 })
 NOT_CODE = frozenset({"chat.send"})
-SECRET_ARGS = {"keys.set": {"key"}, "providers.add": {"key"},"marketplace.add": {"token"}, "connector.add": {"token", "clientSecret"}, "connector.update": {"token"}}
+SECRET_ARGS = {"keys.set": {"key"}, "providers.add": {"key"}, "providers.set": {"key"}, "marketplace.add": {"token"}, "connector.add": {"token", "clientSecret"}, "connector.update": {"token"}}
 MAP_ARGS = {"connector.add": {"env", "headers"}}
 URL_ARGS = {"connector.add": {"url"}, "marketplace.add": {"source"}}
 _URL = re.compile(r"^(https?|ssh|git)://", re.I)

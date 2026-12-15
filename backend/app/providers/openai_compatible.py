@@ -6,13 +6,10 @@ from typing import Iterator
 import httpx
 
 from app.core import secrets
+from app.providers import providers as setting
 from app.providers.base import Provider, ProviderError, StreamEvent
 
 STOP = {"tool_calls": "tool_use", "function_call": "tool_use", "length": "max_tokens", "stop": "end_turn", "content_filter": "refusal"}
-
-
-def key_name(provider_id: str) -> str:
-    return f"custom:{provider_id}"
 
 
 def _text_of(content) -> str:
@@ -88,14 +85,17 @@ class OpenAICompatibleProvider(Provider):
 
     @property
     def base(self) -> str:
-        return str(self.entry.get("baseUrl") or "").rstrip("/")
+        return str(self.entry.get("base_url") or "").rstrip("/")
+
+    def _key(self) -> str | None:
+        return secrets.api_key(setting.secret_name(self.entry))
 
     def _headers(self) -> dict:
-        key = secrets.api_key(key_name(self.name))
+        key = self._key()
         return {"authorization": f"Bearer {key}"} if key else {}
 
     def configured(self) -> bool:
-        return bool(self.base) and (not self.entry.get("needsKey", True) or bool(secrets.api_key(key_name(self.name))))
+        return bool(self.base) and (not setting.needs_key(self.entry) or bool(self._key()))
 
     def list_models(self, fresh: bool = False) -> list[dict]:
         if self._models is not None and not fresh and time.time() - self._at < 60:
@@ -105,7 +105,7 @@ class OpenAICompatibleProvider(Provider):
             try:
                 r = httpx.get(f"{self.base}/models", headers=self._headers(), timeout=4)
                 r.raise_for_status()
-                names = sorted({str(m.get("id")) for m in (r.json().get("data") or []) if m.get("id")})
+                names = sorted({str(m.get("id")).removeprefix("models/") for m in (r.json().get("data") or []) if isinstance(m, dict) and m.get("id")})
             except (httpx.HTTPError, ValueError) as exc:
                 self._models, self._at = [], time.time()
                 raise ProviderError(f"{self.entry.get('name') or self.name} did not list its models ({exc})") from None

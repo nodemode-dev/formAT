@@ -111,6 +111,8 @@ def set_(key: str, value: object) -> dict:
     if key == "outsideAgents":
         from app.engine import agents
         agents.forget_always()
+    if key == "model":
+        providers.setting.set_active(providers.provider_of(str(value)))
     settings = current()
     events.publish("settings.changed", settings=settings)
     if key == "permissionMode" and value == "auto":
