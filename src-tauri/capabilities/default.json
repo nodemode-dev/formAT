@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The window talks HTTP to its engine; the shell owns the windows, the engine sidecar, downloads, external links and updates. The page the engine serves on 127.0.0.1 is a remote origin to Tauri, so the capability lists that address: on macOS the page sets its menus in the system menu bar (core:default includes the core menu permissions), and the Window and File menus minimize, zoom and close the window; on Windows and Linux the page's own titlebar also drags and resizes the window, reads whether it is maximized and turns the system frame back on for Linux's desktop-titlebar setting. desktop_entry_status and desktop_entry_set say, in a Linux AppImage, whether the app added itself to the applications menu and turn that entry off or on; elsewhere they answer that there is none. ui_scale_get and ui_scale_set read and keep the interface size, which the shell applies as the window's page zoom (set-webview-zoom). open_chat_window opens a chat in another window (labelled chat-n, which gets this same capability) and open_app_window opens an artifact in its own window through the engine's host page; artifact windows (app-*) get no capability at all.",
+  "description": "The window talks HTTP to its engine; the shell owns the windows, the engine sidecar, downloads, external links and updates. The page the engine serves on 127.0.0.1 is a remote origin to Tauri, so the capability lists that address: on macOS the page sets its menus in the system menu bar (core:default includes the core menu permissions), and the Window and File menus minimize, zoom and close the window; on Windows and Linux the page's own titlebar also drags and resizes the window, reads whether it is maximized and turns the system frame back on for Linux's desktop-titlebar setting, which titlebar_get and titlebar_set keep in the app's config folder so the shell builds the window with the right frame before it shows. desktop_entry_status and desktop_entry_set say, in a Linux AppImage, whether the app added itself to the applications menu and turn that entry off or on; elsewhere they answer that there is none. ui_scale_get and ui_scale_set read and keep the interface size, which the shell applies as the window's page zoom (set-webview-zoom). open_chat_window opens a chat in another window (labelled chat-n, which gets this same capability) and open_app_window opens an artifact in its own window through the engine's host page; artifact windows (app-*) get no capability at all.",
   "windows": ["splash", "main", "chat-*"],
   "remote": { "urls": ["http://127.0.0.1:*"] },
   "permissions": [
@@ -18,6 +18,8 @@
     "allow-desktop-entry-set",
     "allow-ui-scale-get",
     "allow-ui-scale-set",
+    "allow-titlebar-get",
+    "allow-titlebar-set",
     "allow-open-chat-window",
     "allow-open-app-window",
     "core:webview:allow-set-webview-zoom"

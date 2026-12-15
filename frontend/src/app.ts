@@ -274,7 +274,7 @@ export class App {
       openDemo: (id) => void this.openDemo(id),
       agentTab: (kind, install) => this.agentTab(kind as ProgramKind, install),
       chatTab: (action) => this.tabs.run(action),
-      titlebar: () => captions.sync(),
+      titlebar: () => captions.sync(true),
     });
     const captions = new CaptionButtons(q(this.shell, '.ft-topbar'), [q(this.shell, '.ft-topbar'), q(this.sidebar.root, '.ft-side-head')]);
     this.tabs = new ChatTabs(this.state, { openChat: (id) => void this.openListed(id).catch(() => undefined), newChat: () => this.newChat(),

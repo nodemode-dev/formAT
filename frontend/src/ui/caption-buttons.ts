@@ -9,19 +9,30 @@ interface Win {
 }
 
 const EDGES: readonly Edge[] = ['North', 'South', 'East', 'West', 'NorthEast', 'NorthWest', 'SouthEast', 'SouthWest'];
-const DESKTOP_TITLEBAR_KEY = 'format.desktopTitlebar';
+type Invoke = (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
+let desktopOn = false;
 const PRESSABLE = 'button, a, input, textarea, select, [role="button"], [role="tab"], [data-cmd], .ft-menubar, .ft-tabs-list';
 
 export const wantsCustomTitleBar = (): boolean => isDesktop() && !/Mac/.test(navigator.platform);
 export const onLinux = (): boolean => /Linux/.test(navigator.platform) && !/Android/.test(navigator.userAgent);
 
+function invoker(): Invoke | null {
+  const internals = (window as unknown as { __TAURI_INTERNALS__?: { invoke?: Invoke } }).__TAURI_INTERNALS__;
+  return typeof internals?.invoke === 'function' ? internals.invoke : null;
+}
+
 export function desktopTitlebar(): boolean {
-  if (!onLinux()) return false;
-  try { return localStorage.getItem(DESKTOP_TITLEBAR_KEY) === '1'; } catch { return false; }
+  return onLinux() && desktopOn;
+}
+
+async function loadDesktopTitlebar(): Promise<void> {
+  const invoke = invoker();
+  if (invoke && onLinux()) desktopOn = (await invoke('titlebar_get').catch(() => false)) === true;
 }
 
 export function setDesktopTitlebar(on: boolean): void {
-  try { localStorage.setItem(DESKTOP_TITLEBAR_KEY, on ? '1' : '0'); } catch { return; }
+  desktopOn = on;
+  void invoker()?.('titlebar_set', { desktop: on }).catch(() => undefined);
 }
 
 function current(): Win | null {
@@ -66,16 +77,16 @@ export class CaptionButtons {
       });
     }
     window.addEventListener('resize', () => { if (this.on) void this.look(); });
-    this.sync();
+    void loadDesktopTitlebar().then(() => this.sync());
   }
 
-  sync(): void {
+  sync(changed = false): void {
     const want = wantsCustomTitleBar() && !desktopTitlebar() && !!current();
     if (want === this.on && this.maximized !== null) return;
     this.on = want;
     if (this.box.hidden === want) this.box.hidden = !want;
     document.documentElement.classList.toggle('has-caption-buttons', want);
-    if (wantsCustomTitleBar()) void current()?.setDecorations(!want).catch(() => undefined);
+    if (changed && wantsCustomTitleBar()) void current()?.setDecorations(!want).catch(() => undefined);
     void this.look();
   }
 
