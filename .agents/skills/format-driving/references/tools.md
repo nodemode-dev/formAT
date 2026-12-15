@@ -909,7 +909,7 @@ Adds the person's own provider that speaks the OpenAI chat completions format. I
 
 ### list_providers
 
-Every model provider: the presets (OpenCode Zen and Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio) and the person's own OpenAI-compatible providers, with which one is in use, each one's address, chosen model and whether its key is set. Use to see the provider presets and the person's own providers, which one is in use, and whether each has its key.
+Every model provider: the presets (OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio) and the person's own OpenAI-compatible providers, with which one is in use, each one's address, chosen model and whether its key is set. Use to see the provider presets and the person's own providers, which one is in use, and whether each has its key.
 
 - read-only · command `providers.list` · params: none
 

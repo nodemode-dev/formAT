@@ -16,7 +16,7 @@ export class ProvidersPane {
 
   constructor(private changed: () => void) {
     this.root = el(`<div class="ft-providers">
-      <p class="ft-set-note">Chat through Claude with your Anthropic key, or through another provider: OpenCode Zen and Go, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio, or your own service that speaks the OpenAI chat format. A provider's models appear in the model menu once its key is set.</p>
+      <p class="ft-set-note">Chat through Claude with your Anthropic key, or through another provider: OpenCode, OpenCode Go, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio, or your own service that speaks the OpenAI chat format. A provider's models appear in the model menu once its key is set.</p>
       <div class="ft-prov-list"></div>
       <section class="ft-prefs-group ft-prov-add">
         <h3 class="ft-prefs-label">Add a provider</h3>

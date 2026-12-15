@@ -11,6 +11,7 @@ from app.providers.base import Provider, ProviderError, StreamEvent
 
 STOP = {"tool_calls": "tool_use", "function_call": "tool_use", "length": "max_tokens", "stop": "end_turn", "content_filter": "refusal"}
 ZEN = "opencode-zen"
+INFERENCE_OPENAI = "/inference/openai/v1"
 ANTHROPIC_VERSION = "2023-06-01"
 MESSAGES_KEEP = ("model", "max_tokens", "system", "messages", "stop_sequences", "temperature")
 
@@ -145,6 +146,15 @@ class OpenAICompatibleProvider(Provider):
     def base(self) -> str:
         return str(self.entry.get("base_url") or "").rstrip("/")
 
+    def url(self, endpoint: str) -> str:
+        if self.name == ZEN and self.base.endswith(INFERENCE_OPENAI):
+            root = self.base[: -len(INFERENCE_OPENAI)]
+            if endpoint == "models":
+                return f"{root}/inference/v1/models"
+            if endpoint == "messages":
+                return f"{root}/inference/anthropic/v1/messages"
+        return f"{self.base}/{endpoint}"
+
     def _key(self) -> str | None:
         return secrets.api_key(setting.secret_name(self.entry))
 
@@ -170,7 +180,7 @@ class OpenAICompatibleProvider(Provider):
         return self._models
 
     def _listed(self) -> dict[str, bool]:
-        r = httpx.get(f"{self.base}/models", headers=self._headers(), timeout=4)
+        r = httpx.get(self.url("models"), headers=self._headers(), timeout=4)
         r.raise_for_status()
         body = r.json()
         rows = body.get("data") or body.get("models") or [] if isinstance(body, dict) else []
@@ -259,7 +269,7 @@ class OpenAICompatibleProvider(Provider):
     def _sse(self, path: str, body: dict, headers: dict, cancel: threading.Event) -> Iterator[dict]:
         label = self.entry.get("name") or self.name
         try:
-            with httpx.stream("POST", f"{self.base}{path}", headers=headers | {"content-type": "application/json"}, json=body,
+            with httpx.stream("POST", self.url(path.strip("/")), headers=headers | {"content-type": "application/json"}, json=body,
                               timeout=httpx.Timeout(600, connect=10)) as res:
                 if res.status_code >= 400:
                     raise ProviderError(f"{label} answered {res.status_code}: {res.read().decode(errors='replace')[:300]}", res.status_code)

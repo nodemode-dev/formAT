@@ -23,7 +23,7 @@ class Preset:
 
 
 PRESETS = (
-    Preset("opencode-zen", "OpenCode Zen", "https://opencode.ai/zen/v1", False),
+    Preset("opencode-zen", "OpenCode", "https://opencode.ai/inference/openai/v1", False),
     Preset("opencode-go", "OpenCode Go", "https://opencode.ai/zen/go/v1", False),
     Preset("anthropic", "Anthropic", "https://api.anthropic.com/v1", False),
     Preset("openai", "OpenAI", "https://api.openai.com/v1", False),

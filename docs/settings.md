@@ -73,9 +73,9 @@ Under Licences, open Third-party notices to read the full licence texts of the s
 
 ## Providers
 
-Besides your Anthropic key and Claude Code, FormAT can answer through other providers. Every one of these is listed from the start: OpenCode Zen, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama (`http://127.0.0.1:11434/v1`) and LM Studio (`http://127.0.0.1:1234/v1`). Paste a key into a provider and Save, and its models appear in the model menu; Ollama and LM Studio need no key, and their address can be changed to another computer on your network.
+Besides your Anthropic key and Claude Code, FormAT can answer through other providers. Every one of these is listed from the start: OpenCode (`https://opencode.ai/inference/openai/v1`), OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama (`http://127.0.0.1:11434/v1`) and LM Studio (`http://127.0.0.1:1234/v1`). Paste a key into a provider and Save, and its models appear in the model menu; Ollama and LM Studio need no key, and their address can be changed to another computer on your network.
 
-- OpenCode Zen sends each model to the endpoint OpenCode serves it on: the GPT models through Responses, the models its list marks Anthropic-compatible through Messages, the rest through chat completions.
+- OpenCode sends each model to the endpoint OpenCode serves it on: the GPT models through Responses, the models its list marks Anthropic-compatible through Messages at `https://opencode.ai/inference/anthropic/v1/messages`, the rest through chat completions. Its model list comes from `https://opencode.ai/inference/v1/models`. A setting saved with the older `/zen/v1` address moves to the new one.
 - Add a provider adds your own service that speaks the OpenAI chat format: a name, its base address (the part before `/chat/completions`), its API key if it needs one, and a model. Its models are named `custom-1/model` and so on.
 - Test asks the provider for its models now and offers them in its Model field. Use makes new chats use that provider's model. Remove takes your own provider and its key away; for a preset it is Reset, which forgets its key, model and changed address.
 - Providers you added before 0.44.0 move into this list on the first start, with their keys.

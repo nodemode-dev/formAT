@@ -101,7 +101,7 @@
 - **Engine:** Python 3.12 and FastAPI on `127.0.0.1:8490`, with a store, an event stream and one module per command group.
 - **Window:** vanilla TypeScript and Vite, with inline SVG icons and no UI framework.
 - **Desktop:** Tauri 2 around the engine frozen with PyInstaller, so the app needs no Python or Node. It starts behind the family's splash and shows the window once the page has drawn. On macOS the menus are only in the system menu bar; on Windows and Linux FormAT draws its own titlebar with the menus inside it, and on Linux View, Use the Desktop's Titlebar brings the desktop's frame back.
-- **Providers:** Claude through your Anthropic key, or OpenCode Zen and Go, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio and your own OpenAI-compatible service, set in Settings, Providers.
+- **Providers:** Claude through your Anthropic key, or OpenCode, OpenCode Go, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio and your own OpenAI-compatible service, set in Settings, Providers.
 - **Tested:** engine tests (the local guard, commands, approvals, chat tree, artifacts, the devices gate, MCP, migrations, versions, release profiles) and a window smoke that loads the built window with no error and no layout shift.
 
 ## Download
