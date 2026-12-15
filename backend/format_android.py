@@ -84,6 +84,11 @@ def start(home: str, dist: str, notices: str) -> str:
     return _HELD["address"]
 
 
+def running() -> bool:
+    thread = _HELD.get("thread")
+    return bool(thread is not None and thread.is_alive())
+
+
 def stop() -> None:
     server = _HELD.get("server")
     if server is not None:

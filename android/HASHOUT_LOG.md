@@ -20,7 +20,7 @@ Sprint contract C5, group A: the layout, versions and engine start are FormPDF's
 
 ## 2. The window key and the engine provider · v0.44.0 (MainActivity.open, Engine.whenReady, EngineProvider)
 
-The key is set with `addDocumentStartJavaScript` limited to the engine's origin, the same `window.__FORMAT_WINDOW_KEY` the desktop shell's initialization script sets. Once the engine answers, `Engine` publishes its address, key and `/mcp` to `EngineProvider`, the family's shared file copied unchanged except its package line (contract C9); the provider is readable only by apps holding the signature permission, so only Form apps signed with the same release key see it.
+The key is set with `addDocumentStartJavaScript` limited to the engine's origin, the same `window.__FORMAT_WINDOW_KEY` the desktop shell's initialization script sets. Once the engine answers, `Engine` publishes its address, key and `/mcp` to `EngineProvider`, the family's shared file copied unchanged except its package line (contract C9). The provider itself answers only callers signed with the same key (`checkSignatures` on the calling uid), so the manifest declares no permission of its own: the earlier `ai.nodemode.form.permission.ENGINE` element made a second Form app fail to install when two apps declared it under different keys. `EngineProvider.clear()` runs when the engine fails to start, when `format_android.running()` turns false (a watch thread polls it every five seconds), and on `Engine.stop()`, so the provider never answers for a dead engine.
 
 ## 3. Shared files arrive in the composer · v0.44.0 (MainActivity.take, hand; Files.read)
 

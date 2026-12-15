@@ -30,7 +30,10 @@ class Engine(private val context: Context) {
                 require(parts.size == 2 && parts[0].startsWith("http://127.0.0.1:")) { "the engine gave no address" }
                 Address(parts[0], parts[1])
             }
-            result.onSuccess { EngineProvider.publish(it.origin, it.key, "/mcp") }
+            result.onSuccess {
+                EngineProvider.publish(it.origin, it.key, "/mcp")
+                watch()
+            }.onFailure { EngineProvider.clear() }
             main.post {
                 outcome = result
                 starting = false
@@ -39,5 +42,22 @@ class Engine(private val context: Context) {
                 calls.forEach { it(result) }
             }
         }
+    }
+
+    private fun watch() {
+        Thread({
+            val module = Python.getInstance().getModule("format_android")
+            while (runCatching { module.callAttr("running").toBoolean() }.getOrDefault(false)) Thread.sleep(WATCH_MS)
+            EngineProvider.clear()
+        }, "format-engine-watch").apply { isDaemon = true }.start()
+    }
+
+    fun stop() {
+        runCatching { Python.getInstance().getModule("format_android").callAttr("stop") }
+        EngineProvider.clear()
+    }
+
+    private companion object {
+        const val WATCH_MS = 5_000L
     }
 }

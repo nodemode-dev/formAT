@@ -9,7 +9,7 @@ FormAT on Android tablets, Samsung DeX, Chromebooks and other large-screen Andro
 | Engine | `backend/` unchanged, run inside the app by Chaquopy (Python 3.13). `backend/format_android.py` starts it on `127.0.0.1` at a free port, in a thread of the app's own process. |
 | Window | `frontend/dist`, served by the engine and shown in an Android WebView. |
 | Window key | The engine hands its key to the app, which gives it only to pages from the engine's own address (a document-start script limited to that origin), as the desktop shell does. |
-| Engine discovery | `EngineProvider` (the family's shared file) answers other Form apps signed with the same key with the engine's address, key and MCP path, guarded by the signature permission `ai.nodemode.form.permission.ENGINE`. |
+| Engine discovery | `EngineProvider` (the family's shared file) answers other Form apps signed with the same key with the engine's address, key and MCP path, and answers nothing to any other app or while the engine is not running. |
 | Shell | `app/src/main/java/ai/nodemode/format/`: `MainActivity` (the WebView, shared files, downloads, the bridge), `Engine` (starts Python once per process), `Files`, `Termux` (the family's shared bridge), `EngineProvider`. |
 | Packages | `backend/requirements_android.txt`. Pillow, lxml, cryptography and cffi come from Chaquopy's repository; pydantic-core, jiter and rpds-py are built by `setup/android_wheels.py`; the rest are pure Python. |
 
