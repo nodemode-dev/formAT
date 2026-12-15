@@ -113,6 +113,20 @@ This table is the human list. The full licence texts (copyright lines, condition
 | tauri-plugin-single-instance 2.5.5 | Apache-2.0 OR MIT | desktop shell: a second launch focuses the running window; every crate it needs was already in `src-tauri/Cargo.lock` |
 | Other Python packages frozen into the engine | MIT: annotated-doc, annotated-types, anyio, attrs, charset-normalizer, docstring-parser, et-xmlfile, filelock, h11, httptools, jiter, jsonschema, jsonschema-specifications, mcp-types, pydantic-core, pyjwt, pyyaml, referencing, rpds-py, truststore, typing-inspection, watchfiles; MIT-0: cffi; MIT OR Apache-2.0: sniffio, uvloop; BSD-3-Clause: click, fsspec, httpcore, httpcore2, httpx2, idna, protobuf, python-dotenv, sse-starlette, websockets; Apache-2.0: flatbuffers, opentelemetry-api; Apache-2.0 OR BSD-2-Clause: packaging; Apache-2.0 OR BSD-3-Clause: cryptography (its wheel bundles OpenSSL 3, Apache-2.0); PSF-2.0: typing-extensions and the CPython runtime | read from the installed metadata of the desktop requirements, 2026-10-23 |
 
+## Android app
+
+The Android app carries its own `THIRD-PARTY-NOTICES.txt`, written on every build by `setup/notices_android.py` from the packages installed for Android, with texts its components do not carry kept in `tools/licence_texts/android/`. It adds, beside the engine's packages above:
+
+| Component | Licence | Where |
+| --- | --- | --- |
+| Chaquopy 17.2.0 and the CPython 3.13 it embeds | MIT; PSF-2.0 | runs the engine inside the app |
+| OpenSSL 3, SQLite 3, bzip2 1.0.8, xz 5.4.6 | Apache-2.0; public domain; bzip2-1.0.6; 0BSD | linked by that runtime |
+| AndroidX AppCompat, Activity, Core, WebKit | Apache-2.0 | the app shell |
+| Kotlin standard library 2.2.21 | Apache-2.0 | the app shell |
+| Pillow, lxml, cryptography, cffi (Chaquopy's Android builds) | MIT-CMU; BSD-3-Clause; Apache-2.0 OR BSD-3-Clause; MIT-0 | engine |
+
+The Android app carries no FFmpeg, no Playwright and no dictation model.
+
 ## FFmpeg source offer
 
 The FFmpeg libraries in Format's desktop release are the unmodified 8.0.3 release named above, built by `setup/build_lgpl_av` (Linux and macOS) or `setup/build_lgpl_av.bat` (Windows, which runs `setup/build_lgpl_ffmpeg_msys2` in MSYS2 with Visual Studio's compiler) with the configure line written there. Every GitHub release of Format attaches that exact source tarball beside the bundles (`setup/ffmpeg_source`). The libraries stay separate shared files inside the frozen engine, and Format's own source and build scripts are public, so a person can build the engine against their own FFmpeg (set `LGPL_FFMPEG_PREFIX` to it before `setup/build_lgpl_av` and `./build_app`).
