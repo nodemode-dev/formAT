@@ -19,7 +19,7 @@ The engine's data lives in the app's private storage (`files/Format`), with the 
 
 - Share text, a PDF or images to FormAT from any app, or open one with FormAT: they arrive attached in the composer.
 - Downloads and exports (documents, slides, the chat's files) go through Android's own save sheet.
-- The window knows its form factor: `window.__FORM_PLATFORM__ = {os: "android", form}` before its first script, where form is `desktop` (at least 1024 dp wide with a mouse or touchpad), `tablet` (at least 600 dp) or `phone`; `form-platform` fires when it changes. Desktop keeps the menu bar, tablet gets touch-sized controls with the menus in one button, phone gets one column.
+- The window knows its form factor: `window.__FORM_PLATFORM__ = {os: "android", form}` before its first script, where form is `desktop` (at least 1024 dp wide with a mouse or touchpad), `tablet` (at least 600 dp) or `phone`; `form-platform` fires when it changes. Every form keeps the full menu row (it scrolls sideways when too narrow); tablet and phone get touch-sized controls, phone gets one column.
 - Resizing a DeX or ChromeOS window, rotating or plugging in a keyboard never reloads the window.
 
 ## Agents

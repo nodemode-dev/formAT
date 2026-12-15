@@ -3,9 +3,8 @@
 .ft-menu-btn:hover, .ft-menu-btn.is-open, .ft-menu-btn:focus-visible { background: var(--bg-tertiary); color: var(--text-primary); outline: none; }
 .is-menu-mnemonics .ft-menu-btn::first-letter { text-decoration: underline; }
 .has-native-menus .ft-menubar, .is-mac-desktop .ft-menubar { display: none; }
-.ft-menu-btn.ft-menu-fold { display: none; place-items: center; }
-.ft-form-tablet .ft-menu-btn:not(.ft-menu-fold), .ft-form-phone .ft-menu-btn:not(.ft-menu-fold) { display: none; }
-.ft-form-tablet .ft-menu-btn.ft-menu-fold, .ft-form-phone .ft-menu-btn.ft-menu-fold { display: inline-grid; }
+.ft-form-tablet .ft-menubar, .ft-form-phone .ft-menubar { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.ft-form-tablet .ft-menubar::-webkit-scrollbar, .ft-form-phone .ft-menubar::-webkit-scrollbar { display: none; }
 :root.ft-form-tablet, :root.ft-form-phone { --ctl: 36px; --ctl-md: 40px; --ctl-lg: 44px; }
 
 .ft-mainmenu { min-width: 232px; max-width: none; max-height: calc(100vh - var(--space-2)); overscroll-behavior: contain; }

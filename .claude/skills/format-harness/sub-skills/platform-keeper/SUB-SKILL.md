@@ -28,7 +28,7 @@ Three surfaces follow sprint contracts shared by every Form app, so their shapes
 - One command list: `frontend/src/ui/app-menu.ts` feeds the in-window menu bar, the macOS global menu (`native-menu.ts`), shortcuts and the palette.
 - macOS: only the global menu bar. No option may bring a menu bar into a window; `is-mac-desktop` hides it in CSS whatever happens.
 - Windows and Linux: the shell opens main and chat windows without a frame; `frontend/src/ui/caption-buttons.ts` adds minimise, maximise and close, drag regions, double-click maximise and resize edges. Linux has View, Use the Desktop's Titlebar.
-- Android: no titlebar; tablets and phones fold the menus into one button (`menubar.ts`, `.ft-menu-fold`).
+- Android: no titlebar; the full menu row, every top-level menu, on every form factor, scrolling sideways on a narrow window (`ft-menubar.css`, `.ft-form-tablet`, `.ft-form-phone`). Never fold it into one button.
 
 ## Android (contract C5, group A)
 
