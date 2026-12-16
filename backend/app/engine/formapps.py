@@ -10,6 +10,7 @@ from pathlib import Path
 
 import httpx
 
+from app.core import formportal_paths
 from app.engine import events, store
 
 KEY = "apps.list"
@@ -49,13 +50,30 @@ def _alive(port: int) -> bool:
         return False
 
 
+def portal_program(app_id: str) -> Path | None:
+    found = formportal_paths.install_path(app_id)
+    if found is None or not found.exists() or not formportal_paths.is_portal_install(app_id, found):
+        return None
+    if found.suffix == ".app" and found.is_dir():
+        mac = found / "Contents" / "MacOS"
+        named = mac / found.stem
+        if named.is_file():
+            return named
+        return next((p for p in sorted(mac.iterdir()) if p.is_file() and os.access(p, os.X_OK)), None) if mac.is_dir() else None
+    if found.is_dir():
+        return next((p for p in sorted(found.iterdir()) if p.is_file() and p.stem.lower() == app_id and os.access(p, os.X_OK)), None)
+    return found if os.access(found, os.X_OK) or found.suffix.lower() == ".exe" else None
+
+
 def listing() -> list[dict]:
     out = []
     for e in entries():
         p = _procs.get(e["id"])
         running = bool(p and p.poll() is None)
         url = _urls.get(e["id"]) if running else None
-        out.append({**e, "started": running, "listening": running or _alive(int(e.get("port") or 0)), "url": url or (f"http://127.0.0.1:{e['port']}/" if e.get("port") else None)})
+        installed = None if e.get("folder") else portal_program(e["id"])
+        out.append({**e, "started": running, "listening": running or _alive(int(e.get("port") or 0)), "url": url or (f"http://127.0.0.1:{e['port']}/" if e.get("port") else None),
+                    "portal": str(installed) if installed else None})
     return out
 
 
@@ -101,9 +119,13 @@ def start(app_id: str, open_folder: str | None = None) -> dict:
         if p and p.poll() is None:
             return {"id": app_id, "url": _urls.get(app_id), "already": True}
     folder = Path(str(e.get("folder") or "")).expanduser()
-    if not e.get("folder") or not folder.is_dir():
-        raise AppError(f"set {e['name']}'s folder first ({e.get('folderHint') or 'where its launcher is'}) with apps.set")
-    words = shlex.split(str(e.get("command") or ""))
+    installed = None if e.get("folder") else portal_program(app_id)
+    if installed is not None:
+        folder, words = installed.parent, [str(installed)]
+    elif not e.get("folder") or not folder.is_dir():
+        raise AppError(f"set {e['name']}'s folder first ({e.get('folderHint') or 'where its launcher is'}) with apps.set, or install it with FormPortal")
+    else:
+        words = shlex.split(str(e.get("command") or ""))
     if not words:
         raise AppError(f"{e['name']} has no start command")
     env = {k: v for k, v in os.environ.items() if not k.startswith(("FORMAT_", "ANTHROPIC_"))}

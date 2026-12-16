@@ -26,12 +26,7 @@ export const isDesktop = (): boolean => '__TAURI_INTERNALS__' in window;
 export const isMacDesktop = (): boolean => isDesktop() && /Mac/.test(navigator.platform);
 export const desktopWindow = (): WindowHandle | null => (isDesktop() ? tauri()?.window?.getCurrentWindow() ?? null : null);
 
-export const MENUS_IN_WINDOW_KEY = 'format.menusInWindow';
-export function menusInWindow(): boolean {
-  try { return localStorage.getItem(MENUS_IN_WINDOW_KEY) === '1'; } catch { return false; }
-}
-
-export const wantsNativeMenus = (): boolean => isMacDesktop() && !menusInWindow();
+export const wantsNativeMenus = (): boolean => isMacDesktop();
 
 export function accelerator(combo: string | undefined): string | null {
   if (!combo) return null;
@@ -65,21 +60,7 @@ export class NativeMenus {
   }
 
   async apply(): Promise<void> {
-    if (menusInWindow()) await this.release();
-    else await this.build();
-  }
-
-  private async release(): Promise<void> {
-    if (this.building) { this.again = true; return; }
-    this.building = true;
-    try {
-      this.items = [];
-      document.documentElement.classList.remove('has-native-menus');
-      await (await (await menuApi()).Menu.default()).setAsAppMenu();
-    } finally {
-      this.building = false;
-      if (this.again) { this.again = false; void this.apply().catch(() => undefined); }
-    }
+    await this.build();
   }
 
   async build(): Promise<void> {

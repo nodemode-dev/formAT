@@ -45,6 +45,7 @@ def workspace_dir() -> Path:
 
 
 DESKTOP = os.environ.get("FORMAT_DESKTOP") == "1"
+ANDROID = os.environ.get("FORMAT_PLATFORM") == "android"
 
 
 NOTICES_NAME = "THIRD-PARTY-NOTICES.txt"
@@ -52,6 +53,8 @@ NOTICES_NAME = "THIRD-PARTY-NOTICES.txt"
 
 def notices_path() -> Path:
     import sys
+    if os.environ.get("FORMAT_NOTICES"):
+        return Path(os.environ["FORMAT_NOTICES"])
     if getattr(sys, "frozen", False):
         return Path(getattr(sys, "_MEIPASS", "")) / NOTICES_NAME
     return REPO_DIR / NOTICES_NAME

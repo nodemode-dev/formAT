@@ -2,6 +2,7 @@ import { run } from '../engine-client/api';
 import { keyHeaders } from '../engine-client/window-key';
 import { el, q, setAttr, setText } from './dom';
 import { ui } from './icons-ft';
+import { onAndroid } from './platform';
 
 export interface BrowserStatus { available: boolean; installed?: boolean; installing?: boolean; note?: string; open: boolean; url: string; title: string; seq: number; error: string; busy: boolean }
 
@@ -136,7 +137,7 @@ export class BrowserPane {
       else delete this.body.dataset.busy;
     }
     const missing = s.available && s.installed === false;
-    const note = !s.available ? 'The built-in browser is not installed. Run ./format install-browser, then restart FormAT.'
+    const note = !s.available ? (onAndroid() ? 'The built-in browser is not available on Android: it needs Chromium, which runs only on a computer.' : 'The built-in browser is not installed. Run ./format install-browser, then restart FormAT.')
       : s.installing ? `${s.note || 'Downloading Chromium'} (about 150 MB, once). This takes a minute or two.`
       : s.error ? s.error
       : missing ? 'The built-in browser needs Chromium, downloaded once (about 150 MB). Sign-ins you make here stay in FormAT.'

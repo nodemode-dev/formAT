@@ -32,6 +32,7 @@ fn build(app: &tauri::AppHandle, label: &str, url: Url, title: &str, with_key: b
         .inner_size(size.0, size.1)
         .min_inner_size(420.0, 320.0)
         .theme(Some(Theme::Dark))
+        .decorations(crate::titlebar::decorated(app) || !with_key)
         .background_color(reveal::BACKGROUND)
         .disable_drag_drop_handler()
         .on_navigation(move |target| {

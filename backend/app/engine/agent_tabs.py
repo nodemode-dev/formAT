@@ -97,6 +97,50 @@ def project_entry(where: Path, kind: str):
     return undo
 
 
+def opencode_entry(where: Path, kind: str):
+    path = where / "opencode.json"
+    value = {"type": "remote", "url": url(), "enabled": True, "headers": headers(kind)}
+    with _lock:
+        try:
+            data = json.loads(path.read_text(encoding="utf-8") or "{}") if path.exists() else {"$schema": "https://opencode.ai/config.json"}
+        except (OSError, ValueError):
+            return lambda: None
+        if not isinstance(data, dict) or not isinstance(data.get("mcp", {}), dict):
+            return lambda: None
+        data.setdefault("mcp", {})[ENTRY] = value
+        _write(path, data)
+
+    def undo() -> None:
+        with _lock:
+            try:
+                now = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                return
+            servers = now.get("mcp") if isinstance(now, dict) else None
+            if not isinstance(servers, dict) or servers.get(ENTRY) != value:
+                return
+            del servers[ENTRY]
+            if not servers and set(now) <= {"mcp", "$schema"}:
+                path.unlink(missing_ok=True)
+            else:
+                _write(path, now)
+    return undo
+
+
+def ollama_model() -> str:
+    from app import providers
+    entry = claude_code.ollama_entry()
+    if entry.get("model"):
+        return str(entry["model"])
+    try:
+        listed = providers.get("ollama").list_models(fresh=True)
+    except providers.ProviderError:
+        listed = []
+    if not listed:
+        raise TabError("Ollama has no model yet: pull one in a terminal (for example ollama pull llama3.2), then choose it in Settings, Providers", 409)
+    return str(listed[0]["display_name"])
+
+
 def private_config(where: Path, kind: str):
     path = where / HIDDEN / f"mcp-{secrets.token_hex(8)}.json"
     _write(path, {"mcpServers": {ENTRY: entry(kind)}})
@@ -112,11 +156,19 @@ def open_program(kind: str, cols: int | None = None, rows: int | None = None) ->
         raise TabError(f"No agent program {kind}; one of {', '.join(claude_code.PROGRAMS)}", 404)
     found = claude_code.located(kind, fresh=True)
     if found.state != "runs":
+        if kind == "ollama" and claude_code.ollama_server():
+            raise TabError("Ollama runs as a server at its address here: choose it in Settings, Providers and chat with its models from the model menu", 409)
         raise TabError(agent_lookup.sentence(found, agent_lookup.install(kind), f"set {claude_code.OVERRIDES[kind][0]} to its path"), 409)
     where = folder(kind)
     words, undo, extra = [found.path], [], {}
     try:
-        if kind == "claude":
+        if kind == "cursor" and Path(found.path).stem.lower() == "cursor":
+            words.append("agent")
+        if kind == "ollama":
+            words += ["run", ollama_model()]
+        elif kind == "opencode":
+            undo.append(opencode_entry(where, kind))
+        elif kind == "claude":
             rel, gone = private_config(where, kind)
             undo.append(gone)
             words += ["--mcp-config", rel]

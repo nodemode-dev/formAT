@@ -3,6 +3,7 @@ import logging
 import os
 import secrets
 import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
@@ -18,9 +19,25 @@ from app.harness import content, prompt
 
 log = logging.getLogger("format.claude_code")
 KEEP_ENV = frozenset({"CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CONFIG_DIR"})
-PROGRAMS = ("claude", "codex", "cursor", "antigravity", "grok")
+PROGRAMS = ("claude", "codex", "opencode", "grok", "cursor", "antigravity", "ollama")
 OVERRIDES = {"claude": ("FORMAT_CLAUDE_BIN",), "codex": ("FORMAT_CODEX_BIN",), "cursor": ("FORMAT_CURSOR_BIN",), "antigravity": ("FORMAT_ANTIGRAVITY_BIN",),
-             "grok": ("FORMAT_GROK_BIN",)}
+             "grok": ("FORMAT_GROK_BIN",), "opencode": ("FORMAT_OPENCODE_BIN",), "ollama": ("FORMAT_OLLAMA_BIN",)}
+
+
+def _again(key: str, title: str | None = None, names: tuple | None = None) -> None:
+    spec = dict(agent_lookup.PROGRAMS[key])
+    had_title, had_names = spec.pop("title"), spec.pop("names")
+    agent_lookup.register(key, title or had_title, names or had_names, **spec)
+
+
+_again("cursor", names=("cursor-agent", "agent", "cursor"))
+_again("antigravity", names=("agy", "antigravity"))
+_again("grok", title="Grok Build")
+agent_lookup.register("opencode", "OpenCode", ("opencode",), setting="opencodeBin", install="curl -fsSL https://opencode.ai/install | bash",
+                      install_windows="npm install -g opencode-ai", home=(".opencode/bin",), windows=("home:.opencode/bin",))
+agent_lookup.register("ollama", "Ollama", ("ollama",), setting="ollamaBin",
+                      install="brew install ollama" if sys.platform == "darwin" else "curl -fsSL https://ollama.com/install.sh | sh",
+                      install_windows="winget install --id Ollama.Ollama", windows=("local:Programs/Ollama",))
 ALLOW_NAMES = {"Bash": "bash", "Write": "write", "Edit": "edit", "MultiEdit": "edit", "NotebookEdit": "edit"}
 FILE_TOOLS = {"Bash", "Write", "Edit", "MultiEdit", "NotebookEdit"}
 MODES = {"ask": "manual", "auto": "acceptEdits", "plan": "plan"}
@@ -88,7 +105,22 @@ def programs(fresh: bool = False) -> dict:
     for kind in PROGRAMS:
         row = info(fresh) if kind == "claude" else _answer(kind)
         out[kind] = row | {"title": agent_lookup.PROGRAMS[kind]["title"], "signedIn": None}
+    if not out["ollama"].get("installed") and ollama_server():
+        out["ollama"] |= {"installed": True, "finding": "server", "said": f"An Ollama server answers at {ollama_entry()['base_url']}; FormAT asks it as a provider."}
     return out
+
+
+def ollama_entry() -> dict:
+    return providers.setting.find(providers.setting.load(), "ollama") or {}
+
+
+def ollama_server() -> bool:
+    import httpx
+    base = str(ollama_entry().get("base_url") or "").rstrip("/")
+    try:
+        return bool(base) and httpx.get(f"{base}/models", timeout=1.5).status_code < 400
+    except httpx.HTTPError:
+        return False
 
 
 def route(settings: dict) -> str:

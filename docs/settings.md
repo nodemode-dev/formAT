@@ -73,10 +73,12 @@ Under Licences, open Third-party notices to read the full licence texts of the s
 
 ## Providers
 
-Besides your Anthropic key and Claude Code, FormAT can answer through any service that speaks the OpenAI chat format: OpenAI, OpenRouter, Groq, Mistral, Together, LM Studio, or a server of your own. Ollama on this computer is listed from the start at `http://127.0.0.1:11434/v1`; start Ollama and its models appear.
+Besides your Anthropic key and Claude Code, FormAT can answer through other providers. Every one of these is listed from the start: OpenCode (`https://opencode.ai/inference/openai/v1`), OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama (`http://127.0.0.1:11434/v1`) and LM Studio (`http://127.0.0.1:1234/v1`). Paste a key into a provider and Save, and its models appear in the model menu; Ollama and LM Studio need no key, and their address can be changed to another computer on your network.
 
-- Add a provider with a short name (used in model ids as `name/model`), the name to show, its base address (the part before `/chat/completions`), its API key if it needs one, and optionally the models to offer. Without a list, FormAT reads the service's `/models`.
-- Test asks the service for its models now. Remove takes a provider and its key away; for Ollama it is Reset, back to the default address.
+- OpenCode sends each model to the endpoint OpenCode serves it on: the GPT models through Responses, the models its list marks Anthropic-compatible through Messages at `https://opencode.ai/inference/anthropic/v1/messages`, the rest through chat completions. Its model list comes from `https://opencode.ai/inference/v1/models`. A setting saved with the older `/zen/v1` address moves to the new one.
+- Add a provider adds your own service that speaks the OpenAI chat format: a name, its base address (the part before `/chat/completions`), its API key if it needs one, and a model. Its models are named `custom-1/model` and so on.
+- Test asks the provider for its models now and offers them in its Model field. Use makes new chats use that provider's model. Remove takes your own provider and its key away; for a preset it is Reset, which forgets its key, model and changed address.
+- Providers you added before 0.44.0 move into this list on the first start, with their keys.
 - Each provider's models are a submenu of the model menu. Tools, artifacts and documents work with models that can call tools; web search, thinking and long-chat summaries are Anthropic features and are off for these models.
 - Keys are kept in FormAT's key file like the Anthropic key, and never come back to the window.
 

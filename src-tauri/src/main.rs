@@ -19,6 +19,7 @@ mod engine_start;
 mod reveal;
 #[cfg(target_os = "linux")]
 mod system_wayland;
+mod titlebar;
 mod ui_scale;
 mod windows;
 #[cfg(windows)]
@@ -212,6 +213,7 @@ fn open_main(handle: &tauri::AppHandle, port: u16, key: &str) {
         .min_inner_size(MIN_LOGICAL.0, MIN_LOGICAL.1)
         .center()
         .theme(Some(Theme::Dark))
+        .decorations(titlebar::decorated(handle))
         .background_color(reveal::BACKGROUND)
         .disable_drag_drop_handler()
         .on_navigation(move |target| {
@@ -282,7 +284,7 @@ fn main() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(windows::quick_entry_plugin())
         .manage(Backend(Mutex::new(None)))
-        .invoke_handler(tauri::generate_handler![reveal::app_ready, desktop_entry_status, desktop_entry_set, ui_scale::ui_scale_get, ui_scale::ui_scale_set, windows::open_chat_window, windows::open_app_window])
+        .invoke_handler(tauri::generate_handler![reveal::app_ready, desktop_entry_status, desktop_entry_set, ui_scale::ui_scale_get, ui_scale::ui_scale_set, titlebar::titlebar_get, titlebar::titlebar_set, windows::open_chat_window, windows::open_app_window])
         .on_page_load(|webview, _payload| {
             if webview.label() == "main" {
                 ui_scale::apply(webview);

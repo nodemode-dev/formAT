@@ -557,7 +557,7 @@ Starts the person's login shell in a real terminal (default folder: the workspac
 
 ### open_agent_program
 
-Starts an agent program (Claude Code, Codex, Cursor, Antigravity or Grok) in a new terminal tab, in its own folder under the workspace, and returns the tab. Each program gets FormAT as an MCP server for that tab (entry format_tab, with the agent key), taken out when the tab closes: Claude Code through --mcp-config, Codex through -c overrides, Grok, Cursor and Antigravity through their project file in the tab's folder (.mcp.json, .cursor/mcp.json, .agents/mcp_config.json), merged with what is there. Refused when the program is not installed or does not start; claudecode.status says which are. Use only when the person asks to start Claude Code, Codex, Cursor, Antigravity or Grok in a terminal tab.
+Starts an agent program (Claude Code, Codex, OpenCode, Grok Build, Cursor, Antigravity, or Ollama running its chosen model) in a new terminal tab, in its own folder under the workspace, and returns the tab. Each agent gets FormAT as an MCP server for that tab (entry format_tab, with the agent key), taken out when the tab closes: Claude Code through --mcp-config, Codex through -c overrides, OpenCode through opencode.json, Grok Build, Cursor and Antigravity through their project file in the tab's folder (.mcp.json, .cursor/mcp.json, .agents/mcp_config.json), merged with what is there. Refused when the program is not installed or does not start; claudecode.status says which are. Use only when the person asks to start Claude Code, Codex, Cursor, Antigravity or Grok in a terminal tab.
 
 - changes state · command `terminal.program` · params: `kind` string, `cols?` integer, `rows?` integer
 
@@ -903,27 +903,39 @@ The plugins installed in Format: each bundles skills, commands (installed as ski
 
 ### add_provider
 
-Adds or updates a provider that speaks the OpenAI chat completions format (OpenAI, OpenRouter, Groq, Mistral, Together, LM Studio, a server of your own). Its models appear in the model menu as id/model. Use only when the person asks to add or change a model provider, with its base address and key.
+Adds the person's own provider that speaks the OpenAI chat completions format. Its models appear in the model menu as [id]/[model]; the answer gives the new id. Use only when the person asks to add their own OpenAI-compatible provider, with its address and key.
 
-- changes state · command `providers.add` · params: `id` string, `name?` string, `baseUrl` string, `key?` string, `models?` array, `tools?` boolean
+- changes state · command `providers.add` · params: `name` string, `baseUrl` string, `key?` string, `model?` string, `models?` array, `tools?` boolean
 
 ### list_providers
 
-Model providers besides Anthropic: Ollama on this computer and every endpoint the person added that speaks the OpenAI chat completions format, with whether each has its key. Use to see Ollama and the OpenAI-compatible endpoints the person added, and whether each has its key.
+Every model provider: the presets (OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio) and the person's own OpenAI-compatible providers, with which one is in use, each one's address, chosen model and whether its key is set. Use to see the provider presets and the person's own providers, which one is in use, and whether each has its key.
 
 - read-only · command `providers.list` · params: none
 
 ### remove_provider
 
-Removes a provider the person added and its saved key. Ollama goes back to its default address instead. Use only when the person asks to remove a provider they added.
+Removes one of the person's own providers and its saved key. For a preset it forgets the key, the model and a changed address instead. Use only when the person asks to remove a provider they added or forget a preset's key.
 
 - changes state · command `providers.remove` · params: `id` string
 
+### set_provider
+
+Changes one provider: its key, its model, and for Ollama, LM Studio and the person's own providers its address. Use only when the person asks to change a provider's key, model or address.
+
+- changes state · command `providers.set` · params: `id` string, `key?` string, `model?` string, `baseUrl?` string, `name?` string, `models?` array, `tools?` boolean
+
 ### test_provider
 
-Reads the provider's model list now and says how many models it offers, or why it could not. Use after add_provider, to check the endpoint answers and lists models.
+Reads the provider's model list now and says how many models it offers, with their names, or why it could not. Use after add_provider or set_provider, to check the provider answers and to see its model names.
 
 - read-only · command `providers.test` · params: `id` string
+
+### use_provider
+
+Makes this provider the one new chats use: the chat model becomes its chosen model, or the first one it lists. Use only when the person asks to chat through a given provider.
+
+- changes state · command `providers.use` · params: `id` string
 
 ### get_sandbox_status
 

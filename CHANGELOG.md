@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.44.0 · 2026-12-15
+
+- New: FormAT for Android 14 and newer, on tablets, Samsung DeX, Chromebooks and phones. The same engine and window run inside the app: a desktop layout with a mouse, a touch-sized one on tablets, and one column on phones, each with the full menu row. Share text, PDFs or images to FormAT and they arrive in the composer; exports go through Android's save sheet.
+- New: Settings, Providers lists OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama and LM Studio from the start. Paste a key, pick a model (Test lists them), and Use makes new chats use it. Add a provider adds your own OpenAI-compatible service. Providers you added before move into the list with their keys.
+- New: OpenCode's models each go to the endpoint OpenCode serves them on (its current inference addresses), so its GPT and Claude models work with tools as well as the rest.
+- New: the terminal's Agents menu adds OpenCode and Ollama, names Grok Build, lists what it found first and the rest under Not found with their install line, and offers the providers that are ready. On Android it lists your providers and the agents Termux has, or the two steps that let FormAT start them.
+- New: on Windows and Linux FormAT draws its own titlebar with the menus, minimise, maximise and close, and resizes from every edge. On Linux, View, Use the Desktop's Titlebar brings back your desktop's frame. On macOS the menus are only in the menu bar; Menus in Window is gone.
+- New: Form apps that FormPortal installed start from the Form apps pane without setting a folder, also when FormPortal uses an apps folder of your own.
+- Not available on Android: the built-in browser, local dictation and Claude Code as the chat engine.
+- Not checked for this version: the Android app was not built or run here (FormCompiler builds it); the titlebar was compiled (cargo check on Linux) but not run in a desktop session; nothing was run on macOS or Windows; OpenCode and the other hosted providers were checked against a stand-in server only.
+
 ## 0.43.0 · 2026-12-12
 
 - New: pages Claude publishes can show live data from your connectors. The first time a page calls a connector tool you are asked once, and the page can call that tool again until you delete it.

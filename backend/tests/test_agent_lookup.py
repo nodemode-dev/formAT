@@ -11,6 +11,7 @@ from conftest import AGENT_CALLS, REPO
 
 LOOKUP = "backend/app/engine/agent_lookup.py"
 FIVE = ["claude", "codex", "cursor", "antigravity", "grok"]
+SEVEN = ["claude", "codex", "opencode", "grok", "cursor", "antigravity", "ollama"]
 
 
 def _agents():
@@ -55,8 +56,8 @@ def test_the_status_reports_the_five_agent_programs_and_starts_only_stand_ins(ap
     before = len(AGENT_CALLS.read_text(encoding="utf-8").splitlines()) if AGENT_CALLS.exists() else 0
     status = importlib.import_module("app.engine.commands").dispatch("claudecode.status", {})
     programs = status["programs"]
-    assert list(programs) == FIVE
-    assert [programs[k]["title"] for k in FIVE] == ["Claude Code", "Codex", "Cursor", "Antigravity", "Grok"]
+    assert list(programs) == SEVEN
+    assert [programs[k]["title"] for k in SEVEN] == ["Claude Code", "Codex", "OpenCode", "Grok Build", "Cursor", "Antigravity", "Ollama"]
     for kind, name in zip(FIVE, ("claude", "codex", "cursor-agent", "agy", "grok")):
         row = programs[kind]
         assert row["finding"] == "runs" and row["installed"] is True and row["version"] == "0.0.0", row
