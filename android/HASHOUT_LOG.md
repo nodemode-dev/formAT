@@ -33,3 +33,9 @@ A download of an engine address is fetched by the app with the window key, stage
 ## 5. Termux · v0.44.0 (Termux, Bridge.termuxState, termuxAllow, termuxProbe, termuxRun)
 
 `Termux.kt` is the family's shared bridge copied unchanged except its package line (contract C5). The bridge only exposes it to the engine's own page: state, the permission request, the probe (which agents Termux reports on its PATH) and starting one agent in a Termux session.
+
+## 6. The Chaquopy runtime has a second source and a pinned hash · v0.44.1 (setup/android_wheels.py target, runtime)
+
+kind: fix · logged: v0.44.1 · 2026-12-16
+
+In the first suite release run, 37 Android builds fetched the same Chaquopy runtime zip from Maven Central at once, and Maven Central answered 429 Too Many Requests, so FormAT's APK was not built. `target()` now tries Maven Central and then Google's mirror of it, which serves the identical file, and refuses either copy unless its SHA-256 matches the one pinned for Chaquopy's Python 3.13.16-0.

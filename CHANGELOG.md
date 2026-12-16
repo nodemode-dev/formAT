@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.44.1 · 2026-12-16
+
+A small fix release.
+
+### Fixed
+
+- The Android app builds again: the build fetches Android's Python runtime from a second source when the first is busy, and checks that both serve the same file.
+
 ## 0.44.0 · 2026-12-15
 
 - New: FormAT for Android 14 and newer, on tablets, Samsung DeX, Chromebooks and phones. The same engine and window run inside the app: a desktop layout with a mouse, a touch-sized one on tablets, and one column on phones, each with the full menu row. Share text, PDFs or images to FormAT and they arrive in the composer; exports go through Android's save sheet.
