@@ -19,6 +19,6 @@ The repository carries the tests CI runs: the engine tests in `backend/tests` (`
 
 ## Gotchas
 
-- A sandbox or corporate proxy can refuse `ws://` to a LAN address with its own 403; clear the proxy variables or launch Chromium with `--no-proxy-server` when checking paired devices.
+- A sandbox or corporate proxy can refuse a ws:// connection to a LAN address with its own 403; clear the proxy variables or launch Chromium with `--no-proxy-server` when checking paired devices.
 - The sidebar defers row moves until input; a check waiting for a new row must press a key or touch first.
 - Stop engines and servers from earlier runs with anchored patterns before starting new ones, or a stale engine answers on 8490.
