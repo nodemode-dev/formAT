@@ -18,7 +18,9 @@
 2. `CHANGELOG.md`: what changed for people using Format, then an Engine line with new commands and the command count.
 3. README, CLAUDE.md, NOTICE.md (any new dependency with its licence) and the manual in `docs/` where the change shows.
 4. `./format agents sync` if any command changed; `./format agents sync --check` must then exit 0.
-5. The checks in [Checks](Checks.md).
+5. The checks in [[Checks]].
+
+The last release commit, `chore(release): 0.44.1, the Android build fetches Chaquopy's runtime from a second source` (`git show --stat 4ed81a7`), touched exactly the sites listed above: `CHANGELOG.md`, `README.md`, both HASHOUT logs, `backend/app/__init__.py`, `frontend/package.json`, `frontend/package-lock.json`, `frontend/src/version.ts`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` and `src-tauri/tauri.conf.json`.
 
 ## Commits and tags
 
@@ -28,9 +30,9 @@ Conventional Commits, authored as nodemode-ai:
 git -c user.name=nodemode-ai -c user.email=mackin@nodemode.ai commit -m "feat(engine): ..." -m "body"
 ```
 
-Usually three per release: `feat(engine)`, `feat(window)` and `chore(release): vX.Y.Z`. See [`BRANCHING.md`](../../BRANCHING.md). Every commit has one author and committer, `nodemode-ai <mackin@nodemode.ai>`, and no `Co-Authored-By` or `Claude-Session` trailers.
+Usually three per release: `feat(engine)`, `feat(window)` and `chore(release): X.Y.Z, <what it is>` (recent release subjects carry no v, for example `chore(release): 0.44.1, ...`). The work lands on a `feat/...` or `fix/...` branch and reaches main through a pull request merged with a merge commit (the owner's fpush flow), as the last releases did (`Merge pull request #26`, `#27`). See `.docs/BRANCHING.md`. Every commit has one author and committer, `nodemode-ai <mackin@nodemode.ai>`, and no `Co-Authored-By` or `Claude-Session` trailers.
 
-**Releases.** Format builds nothing in this repository. After the version bump lands on main, push a branch `compile_vX.Y.Z` cut from that commit. CI runs on it, and formcompiler (`nodemode-dev/formcompiler`) picks it up on its next 8-hourly watch run, or at once when its watch is run by hand. It builds macOS, Linux and Windows bundles and opens a draft release `format-vX.Y.Z` on formcompiler's release page. Review the draft, then publish it there.
+**Releases.** Format builds nothing in this repository. After the version bump lands on main, push a branch `compile_vX.Y.Z` cut from that commit. CI runs on it, and formcompiler (the nodemode-dev/formcompiler repository) picks it up on its next 8-hourly watch run, or at once when its watch is run by hand. It builds macOS, Linux and Windows bundles and opens a draft release `format-vX.Y.Z` on formcompiler's release page (its formai-build workflow). The Android APK comes from formcompiler's experimental android extra, which runs `setup/build_android`; v0.44.0 and v0.44.1 note the APK as not built or run here. Review the draft, then publish it there.
 
 ## Hand-back
 
