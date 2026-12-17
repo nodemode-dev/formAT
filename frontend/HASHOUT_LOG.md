@@ -933,6 +933,13 @@ The compact build drops the root svg's fixed `width="1024" height="1024"` so the
 
 ## package.json · dependency pins {#package-json}
 
+### package.json · Vite 8.3.8, the network-exposed dev server advisory
+- refers-to: package.json :: `devDependencies.vite`; package-lock.json (written by `npm install --save-exact vite@8.3.8`, not by hand)
+- kind: rationale
+- logged: no version · 2026-12-16 (a dependency change on main)
+
+GHSA-p4f5-76q4-ffq7 (critical): Vite 8.3.0 to 8.3.6 lets a dev server exposed to the network run code sent to it, and the pin was 8.3.5 (the entry below), so CI's `npm audit` failed. The window's dev server is never exposed (`server.host` is false) and Vite does not ship in the app, so users were never at risk; the family rule is zero findings. The pin moves to 8.3.8, the newest 8.3 release, not to 8.4.x as `npm audit fix --force` offers, so the build tool stays on the minor the window was built and checked with. npm moved rolldown and its bindings 1.2.15 to 1.2.19 with it. After: a clean `npm ci` and `npm audit` report 0 vulnerabilities, `npm run typecheck` and `npm run build` are clean, and `python setup/notices.py --check` passes.
+
 ### package.json · markdown-it 15.0.3 and Vite 8.3.5, zero npm audit findings
 - refers-to: package.json :: `dependencies.markdown-it`, `devDependencies.vite`; package-lock.json (written by `npm install`, not by hand)
 - kind: rationale
