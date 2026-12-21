@@ -79,6 +79,7 @@ def _env(provider: str) -> str | None:
 
 
 def _kept(provider: str) -> bool:
+    _start()
     return key_index.summary(provider)[0] or bool(_read().get(provider))
 
 
@@ -135,6 +136,7 @@ def store() -> str:
 
 def hint(provider: str) -> str | None:
     with _lock:
+        _start()
         kept, last = key_index.summary(provider)
         key = None if kept else _read().get(provider) or _env(provider)
     if kept:

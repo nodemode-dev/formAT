@@ -1730,4 +1730,6 @@ Every key, FormCite's token included, was in plain text in secrets.json (0600). 
 
 Status must never raise a password prompt, so `has`, `source` and `hint` answer from keys.json (name and last four characters). Only a feature about to use a key calls `api_key`, and only when keys.json names it. A refusal is an error that says so and is not remembered. A saved key still wins over .env and the environment, as before; the family's other apps put the environment first. FormCite's status does use its token, so opening that pane while paired may ask the store once a session.
 
+The first status question of a run calls `adopt`, which lists the saved names once per install and marks keys.json with `.adopted`. Without it an install whose store already held keys showed them as missing until Settings opened, or for good when another key was used first. The settings folder is set (`_start`) before any status question, because the names come from the store.
+
 On Android the sealing key is 32 bytes wrapped by the Android Keystore (SecretKey.kt, the family's copy with this package's name). The tests name keyring's fail backend, or a test run on a Mac would write to the person's own Keychain.
