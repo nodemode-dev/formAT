@@ -142,10 +142,10 @@ def test_the_stdio_relay_says_how_to_start_format_when_no_engine_answers(engine)
     lines = [
         {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "family-test", "version": "1"}}},
         {"jsonrpc": "2.0", "method": "notifications/initialized"},
-        {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}},
+        {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": READ_TOOL[0], "arguments": READ_TOOL[1]}},
     ]
     replies = relay(lines, env, wanted=2)
-    assert "start Format with ./format" in replies[2]["error"]["message"]
+    assert replies[2]["result"]["isError"] and "start Format with ./format" in replies[2]["result"]["content"][0]["text"]
 
 
 def relay(lines, env, wanted, timeout=60):

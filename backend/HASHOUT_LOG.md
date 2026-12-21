@@ -1702,3 +1702,14 @@ The dock's entries follow sprint contract C3: Claude Code, Codex, OpenCode, Grok
 - logged: 0.45.0 · 2026-12-21
 
 The old "Apt mirror fallback" step deleted the runner's own fastest mirror and pinned one slow one, so `playwright install --with-deps` could take many minutes. formcompiler's `actions/linux-packages` measures the mirrors from the runner and keeps Playwright 1.63.0's browser between runs. The other jobs install no Linux packages.
+
+### engine_start.py, format_engine.py, app/mcp_stdio.py, app/core/instance.py · run mcp from the engine, and a start that cannot hang on WMI
+- refers-to: engine_start.py `prepare`, `no_wmi`, `watch_start`, `check`; format_engine.py `mcp`, `main`, `serve`; app/mcp_stdio.py `base`, `data_folder`, `NotRunning`, `_bring_up`, `catalogue`, `run`; app/core/instance.py `claim` (port), `running_port`; setup/agents.py `launch`; format, format.bat; tests/test_f3_mcp.py
+- kind: feature
+- logged: 0.45.0 · 2026-12-21
+
+`engine_start.py` is the family's file, the same in every app, so change it everywhere or nowhere. `prepare()` is the first call in `main`: on Windows it stops `platform` asking WMI, which has no time limit and hung the start on a PC whose WMI never answers, and it turns `run mcp`, `mcp` and `--mcp` into one word. `watch_start` writes the stuck line to the engine log after 30 seconds.
+
+The packaged engine had no way in to `mcp_stdio`. `mcp()` runs it with the app's own data folder and without taking the lock or making the folder. `tools/list` asks the running engine first and falls back to the command registry in the same process, so an agent can read the list while FormAT is closed; the fallback is not kept, so the running engine's list wins once it is there. A tool call with nothing listening opens the app beside the engine once (never when FORMAI_MCP_NO_OPEN is 1) and waits up to 60 seconds, else says how to start it. Only a refused connection counts as not running: a call that broke half way is never sent again. The engine takes any free port when 8490 is taken, so `claim` writes the port in engine.lock and the bridge reads it there. The launchers pass the repository's data folder, as before.
+
+tests/test_f3_mcp.py pinned `tools/list` failing without an engine; it now pins the same sentence on a tool call.

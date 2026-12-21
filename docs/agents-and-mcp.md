@@ -4,7 +4,7 @@ While FormAT runs it is an MCP server, so coding agents can use it: ask Claude i
 
 | Transport | Address |
 | --- | --- |
-| stdio | `./format mcp` (a bridge to the running engine; what this repository's agent files use) |
+| stdio | `./format run mcp`, or `format-engine run mcp` in an installed app (`mcp` and `--mcp` still work). It lists its tools on its own and hands tool calls to the running FormAT; `./format run mcp --check` prints one line with the version and the number of tools |
 | Streamable HTTP | `http://127.0.0.1:8490/mcp`, with the header `x-format-agent-key` |
 
 ## The agent key

@@ -14,6 +14,8 @@ import subprocess
 import threading
 from pathlib import Path
 
+import engine_start
+
 APP_DIR_NAME = "Format"
 
 
@@ -260,7 +262,22 @@ def selfcheck() -> int:
     return 0 if ok else 1
 
 
+def mcp() -> int:
+    os.environ.setdefault("FORMAT_DESKTOP", "1")
+    os.environ.setdefault("FORMAT_DATA_DIR", str(app_data_dir()))
+    from app import mcp_stdio
+    from app.core import startup
+
+    def open_app() -> bool:
+        beside = startup.app_beside(Path(sys.executable)) if getattr(sys, "frozen", False) else None
+        return beside is not None and startup.open_app(beside)
+
+    return mcp_stdio.run("open FormAT" if getattr(sys, "frozen", False) else "", open_app)
+
+
 def main() -> int:
+    if engine_start.prepare():
+        return mcp()
     if "--selfcheck" in sys.argv:
         prepare_env()
         return selfcheck()
@@ -282,6 +299,7 @@ def serve() -> int:
     except OSError as err:
         print(f"FormAT cannot use its data folder: {err}", file=sys.stderr, flush=True)
         return 5
+    starting = engine_start.watch_start("format")
     from app.core import instance, startup
     log = logging.getLogger("format")
     log.info("engine started, pid %s, data folder %s", os.getpid(), data)
@@ -314,6 +332,7 @@ def serve() -> int:
     if window_key.stdout_mode():
         sys.stdout.write(window_key.LINE + window_key.KEY + "\n")
         sys.stdout.flush()
+    starting.set()
     try:
         uvicorn.run(fastapi_app, host="127.0.0.1", port=int(os.environ["FORMAT_PORT"]), log_level="info")
     finally:
