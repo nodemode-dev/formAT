@@ -11,6 +11,7 @@ import { Palette } from './ui/palette';
 import { type OutputFile, SidePanel, type Used } from './ui/side-panel';
 import type { TaskItem } from './ui/tool-cards';
 import { Sidebar } from './ui/sidebar';
+import { SidebarSeam } from './ui/sidebar-seam';
 import { AGENT_PROGRAMS, TerminalDock, type ProgramKind } from './ui/terminal-dock';
 import { ArtifactPanel } from './ui/artifact-panel';
 import { ChatTabs } from './ui/chat-tabs';
@@ -45,6 +46,7 @@ export class App {
   readonly state = new AppState();
   private shell: HTMLElement;
   private sidebar: Sidebar;
+  private seam: SidebarSeam;
   private composer: Composer;
   private chat: ChatView;
   private dock: TerminalDock;
@@ -88,6 +90,7 @@ export class App {
           <button type="button" class="ft-icon-btn ft-apps-toggle" aria-label="Form apps" title="Form apps beside the chat">${ui('projects')}</button>
           <button type="button" class="ft-icon-btn ft-files-toggle" aria-label="Files" title="Files in this chat's folder">${ui('folder')}</button>
           <button type="button" class="ft-icon-btn ft-panel-toggle" aria-label="Outputs" title="Outputs (${modKey}.)">${ui('outputs')}</button>
+          <button type="button" class="ft-icon-btn ft-settings-open" data-prefs-open aria-label="Settings" aria-haspopup="dialog" aria-expanded="false" title="Settings (${modKey},)">${ui('settings', 16)}</button>
         </header>
         <div class="ft-tabs-slot"></div>
         <div class="ft-body"><div class="ft-center"></div></div>
@@ -196,6 +199,8 @@ export class App {
     ], (id) => void this.openChat(id));
 
     this.shell.insertBefore(this.sidebar.root, this.shell.firstChild);
+    this.seam = new SidebarSeam((open) => this.toggle('sidebar', open));
+    this.shell.appendChild(this.seam.root);
     const center = q(this.shell, '.ft-center');
     center.appendChild(this.chat.root);
     this.scheduledView = new ScheduledView(this.state, { openChat: (id) => void this.openChat(id) });
@@ -239,6 +244,7 @@ export class App {
       void this.appsPane.show();
     });
     q(this.shell, '.ft-term-toggle').addEventListener('click', () => this.toggle('term'));
+    q(this.shell, '.ft-settings-open').addEventListener('click', () => this.openSettings());
     q(this.shell, '.ft-bg-toggle').addEventListener('click', (e) => this.background.toggle(e.currentTarget as HTMLElement));
     q(this.shell, '.ft-title-btn').addEventListener('click', (e) => this.titleMenu(e.currentTarget as HTMLElement));
     q(this.shell, '.ft-crumb').addEventListener('click', () => {
@@ -618,6 +624,7 @@ export class App {
   }
 
   private syncToggles(): void {
+    this.seam.sync();
     setAttr(q(this.shell, '.ft-panel-toggle'), 'aria-pressed', String(this.layout('panel') === 'open'));
     setAttr(q(this.shell, '.ft-term-toggle'), 'aria-pressed', String(this.layout('term') === 'open'));
   }

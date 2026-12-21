@@ -1404,3 +1404,31 @@ The Android app sets `window.__FORM_PLATFORM__` before the first script (sprint 
 - logged: 0.44.0 · 2026-12-15
 
 The app's bridge (`window.FormatAndroid`) answers asynchronous calls through `__formatAndroidDone(token, label)`, which `ask` turns into a promise per call. Downloads of the engine's own addresses go to the bridge, which saves through Android's sheet, since a WebView has no Downloads folder and the desktop's `files.save_download` writes where the person cannot reach. Shared files arrive as base64 and become File objects for the composer's own upload path, so attachments behave as when picked. On Android the Agents menu is Providers then Termux agents: the state first (installed, permitted), the setup steps from the shared bridge when either is missing, and otherwise only the agents the probe reports.
+
+### src/ui/dropdown.ts, menu.ts, styles/ft-dropdown.css · every select is the app's own list
+- refers-to: src/ui/dropdown.ts `SelectList`, `enhanceSelect`, `enhanceAllSelects`; src/ui/menu.ts `onKey`, `place`; src/main.ts
+- kind: feature
+- logged: 0.45.0 · 2026-12-21
+
+A native select's list ignores the theme on Windows and Linux. As in FormVis, each `<select>` stays in place, one pixel and out of the tab order, and stays the truth: the button beside it shows its text, and a choice sets the select and fires its `change`. One list panel is shared by all of them, since Customize and Scheduled build and drop their forms and a panel for each would be left behind in the overlay root. Only `ft-input` and `ft-art-ver` are copied to the button; the other classes are how the code finds the select. Search shows from 15 options. The panel stops its own keys, or Escape would close Settings too. Menus opened with `openMenu` take the up and down arrows, and open above their button when there is no room below.
+
+### src/ui/sidebar-seam.ts, styles/ft-seam.css, index.html · the sidebar's width and its arrow
+- refers-to: src/ui/sidebar-seam.ts `SidebarSeam`; src/app.ts `toggle`, `syncToggles`; index.html head script (`format.sidebarWidth`)
+- kind: feature
+- logged: 0.45.0 · 2026-12-21
+
+FormAT has no Home page (a new chat is the first page), so the family's side panel rules apply to its permanent sidebar: drag 220 to 420 px (220, not 180, because the wordmark and the Chat and Terminal switch need it), double-click or Enter for 288, arrows, Home and End, and under 140 px it folds. The arrow on the seam folds the sidebar to its icon rail, which FormAT had, instead of hiding it. The width is read in the head script, so the first paint has it.
+
+### src/ui/prefs-window.ts, icons-ft.ts, app.ts, styles/ft-prefs.css · the gear, and Settings by keyboard and in a narrow window
+- refers-to: src/ui/icons-ft.ts `settings`, `ui`; src/app.ts `ft-settings-open`; src/ui/prefs-window.ts `expandGears`, the rail's keys, `tab`
+- kind: change
+- logged: 0.45.0 · 2026-12-21
+
+Settings has the family's gear, FormDeck's path in its own 24 box, last in the title row as well as in the sidebar, the account menu and the window's head. The rail takes Up, Down, Home and End and is one tab stop. From 560 to 900 px the rail stays as icons with its wire; before, it was gone under 760. Under 560 (a phone) it still goes, since the window would be too narrow to read.
+
+### src-tauri window_store.rs, titlebar.rs, src/ui/caption-buttons.ts · window settings survive another port, and the Linux frame is known at the first paint
+- refers-to: src-tauri/src/window_store.rs `script`, `window_store_set`; src-tauri/src/titlebar.rs `script`; src-tauri/src/main.rs `open_main`; src-tauri/src/windows.rs `build`; src-tauri/build.rs, capabilities/default.json; src/ui/caption-buttons.ts `desktopOn`
+- kind: fix
+- logged: 0.45.0 · 2026-12-21
+
+localStorage belongs to an origin, port included, so when 8490 was taken FormAT opened with the default theme and widths. The shell keeps a copy of the main window's entries in window-store.json (FormPath's file) and puts them back before any page script. The window key is never in localStorage, so no secret is copied. The page used to ask the shell which frame it has, so on Linux the caption buttons came a moment after the window; the shell now says it in the init script.

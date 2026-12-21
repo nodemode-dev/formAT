@@ -1,0 +1,20 @@
+.ft-dd-native { position: absolute !important; width: 1px !important; height: 1px !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; opacity: 0; pointer-events: none; }
+.ft-dd-btn { display: inline-flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-width: 0; text-align: left; cursor: pointer; }
+.ft-dd-btn[hidden] { display: none; }
+.ft-dd-btn.ft-input { padding: 0 var(--space-2) 0 var(--space-3); }
+.ft-dd-btn .ft-ico { flex: none; color: var(--text-muted); }
+.ft-dd-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ft-dd-btn.ft-art-ver { max-width: 200px; }
+.ft-prefs-dlg .ft-dd-btn.ft-input { height: 30px; padding: 0 var(--space-2); }
+.ft-dd-btn:focus-visible { outline: var(--ft-focus-ring); outline-offset: 1px; }
+.ft-dd-pop { position: fixed; z-index: var(--z-context); max-width: calc(100vw - 8px); max-height: 60vh; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; padding: 6px; border-radius: 12px; background: var(--glass-bg); border: 1px solid var(--glass-border); box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); }
+.ft-dd-pop[hidden], .ft-dd-search[hidden] { display: none; }
+.ft-dd-search { width: 100%; height: 30px; box-sizing: border-box; margin-bottom: 6px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface-field); color: var(--text-primary); font: var(--fs-13) var(--font-ui); outline: 0; }
+.ft-dd-search:focus { border-color: var(--accent-color); }
+.ft-dd-head { padding: 8px 10px 4px; color: var(--text-muted); font: 600 var(--fs-11) var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; }
+.ft-dd-item { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); width: 100%; min-height: 30px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--text-secondary); font: var(--fs-13) var(--font-ui); text-align: left; cursor: pointer; outline: 0; }
+.ft-dd-item .ft-ico { visibility: hidden; flex: none; color: var(--accent-color); }
+.ft-dd-item.is-chosen { color: var(--text-primary); }
+.ft-dd-item.is-chosen .ft-ico { visibility: visible; }
+.ft-dd-item.is-picked { background: var(--bg-hover); color: var(--text-primary); }
+.ft-dd-item:disabled { color: var(--text-muted); opacity: 0.55; cursor: default; }

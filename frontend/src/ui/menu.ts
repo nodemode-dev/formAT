@@ -44,7 +44,15 @@ function onKey(e: KeyboardEvent): void {
   if (e.key === 'Escape' && stack.length) {
     e.stopPropagation();
     closeMenus(stack.length - 1);
+    return;
   }
+  const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+  if (!step || !stack.length || (e.target as HTMLElement).closest?.('input, textarea, [contenteditable], .xterm')) return;
+  const rows = Array.from(stack[stack.length - 1].querySelectorAll<HTMLButtonElement>('.ft-menu-item:not(:disabled)')), at = rows.indexOf(document.activeElement as HTMLButtonElement);
+  if (!rows.length) return;
+  e.preventDefault();
+  e.stopPropagation();
+  rows[at < 0 ? (step > 0 ? 0 : rows.length - 1) : (at + step + rows.length) % rows.length].focus();
 }
 
 function place(menu: HTMLElement, anchor: DOMRect, placement: Placement): void {
@@ -57,7 +65,7 @@ function place(menu: HTMLElement, anchor: DOMRect, placement: Placement): void {
   const vh = window.innerHeight;
   let x = anchor.left;
   let y = anchor.bottom + gap;
-  if (placement === 'up') y = anchor.top - gap - h;
+  if (placement === 'up' || (placement === 'down' && y + h > vh - 8 && anchor.top - gap - h >= floor)) y = anchor.top - gap - h;
   if (placement === 'right') {
     x = anchor.right + 2;
     y = anchor.top - 6;

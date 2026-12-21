@@ -24,7 +24,7 @@ const UI: Record<string, string> = {
   compress: `<path d="M6 3.5L10 7.5l4-4M6 16.5l4-4 4 4M4 10h12" ${S}/>`,
   chevronDown: `<path d="M5.5 8l4.5 4.5L14.5 8" ${S}/>`,
   more: `<circle cx="5" cy="10" r="1" fill="currentColor"/><circle cx="10" cy="10" r="1" fill="currentColor"/><circle cx="15" cy="10" r="1" fill="currentColor"/>`,
-  settings: `<circle cx="10" cy="10" r="2.5" ${S}/><path d="M10 3v2M10 15v2M3 10h2M15 10h2M5 5l1.4 1.4M13.6 13.6L15 15M5 15l1.4-1.4M13.6 6.4L15 5" ${S}/>`,
+  settings: '<path fill="currentColor" stroke="none" d="M19.14 12.94c.04-.31.06-.63.06-.94 0-.31-.02-.63-.06-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>',
   mic: `<rect x="7.5" y="3" width="5" height="9" rx="2.5" ${S}/><path d="M5 9.5a5 5 0 0 0 10 0M10 14.5V17" ${S}/>`,
   send: `<path d="M10 15.5V5M5.5 9.5L10 5l4.5 4.5" ${S}/>`,
   stop: `<rect x="6" y="6" width="8" height="8" rx="1.5" fill="currentColor"/>`,
@@ -65,7 +65,8 @@ const UI: Record<string, string> = {
 export type UiIcon = keyof typeof UI;
 
 export function ui(name: UiIcon, size = 18): string {
-  return `<svg class="ft-ico" width="${size}" height="${size}" viewBox="0 0 20 20" aria-hidden="true" focusable="false">${UI[name] ?? ''}</svg>`;
+  const box = name === 'settings' ? 24 : 20;
+  return `<svg class="ft-ico" width="${size}" height="${size}" viewBox="0 0 ${box} ${box}" aria-hidden="true" focusable="false">${UI[name] ?? ''}</svg>`;
 }
 
 export function icon(name: keyof typeof PATHS, size = 16, viewBox = 32): string {

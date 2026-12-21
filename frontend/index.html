@@ -99,6 +99,8 @@
 (function () {
   var root = document.documentElement, get = function (k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
   root.dataset.ftSidebar = get('format.sidebar', 'open') === 'rail' || window.matchMedia('(max-width: 760px)').matches ? 'rail' : 'open';
+  var side = parseFloat(get('format.sidebarWidth', ''));
+  if (side) root.style.setProperty('--ft-sidebar-w', Math.max(220, Math.min(420, side)) + 'px');
   root.dataset.ftPanel = get('format.panel', 'closed') === 'open' ? 'open' : 'closed';
   root.dataset.ftTerm = get('format.terminal', 'closed') === 'open' ? 'open' : 'closed';
   if ('__TAURI_INTERNALS__' in window && /Mac/.test(navigator.platform) && get('format.menusInWindow', '') !== '1') root.classList.add('has-native-menus');
@@ -115,6 +117,8 @@
   <link rel="stylesheet" href="/src/styles/ft-chat.css">
   <link rel="stylesheet" href="/src/styles/ft-overlays.css">
   <link rel="stylesheet" href="/src/styles/ft-menubar.css">
+  <link rel="stylesheet" href="/src/styles/ft-seam.css">
+  <link rel="stylesheet" href="/src/styles/ft-dropdown.css">
   <link rel="stylesheet" href="/src/styles/ft-prefs.css">
   <link rel="stylesheet" href="/src/styles/light-mode.css">
 </head>

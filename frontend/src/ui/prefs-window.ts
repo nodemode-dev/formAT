@@ -3,9 +3,10 @@ import { ui, type UiIcon } from './icons-ft';
 
 const RAIL_KEY = 'format.prefsRailCollapsed';
 const SPOT_KEY = 'format.prefsSpot';
-const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled)';
+const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), textarea:not(:disabled)';
 
 const setClass = (node: Element, name: string, on: boolean): void => { if (node.classList.contains(name) !== on) node.classList.toggle(name, on); };
+const expandGears = (on: boolean): void => document.querySelectorAll('[data-prefs-open]').forEach((b) => b.setAttribute('aria-expanded', String(on)));
 
 export class PrefsWindow {
   readonly scrim: HTMLElement;
@@ -79,6 +80,14 @@ export class PrefsWindow {
     }
     this.bindMove();
 
+    this.nav.addEventListener('keydown', (e) => {
+      const tabs = Array.from(this.nav.children) as HTMLElement[], at = tabs.findIndex((t) => t.dataset.section === this.current);
+      const to = e.key === 'ArrowDown' ? (at + 1) % tabs.length : e.key === 'ArrowUp' ? (at + tabs.length - 1) % tabs.length : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : -1;
+      if (to < 0) return;
+      e.preventDefault();
+      this.showSection(tabs[to].dataset.section ?? '', 'smooth');
+      tabs[to].focus({ preventScroll: true });
+    });
     this.pages.addEventListener('scroll', () => this.queueSpy(), { passive: true });
     this.nav.addEventListener('scroll', () => this.queueWire(false), { passive: true });
     new ResizeObserver(() => this.queueWire()).observe(this.frame);
@@ -89,7 +98,7 @@ export class PrefsWindow {
   get isOpen(): boolean { return !this.scrim.hidden; }
 
   add(name: string, icon: UiIcon, ...content: Array<string | HTMLElement>): void {
-    const tab = el<HTMLButtonElement>(`<button class="ft-prefs-railtab" type="button" role="tab" aria-selected="false"><span class="ft-prefs-tabicon">${ui(icon, 18)}</span><span class="ft-prefs-tablabel"></span></button>`);
+    const tab = el<HTMLButtonElement>(`<button class="ft-prefs-railtab" type="button" role="tab" aria-selected="false" tabindex="-1"><span class="ft-prefs-tabicon">${ui(icon, 18)}</span><span class="ft-prefs-tablabel"></span></button>`);
     tab.dataset.section = name;
     tab.title = name;
     q(tab, '.ft-prefs-tablabel').textContent = name;
@@ -132,13 +141,14 @@ export class PrefsWindow {
     if (opening) {
       this.lastFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       this.scrim.hidden = false;
+      expandGears(true);
       if (this.spot.x || this.spot.y) this.moveFrame(this.spot.x, this.spot.y);
     }
     if (to) this.scrollToSection(to, 'auto');
     this.wireReveal = true;
     this.drawWire();
     if (opening || to) {
-      const target = this.sections.get(this.current)?.querySelector<HTMLElement>('.ft-prefs-secbody input:not(:disabled), .ft-prefs-secbody select:not(:disabled), .ft-prefs-secbody textarea') ?? q(this.scrim, '.ft-prefs-foot .ft-btn-primary');
+      const target = this.sections.get(this.current)?.querySelector<HTMLElement>('.ft-prefs-secbody input:not(:disabled), .ft-prefs-secbody .ft-dd-btn:not(:disabled), .ft-prefs-secbody textarea') ?? q(this.scrim, '.ft-prefs-foot .ft-btn-primary');
       target.focus({ preventScroll: true });
       if (!this.scrim.contains(document.activeElement)) this.frame.focus();
     }
@@ -148,13 +158,14 @@ export class PrefsWindow {
   close(): void {
     if (!this.isOpen) return;
     this.scrim.hidden = true;
+    expandGears(false);
     if (this.scrim.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
     if (this.lastFocus?.isConnected) this.lastFocus.focus();
     this.lastFocus = null;
   }
 
   private tab(e: KeyboardEvent): void {
-    const items = Array.from(this.frame.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((n) => n.getClientRects().length > 0);
+    const items = Array.from(this.frame.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((n) => n.tabIndex >= 0 && n.getClientRects().length > 0);
     if (!items.length) return;
     const first = items[0], last = items[items.length - 1], at = document.activeElement;
     if (e.shiftKey && (at === first || at === this.frame)) { e.preventDefault(); last.focus(); }
@@ -205,6 +216,7 @@ export class PrefsWindow {
       const on = tab.dataset.section === name;
       setClass(tab, 'is-active', on);
       tab.setAttribute('aria-selected', String(on));
+      tab.tabIndex = on ? 0 : -1;
     }
     this.queueWire();
   }

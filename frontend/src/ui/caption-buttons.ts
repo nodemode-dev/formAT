@@ -10,7 +10,7 @@ interface Win {
 
 const EDGES: readonly Edge[] = ['North', 'South', 'East', 'West', 'NorthEast', 'NorthWest', 'SouthEast', 'SouthWest'];
 type Invoke = (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
-let desktopOn = false;
+let desktopOn = (window as unknown as { __FORMAT_TITLEBAR?: string }).__FORMAT_TITLEBAR === 'desktop';
 const PRESSABLE = 'button, a, input, textarea, select, [role="button"], [role="tab"], [data-cmd], .ft-menubar, .ft-tabs-list';
 
 export const wantsCustomTitleBar = (): boolean => isDesktop() && !/Mac/.test(navigator.platform);
@@ -23,11 +23,6 @@ function invoker(): Invoke | null {
 
 export function desktopTitlebar(): boolean {
   return onLinux() && desktopOn;
-}
-
-async function loadDesktopTitlebar(): Promise<void> {
-  const invoke = invoker();
-  if (invoke && onLinux()) desktopOn = (await invoke('titlebar_get').catch(() => false)) === true;
 }
 
 export function setDesktopTitlebar(on: boolean): void {
@@ -77,7 +72,7 @@ export class CaptionButtons {
       });
     }
     window.addEventListener('resize', () => { if (this.on) void this.look(); });
-    void loadDesktopTitlebar().then(() => this.sync());
+    this.sync();
   }
 
   sync(changed = false): void {
