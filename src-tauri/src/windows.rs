@@ -45,7 +45,7 @@ fn build(app: &tauri::AppHandle, label: &str, url: Url, title: &str, with_key: b
             false
         });
     if with_key {
-        builder = builder.initialization_script(format!(
+        builder = builder.initialization_script(crate::titlebar::script(app)).initialization_script(format!(
             "if (window.location.origin === {:?}) {{ window.__FORMAT_WINDOW_KEY = {:?}; }}",
             format!("http://127.0.0.1:{port}"),
             engine.key
