@@ -1713,3 +1713,10 @@ The old "Apt mirror fallback" step deleted the runner's own fastest mirror and p
 The packaged engine had no way in to `mcp_stdio`. `mcp()` runs it with the app's own data folder and without taking the lock or making the folder. `tools/list` asks the running engine first and falls back to the command registry in the same process, so an agent can read the list while FormAT is closed; the fallback is not kept, so the running engine's list wins once it is there. A tool call with nothing listening opens the app beside the engine once (never when FORMAI_MCP_NO_OPEN is 1) and waits up to 60 seconds, else says how to start it. Only a refused connection counts as not running: a call that broke half way is never sent again. The engine takes any free port when 8490 is taken, so `claim` writes the port in engine.lock and the bridge reads it there. The launchers pass the repository's data folder, as before.
 
 tests/test_f3_mcp.py pinned `tools/list` failing without an engine; it now pins the same sentence on a tool call.
+
+### setup/freeze_backend.bat, src-tauri/tauri.windows.conf.json · the Windows engine is one folder
+- refers-to: setup/freeze_backend.bat; src-tauri/tauri.windows.conf.json `bundle.resources`
+- kind: change
+- logged: 0.45.0 · 2026-12-21
+
+A one-file engine unpacks itself into %TEMP% at every start, and antivirus that scans each new file can hold it past the window's 90 seconds. On Windows the freeze is now `--onedir` with its files in `format-engine-files`, which the bundle puts beside `format-engine.exe`; Tauri adds that key to the resources in tauri.conf.json. The selfcheck runs where the folder is beside the program. macOS and Linux keep the one file, and the unpack sweep in format_engine.py finds nothing to do on Windows.

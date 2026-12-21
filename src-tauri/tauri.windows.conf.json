@@ -1,0 +1,7 @@
+{
+  "bundle": {
+    "resources": {
+      "binaries/format-engine-files": "format-engine-files"
+    }
+  }
+}
