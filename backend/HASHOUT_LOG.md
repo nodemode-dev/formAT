@@ -1695,3 +1695,10 @@ A failed model-list read in `wire` no longer settles the question for the provid
 - logged: 0.44.0 · 2026-12-15
 
 The dock's entries follow sprint contract C3: Claude Code, Codex, OpenCode, Grok Build, Cursor, Antigravity and Ollama, in that order. The shared finder (`agent_lookup.py`) stays byte for byte the family's 1.2.0; FormAT changes its table only through `register`, at import of claude_code.py: Grok's title becomes Grok Build (xAI's terminal agent; Grok Bot is a different product and never appears), Cursor is also found as `cursor` (started as `cursor agent`), Antigravity also as `antigravity`, and OpenCode and Ollama are new rows with their makers' install lines. An OpenCode tab gets FormAT as its MCP server through `opencode.json` in the tab's folder (`mcp.format_tab`, type remote, with the agent key in its headers), merged with what is there and taken out when the tab closes, as the other project files are. An Ollama tab runs `ollama run` with the model chosen for the Ollama provider, or the first one the server lists. When no `ollama` program is found but a server answers at the Ollama provider's address, the status says so and counts it installed, and a tab is refused with a sentence pointing to the provider, because the server's models are already in the model menu. tests/test_agent_lookup.py still pins the five programs of 0.43.0 and fails on the seven; the sprint does not change tests, so that is reported rather than edited.
+
+### .github/workflows/ci.yml · the window job's Linux packages
+- refers-to: .github/workflows/ci.yml `window`
+- kind: change
+- logged: 0.45.0 · 2026-12-21
+
+The old "Apt mirror fallback" step deleted the runner's own fastest mirror and pinned one slow one, so `playwright install --with-deps` could take many minutes. formcompiler's `actions/linux-packages` measures the mirrors from the runner and keeps Playwright 1.63.0's browser between runs. The other jobs install no Linux packages.
