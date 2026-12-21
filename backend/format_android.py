@@ -42,7 +42,7 @@ def _logging(data: Path) -> None:
     log.setLevel(logging.INFO)
 
 
-def start(home: str, dist: str, notices: str) -> str:
+def start(home: str, dist: str, notices: str, secrets_key) -> str:
     if _HELD.get("address"):
         return _HELD["address"]
     here = Path(__file__).resolve().parent
@@ -56,8 +56,10 @@ def start(home: str, dist: str, notices: str) -> str:
 
     import uvicorn
 
-    from app.core import window_key
+    from app.core import secrets, window_key
     from app.main import app
+
+    secrets.use_android_key(bytes(secrets_key))
 
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, loop="asyncio", http="h11", ws="wsproto",
                                            lifespan="on", log_level="info", access_log=False))

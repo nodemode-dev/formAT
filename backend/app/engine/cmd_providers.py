@@ -8,9 +8,9 @@ from app.providers import providers as setting
 def _row(e: dict, active: str) -> dict:
     name = setting.secret_name(e)
     p = providers.get(e["id"]) if e["id"] in providers.PROVIDERS else None
-    configured = p.configured() if p else (bool(e["base_url"]) and (not setting.needs_key(e) or bool(secrets.api_key(name))))
+    configured = p.configured() if p else (bool(e["base_url"]) and (not setting.needs_key(e) or secrets.has(name)))
     return {"id": e["id"], "kind": e["kind"], "name": e["name"], "baseUrl": e["base_url"], "model": e["model"], "models": list(e.get("models") or []),
-            "tools": e.get("tools") is not False, "needsKey": setting.needs_key(e), "local": setting.is_local(e), "keySet": bool(secrets.api_key(name)),
+            "tools": e.get("tools") is not False, "needsKey": setting.needs_key(e), "local": setting.is_local(e), "keySet": secrets.has(name),
             "keyHint": secrets.hint(name), "configured": configured, "active": e["id"] == active, "native": e["id"] in providers.PROVIDERS}
 
 

@@ -119,7 +119,7 @@ def new_custom_id(data: dict) -> str:
 
 def _move_key(old_id: str, new_id: str) -> None:
     key = secrets.api_key(LEGACY_SECRET + old_id)
-    if key and not secrets.api_key(key_ref(new_id)):
+    if key and not secrets.has(key_ref(new_id)):
         secrets.save(key_ref(new_id), key)
     if key:
         secrets.clear(LEGACY_SECRET + old_id)

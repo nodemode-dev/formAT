@@ -47,7 +47,7 @@ class AnthropicProvider(Provider):
         return anthropic.Anthropic(api_key=key, max_retries=2)
 
     def configured(self) -> bool:
-        return bool(secrets.api_key("anthropic"))
+        return secrets.has("anthropic")
 
     def list_models(self) -> list[dict]:
         key = secrets.api_key("anthropic")

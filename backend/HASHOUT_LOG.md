@@ -1720,3 +1720,14 @@ tests/test_f3_mcp.py pinned `tools/list` failing without an engine; it now pins 
 - logged: 0.45.0 · 2026-12-21
 
 A one-file engine unpacks itself into %TEMP% at every start, and antivirus that scans each new file can hold it past the window's 90 seconds. On Windows the freeze is now `--onedir` with its files in `format-engine-files`, which the bundle puts beside `format-engine.exe`; Tauri adds that key to the resources in tauri.conf.json. The selfcheck runs where the folder is beside the program. macOS and Linux keep the one file, and the unpack sweep in format_engine.py finds nothing to do on Windows.
+
+### app/core/secrets.py, form_secrets.py, key_index.py · keys leave secrets.json for the password store
+- refers-to: app/core/secrets.py `migrate`, `use_android_key`, `has`, `api_key`, `source`, `save`, `clear`, `store`, `hint`; app/core/form_secrets.py (the family's copy, unchanged); app/core/key_index.py (the family's copy, unchanged); app/routers/__init__.py `startup`; app/engine/cmd_app.py `keyStore`; format_android.py `start`; android SecretKey.kt, Engine.kt `KEY_ALIAS`; tests/conftest.py, frontend/tests/window/test_window.py (`PYTHON_KEYRING_BACKEND`)
+- kind: security
+- logged: 0.45.0 · 2026-12-21
+
+Every key, FormCite's token included, was in plain text in secrets.json (0600). They now go to the system's password store under the service `format`, account = the same name as before, and where there is no store to an AES-GCM file (secrets.sealed) whose key lives in the user's config folder. `migrate` runs once at start: each key is saved, read back, and only then taken out of secrets.json, which is deleted when it is empty; a key that cannot move stays and is logged by name.
+
+Status must never raise a password prompt, so `has`, `source` and `hint` answer from keys.json (name and last four characters). Only a feature about to use a key calls `api_key`, and only when keys.json names it. A refusal is an error that says so and is not remembered. A saved key still wins over .env and the environment, as before; the family's other apps put the environment first. FormCite's status does use its token, so opening that pane while paired may ask the store once a session.
+
+On Android the sealing key is 32 bytes wrapped by the Android Keystore (SecretKey.kt, the family's copy with this package's name). The tests name keyring's fail backend, or a test run on a Mac would write to the person's own Keychain.

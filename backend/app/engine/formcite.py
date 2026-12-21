@@ -133,7 +133,7 @@ def forget() -> None:
 
 
 def definitions() -> list[dict]:
-    if not token():
+    if not secrets.has(KEY):
         return []
     return [dict(t) for t in TOOLS] + ([dict(t) for t in WRITE_TOOLS] if scope() == "write" else [])
 

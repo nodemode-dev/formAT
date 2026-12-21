@@ -47,7 +47,7 @@ something outside it could get in:
 - **Plugins, skills and connectors**: an uploaded or downloaded plugin, skill or
   marketplace archive that writes outside its own folder, or a plugin's command that
   runs without the person choosing Run and add.
-- **Provider keys** (Anthropic, OpenAI and ElevenLabs) kept in the data folder:
+- **Provider keys** kept in the system's password store, or in a sealed file where there is none:
   anything that leaks them.
 - **Files and downloads**: opening a zip dropped into a chat in a way that writes
   outside where it should, or anything downloaded (a plugin archive, the built-in

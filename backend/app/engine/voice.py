@@ -26,7 +26,7 @@ def scribe_model_name() -> str:
 def engines() -> dict:
     import importlib.util
     local = importlib.util.find_spec("faster_whisper") is not None
-    have = {"scribe": bool(secrets.api_key("elevenlabs")), "local": local, "openai": bool(secrets.api_key("openai"))}
+    have = {"scribe": secrets.has("elevenlabs"), "local": local, "openai": secrets.has("openai")}
     return have | {"localModel": local_model_name(), "scribeModel": scribe_model_name(), "order": [e for e in ORDER if have[e]]}
 
 

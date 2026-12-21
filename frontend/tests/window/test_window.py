@@ -26,6 +26,7 @@ ENGINE_ENV = {
     "OPENAI_API_KEY": "",
     "ELEVENLABS_API_KEY": "",
     "FORMAT_WINDOW_CLAIM": "{claim}",
+    "PYTHON_KEYRING_BACKEND": "keyring.backends.fail.Keyring",
 }
 CLAIM_FRAGMENT = "#claim={claim}"
 CLEAR_ENV_PREFIX = "FORMAT_"

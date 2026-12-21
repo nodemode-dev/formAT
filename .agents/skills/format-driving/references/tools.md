@@ -633,7 +633,7 @@ Whether outside agents (coding agents over MCP) may use Format (outsideAgents: a
 
 ### get_app_info
 
-Version, ports, data folder, which provider keys are set, the file saved keys are stored in (keysFile), the .env file read at start when running from source (envFile, null in the packaged app) and how many commands the engine has. Use first when you need the version, the data folder or whether an Anthropic key is set.
+Version, ports, data folder, which provider keys are set, where saved keys go (keyStore: system for the system's password store, file for a sealed file), the .env file read at start when running from source (envFile, null in the packaged app) and how many commands the engine has. Use first when you need the version, the data folder or whether an Anthropic key is set.
 
 - read-only · command `app.info` · params: none
 
@@ -801,13 +801,13 @@ Removes the key saved in Format; a key in backend/.env or the environment is use
 
 ### set_key
 
-Saves a provider key in Format's data folder (owner-only file permissions). A saved key takes precedence over backend/.env and the environment. Use only with a key the person gave you for this purpose; keys are never shown back.
+Saves a provider key in the system's password store, or sealed on disk where there is none. A saved key takes precedence over backend/.env and the environment. Use only with a key the person gave you for this purpose; keys are never shown back.
 
 - changes state · command `keys.set` · params: `provider` string, `key` string
 
 ### get_key_status
 
-For each provider: whether a key is set, where it comes from (format: saved in Format's data folder; .env: backend/.env; environment) and its last four characters. Keys themselves are never returned. Use when a reply fails for lack of a key, to see which provider keys are set and where from.
+For each provider: whether a key is set, where it comes from (format: saved by Format in the system's password store, or sealed on disk where there is none; .env: backend/.env; environment) and its last four characters. Keys themselves are never returned. Use when a reply fails for lack of a key, to see which provider keys are set and where from.
 
 - read-only · command `keys.status` · params: none
 

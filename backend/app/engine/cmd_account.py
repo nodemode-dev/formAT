@@ -42,18 +42,18 @@ def set_(displayName: str | None = None, preferences: str | None = None, sendKey
 def _status() -> dict:
     from app.engine import claude_code
     cc = claude_code.info()
-    keys = {name: {"set": bool(secrets.api_key(name)), "source": secrets.source(name), "hint": secrets.hint(name)} for name in secrets.PROVIDERS}
+    keys = {name: {"set": secrets.has(name), "source": secrets.source(name), "hint": secrets.hint(name)} for name in secrets.PROVIDERS}
     return keys | {"claude-code": {"set": cc["installed"], "source": cc["path"], "hint": cc["version"]}}
 
 
 @command("keys.status", "API keys", mutates=False,
-         description="For each provider: whether a key is set, where it comes from (format: saved in Format's data folder; .env: backend/.env; environment) and its last four characters. Keys themselves are never returned.")
+         description="For each provider: whether a key is set, where it comes from (format: saved by Format in the system's password store, or sealed on disk where there is none; .env: backend/.env; environment) and its last four characters. Keys themselves are never returned.")
 def status() -> dict:
     return _status()
 
 
 @command("keys.set", "Save an API key", {"provider": PROVIDER, "key": {"type": "string", "required": True}},
-         description="Saves a provider key in Format's data folder (owner-only file permissions). A saved key takes precedence over backend/.env and the environment.")
+         description="Saves a provider key in the system's password store, or sealed on disk where there is none. A saved key takes precedence over backend/.env and the environment.")
 def set_key(provider: str, key: str) -> dict:
     key = key.strip()
     if len(key) < 20 or any(c.isspace() for c in key):
