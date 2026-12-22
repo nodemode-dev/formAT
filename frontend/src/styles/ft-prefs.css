@@ -72,7 +72,15 @@
 .ft-prefs-dlg .ft-notices summary { cursor: pointer; font-size: var(--fs-12); color: var(--text-primary); }
 .ft-prefs-dlg .ft-notices-text { height: 320px; margin: var(--space-2) 0 0; padding: var(--space-2) var(--space-3); overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: var(--fs-12)/1.5 var(--font-mono); color: var(--text-secondary); background: var(--surface-field); border: 1px solid var(--line-1); border-radius: var(--radius-md); }
 
-@media (max-width: 760px) {
+@media (max-width: 900px) {
+  .ft-prefs-dlg { width: calc(100vw - 104px - var(--space-8)); margin-left: 104px; }
+  .ft-prefs-rail, .ft-prefs-dlg.is-rail-collapsed .ft-prefs-rail { width: 76px; }
+  .ft-prefs-nav { align-items: center; }
+  .ft-prefs-tablabel, .ft-prefs-fold { display: none; }
+  .ft-prefs-railtab { justify-content: center; width: 44px; height: 44px; padding: 0; }
+}
+
+@media (max-width: 560px) {
   .ft-prefs-dlg { width: calc(100vw - var(--space-8)); max-width: none; margin-left: 0; }
   .ft-prefs-rail, .ft-prefs-wire, .ft-prefs-port { display: none; }
 }

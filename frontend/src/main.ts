@@ -3,6 +3,7 @@ import { health, run } from './engine-client/api';
 import { EventStream } from './engine-client/events';
 import { loadWindowKey } from './engine-client/window-key';
 import { mountBootFrame } from './ui/boot-frame';
+import { enhanceAllSelects } from './ui/dropdown';
 import { startPlatform } from './ui/platform';
 import { bootScale, syncScale } from './ui/ui-scale';
 import { VERSION } from './version';
@@ -58,6 +59,7 @@ function reveal(): void {
 }
 
 const app = new App(host);
+enhanceAllSelects();
 const ready = Promise.all([document.fonts.ready, loadWindowKey().then(() => app.load())]);
 ready.then(() => {
   reveal();

@@ -69,6 +69,7 @@ os.environ[DATA_ENV] = str(_SANDBOX / "data")
 os.environ[PORT_ENV] = str(ENGINE_PORT)
 os.environ["HOME"] = str(_SANDBOX / "home")
 os.environ["USERPROFILE"] = str(_SANDBOX / "home")
+os.environ["PYTHON_KEYRING_BACKEND"] = "keyring.backends.fail.Keyring"
 for _key in [k for k in os.environ if k.startswith(f"{ENV_PREFIX}_") and k not in (DATA_ENV, PORT_ENV)]:
     os.environ.pop(_key)
 AGENT_STAND_INS = ("claude", "codex", "cursor-agent", "agent", "agy", "grok")

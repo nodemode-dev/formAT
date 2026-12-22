@@ -21,6 +21,7 @@ mod reveal;
 mod system_wayland;
 mod titlebar;
 mod ui_scale;
+mod window_store;
 mod windows;
 #[cfg(windows)]
 mod win_job;
@@ -203,6 +204,8 @@ fn open_main(handle: &tauri::AppHandle, port: u16, key: &str) {
     handle.manage(windows::Engine { port, key: key.to_owned() });
     let built = WebviewWindowBuilder::new(handle, "main", WebviewUrl::External(url))
         .title("FormAT")
+        .initialization_script(window_store::script(handle, &format!("http://127.0.0.1:{port}")))
+        .initialization_script(titlebar::script(handle))
         .initialization_script(format!(
             "if (window.location.origin === {:?}) {{ window.__FORMAT_WINDOW_KEY = {:?}; }}",
             format!("http://127.0.0.1:{port}"),
@@ -284,7 +287,7 @@ fn main() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(windows::quick_entry_plugin())
         .manage(Backend(Mutex::new(None)))
-        .invoke_handler(tauri::generate_handler![reveal::app_ready, desktop_entry_status, desktop_entry_set, ui_scale::ui_scale_get, ui_scale::ui_scale_set, titlebar::titlebar_get, titlebar::titlebar_set, windows::open_chat_window, windows::open_app_window])
+        .invoke_handler(tauri::generate_handler![reveal::app_ready, desktop_entry_status, desktop_entry_set, ui_scale::ui_scale_get, ui_scale::ui_scale_set, titlebar::titlebar_get, titlebar::titlebar_set, window_store::window_store_set, windows::open_chat_window, windows::open_app_window])
         .on_page_load(|webview, _payload| {
             if webview.label() == "main" {
                 ui_scale::apply(webview);

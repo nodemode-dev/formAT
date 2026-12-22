@@ -19,7 +19,7 @@ usage: ./format [command] [options]
   build               production build of the frontend into frontend/dist
   serve               serve the built frontend from the engine on 127.0.0.1:8490
   cli <command> ...   run any engine command from the terminal (./format cli list)
-  mcp                 Format as an MCP server over stdio, for coding agents (needs the engine running)
+  run mcp [--check]   Format as an MCP server over stdio, for coding agents (lists its tools on its own; the tools need Format running); --check prints one line of JSON and stops; mcp and --mcp do the same
   native [build|info|window]  the optional wgpu renderer: build it, show its GPU, or open its demo window
   agents [sync [--check]|install [--user]|uninstall|status]  regenerate agents/manifest.json, the agent tool reference and the .agents/skills mirror (--check only reports what is out of date); install also registers Format (--user: Claude Code, Codex, Antigravity and Grok Build for every folder), uninstall takes that out again, status shows it
   doctor             check the toolchain, installs and ports
@@ -29,6 +29,7 @@ EOF
 }
 cmd="${1:-boot}"
 [ $# -gt 0 ] && shift
+if [ "$cmd ${1:-}" = "run mcp" ]; then cmd=mcp; shift; fi
 case "$cmd" in
   boot|dev) exec setup/boot_all "$@" ;;
   install) exec setup/install_all "$@" ;;
@@ -52,10 +53,11 @@ case "$cmd" in
     py=python3
     [ -x backend/venv/bin/python ] && py=backend/venv/bin/python
     exec "$py" setup/cli.py "$@" ;;
-  mcp)
+  mcp|--mcp)
     cd backend
     [ -x venv/bin/python ] || { printf '[format] run ./format install first\n' >&2; exit 1; }
-    exec venv/bin/python -m app.mcp_stdio "$@" ;;
+    export FORMAT_DATA_DIR="${FORMAT_DATA_DIR:-$PWD/data}"
+    exec venv/bin/python format_engine.py run mcp "$@" ;;
   agents)
     [ -x backend/venv/bin/python ] || { printf '[format] run ./format install first\n' >&2; exit 1; }
     exec backend/venv/bin/python setup/agents.py "$@" ;;

@@ -27,7 +27,7 @@ The page calls into the shell in two places only, both through the injected glob
 
 ## Freezing the engine
 
-`setup/freeze_backend` (and `setup/freeze_backend.bat`) runs PyInstaller `--onefile` over `format_engine.py` with `--collect-submodules app` and the libraries that load modules or data dynamically (uvicorn, websockets, anthropic, the MCP server and client, certifi, python-docx and python-pptx templates, ReportLab, openpyxl), plus Playwright with its Node driver and faster-whisper with CTranslate2 and ONNX Runtime when they are installed. The MCP package's CLI is excluded (it needs typer). The result must pass `format-engine --selfcheck` (every command module imports, the window and Office templates are inside) before it is copied into `src-tauri/binaries`. On Linux x86_64 it is about 216 MB.
+`setup/freeze_backend` runs PyInstaller `--onefile` over `format_engine.py` (`setup/freeze_backend.bat` makes one folder, `format-engine-files` beside the program, so nothing unpacks at start on Windows) with `--collect-submodules app` and the libraries that load modules or data dynamically (uvicorn, websockets, anthropic, the MCP server and client, certifi, python-docx and python-pptx templates, ReportLab, openpyxl), plus Playwright with its Node driver and faster-whisper with CTranslate2 and ONNX Runtime when they are installed. The MCP package's CLI is excluded (it needs typer). The result must pass `format-engine --selfcheck` (every command module imports, the window and Office templates are inside) before it is copied into `src-tauri/binaries`. On Linux x86_64 it is about 216 MB.
 
 ## Building
 

@@ -20,6 +20,7 @@
     "allow-ui-scale-set",
     "allow-titlebar-get",
     "allow-titlebar-set",
+    "allow-window-store-set",
     "allow-open-chat-window",
     "allow-open-app-window",
     "core:webview:allow-set-webview-zoom"

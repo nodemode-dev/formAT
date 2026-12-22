@@ -111,6 +111,13 @@ def skill_entries() -> list:
     return out
 
 
+def launch() -> dict | None:
+    bins = json.loads((ROOT / "src-tauri" / "tauri.conf.json").read_text(encoding="utf-8"))["bundle"].get("externalBin", [])
+    engine = next((Path(b).name for b in bins if Path(b).name == f"{APP}-engine"), None)
+    entry = (ROOT / "backend" / f"{APP}_engine.py").read_text(encoding="utf-8")
+    return {"binary": engine, "args": ["run", "mcp"]} if engine and re.search(r"^    if engine_start\.prepare\(\):$", entry, re.M) else None
+
+
 def manifest_text() -> str:
     from app.main import app
     rows = catalogue()
@@ -127,6 +134,7 @@ def manifest_text() -> str:
             "read_only": [t.name for t in tools if t.annotations.read_only_hint],
             "approval_gated": [t.name for t in tools if command_of.get(t.name) not in gate.EXEMPT],
             "transports": transports,
+            **({"launch": found} if (found := launch()) else {}),
         },
         "skills": skill_entries(),
         "dock": DOCK,

@@ -57,7 +57,7 @@ Summarize long chats automatically, and at what share of the context window (50 
 
 ## API keys
 
-Anthropic (powers chat), OpenAI (optional: dictation) and ElevenLabs (optional: dictation with Scribe v2). Keys are stored in `secrets.json` in FormAT's data folder (the page names the full path) with owner-only permissions and never shown again; Remove falls back to a key in the environment FormAT was started from, and when running from source, to `backend/.env`.
+Anthropic (powers chat), OpenAI (optional: dictation) and ElevenLabs (optional: dictation with Scribe v2). Keys are kept in your system's password store (Keychain, Credential Manager, or the Linux secret service), or in an encrypted file only you can read where there is none, and never shown again. Keys an earlier version kept in `secrets.json` move there on the first start and that file goes away. Remove falls back to a key in the environment FormAT was started from, and when running from source, to `backend/.env`.
 
 ## Memory
 
@@ -80,7 +80,7 @@ Besides your Anthropic key and Claude Code, FormAT can answer through other prov
 - Test asks the provider for its models now and offers them in its Model field. Use makes new chats use that provider's model. Remove takes your own provider and its key away; for a preset it is Reset, which forgets its key, model and changed address.
 - Providers you added before 0.44.0 move into this list on the first start, with their keys.
 - Each provider's models are a submenu of the model menu. Tools, artifacts and documents work with models that can call tools; web search, thinking and long-chat summaries are Anthropic features and are off for these models.
-- Keys are kept in FormAT's key file like the Anthropic key, and never come back to the window.
+- Keys are kept where the Anthropic key is, and never come back to the window.
 
 ## FormCite
 

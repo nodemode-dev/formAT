@@ -72,13 +72,19 @@ def claim(data: Path, shell: int = 0, wait: float = 3.0) -> int:
             held = f" (engine process {pid})" if pid else ""
             raise AlreadyRunning(f"FormAT is already running on the data folder {data}{held}. "
                                  "Close the other FormAT first, or start this one with FORMAT_DATA_DIR set to another folder.")
-    record = {"pid": os.getpid(), "started": int(startup.STARTED), "born": startup.created(os.getpid()), "shell": shell, "shellBorn": startup.created(shell)}
+    record = {"pid": os.getpid(), "started": int(startup.STARTED), "born": startup.created(os.getpid()), "shell": shell, "shellBorn": startup.created(shell),
+              "port": int(os.environ.get("FORMAT_PORT") or 8490)}
     f.seek(0)
     f.truncate()
     f.write(" " + json.dumps(record))
     f.flush()
     _held[key] = f
     return replaced
+
+
+def running_port(data: Path) -> int:
+    record = holder(data / LOCK_NAME)
+    return startup.number(record.get("port")) if startup.alive(startup.number(record.get("pid"))) else 0
 
 
 def release(data: Path) -> None:

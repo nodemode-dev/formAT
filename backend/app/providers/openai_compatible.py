@@ -167,7 +167,7 @@ class OpenAICompatibleProvider(Provider):
         return {"authorization": f"Bearer {key}"} if key else {}
 
     def configured(self) -> bool:
-        return bool(self.base) and (not setting.needs_key(self.entry) or bool(self._key()))
+        return bool(self.base) and (not setting.needs_key(self.entry) or secrets.has(setting.secret_name(self.entry)))
 
     def list_models(self, fresh: bool = False) -> list[dict]:
         if self._models is not None and not fresh and time.time() - self._at < 60:

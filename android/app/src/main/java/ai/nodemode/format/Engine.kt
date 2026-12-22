@@ -23,12 +23,17 @@ class Engine(private val context: Context) {
         starting = true
         worker.execute {
             val result = runCatching {
-                if (!Python.isStarted()) Python.start(AndroidPlatform(context))
-                val said = Python.getInstance().getModule("format_android")
-                    .callAttr("start", context.filesDir.absolutePath, "", "").toString()
-                val parts = said.split("\n", limit = 2)
-                require(parts.size == 2 && parts[0].startsWith("http://127.0.0.1:")) { "the engine gave no address" }
-                Address(parts[0], parts[1])
+                val key = FormSecretKey.load(context, KEY_ALIAS)
+                try {
+                    if (!Python.isStarted()) Python.start(AndroidPlatform(context))
+                    val said = Python.getInstance().getModule("format_android")
+                        .callAttr("start", context.filesDir.absolutePath, "", "", key).toString()
+                    val parts = said.split("\n", limit = 2)
+                    require(parts.size == 2 && parts[0].startsWith("http://127.0.0.1:")) { "the engine gave no address" }
+                    Address(parts[0], parts[1])
+                } finally {
+                    key.fill(0)
+                }
             }
             result.onSuccess {
                 EngineProvider.publish(it.origin, it.key, "/mcp")
@@ -59,5 +64,6 @@ class Engine(private val context: Context) {
 
     private companion object {
         const val WATCH_MS = 5_000L
+        const val KEY_ALIAS = "format-secrets"
     }
 }

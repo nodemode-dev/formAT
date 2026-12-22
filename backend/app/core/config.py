@@ -79,4 +79,4 @@ def cors_origins() -> list[str]:
 
 def providers() -> dict[str, bool]:
     from app.core import secrets
-    return {name: bool(secrets.api_key(name)) for name in secrets.PROVIDERS}
+    return {name: secrets.has(name) for name in secrets.PROVIDERS}

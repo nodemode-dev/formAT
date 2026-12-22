@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.45.0 · 2026-12-21
+
+- New: `format run mcp` starts the MCP server, the same words in every Form app, and `format-engine run mcp` in the installed app does too; `mcp` and `--mcp` mean the same. It answers and lists its tools when FormAT is closed, and starts the engine when a tool needs it. `--check` prints the app, its version and the number of tools.
+- New: your keys live in the system's password store (macOS Keychain, Windows Credential Manager, the Secret Service on Linux), or in an encrypted file where there is none. Keys saved before move there at the first start and leave the plain file they were in.
+- New: drag the sidebar's edge to make it wider or narrower, double-click it to put it back, or use the arrow on the edge to fold it away. The width is remembered.
+- New: every list to choose from has the app's own look, menus open to the side that has room, and Settings works with Up, Down, Home and End and fits a narrow window. Settings has the family's gear.
+- Fixed: on Windows the engine starts from a folder of plain files, not one packed file that is unpacked at each start. Two ways a start could hang are closed: it no longer asks a Windows service (WMI) that may never answer, and nothing it loads or starts can wait on the pipe to its window, which stopped FormWav on one PC. Neither was reported for formAT.
+- Fixed: the theme, the widths and the other settings of the window are kept when the engine starts on another port, and on Linux the choice of titlebar is known before the window first shows.
+- Not checked for this version: Windows, macOS, Android, a frozen engine and the packaged app.
+
 ## 0.44.1 · 2026-12-16
 
 A small fix release.

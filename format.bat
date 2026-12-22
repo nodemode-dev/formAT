@@ -18,11 +18,13 @@ if /i "%CMD%"=="build" ( call setup\build_frontend.bat & goto :eof )
 if /i "%CMD%"=="serve" ( call setup\serve.bat & goto :eof )
 if /i "%CMD%"=="cli" goto cli
 if /i "%CMD%"=="mcp" goto mcp
+if /i "%CMD%"=="--mcp" goto mcp
+if /i "%CMD% %~1"=="run mcp" ( shift & goto mcp )
 if /i "%CMD%"=="native" goto native
 if /i "%CMD%"=="agents" goto agents
 if /i "%CMD%"=="doctor" ( call setup\doctor.bat & goto :eof )
 if /i "%CMD%"=="clean" ( call setup\clean.bat %1 & goto :eof )
-echo usage: .\format.bat [boot^|install^|install-voice^|install-browser^|install-desktop^|freeze^|desktop dev^|desktop build^|backend^|frontend^|build^|serve^|cli ^<command^>^|mcp^|native [build^|info^|window]^|agents [sync [--check]^|install [--user]^|uninstall^|status]^|doctor^|clean [--all]]
+echo usage: .\format.bat [boot^|install^|install-voice^|install-browser^|install-desktop^|freeze^|desktop dev^|desktop build^|backend^|frontend^|build^|serve^|cli ^<command^>^|run mcp [--check]^|native [build^|info^|window]^|agents [sync [--check]^|install [--user]^|uninstall^|status]^|doctor^|clean [--all]]
 echo Always run it as .\format.bat from this folder: plain "format" elsewhere is Windows' disk formatter.
 exit /b 2
 :boot
@@ -41,7 +43,8 @@ goto :eof
 :mcp
 if not exist backend\venv\Scripts\python.exe ( echo [format] run .\format.bat install first & exit /b 1 )
 cd backend
-venv\Scripts\python.exe -m app.mcp_stdio
+if not defined FORMAT_DATA_DIR set "FORMAT_DATA_DIR=%cd%\data"
+venv\Scripts\python.exe format_engine.py run mcp %1
 goto :eof
 :agents
 if not exist backend\venv\Scripts\python.exe ( echo [format] run .\format.bat install first & exit /b 1 )

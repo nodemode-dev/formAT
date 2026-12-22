@@ -24,6 +24,10 @@ pub fn decorated<R: Runtime>(app: &AppHandle<R>) -> bool {
     cfg!(target_os = "macos") || desktop(app)
 }
 
+pub fn script<R: Runtime>(app: &AppHandle<R>) -> String {
+    format!("window.__FORMAT_TITLEBAR = {:?};", if desktop(app) { "desktop" } else { "own" })
+}
+
 #[tauri::command]
 pub fn titlebar_get<R: Runtime>(app: AppHandle<R>) -> bool {
     desktop(&app)
