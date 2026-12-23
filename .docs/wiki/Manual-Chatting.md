@@ -6,6 +6,8 @@ The full page is `docs/chatting.md`; approvals are in `docs/tools-and-approvals.
 
 Type and press Enter to send; Shift+Enter makes a new line (Settings, Account, Send with can switch this to Mod+Enter). While Claude replies, the send button becomes Stop. Messages you send during a reply wait in a queue; Send now stops the reply and sends.
 
+Three moving dots under a running reply say what Claude is doing (Thinking, Writing, Running a command...) and for how long; they turn amber when it waits for you.
+
 Under the box:
 
 | Control | What it does |

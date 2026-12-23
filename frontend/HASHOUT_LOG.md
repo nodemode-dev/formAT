@@ -53,6 +53,8 @@ frontend/
     │   ├── terminal-dock.ts       xterm tabs attached to engine PTYs
     │   ├── palette.ts             command palette
     │   ├── tool-cards.ts          tool steps and groups, questions, file and artifact cards
+    │   ├── working-line.ts        the line under a running reply: what Claude is doing and for how long
+    │   ├── three-dots.ts          ThreeDots: the four motions of the dots (think, write, work, wait)
     │   ├── artifact-panel.ts      the artifact beside the chat: two frames, versions, code, links
     │   ├── files-pane.ts          the chat folder's files and their previews, comments on a block
     │   ├── attach-view.ts         attachment tiles (image, video, audio, text previews) and the full-screen viewer
@@ -74,7 +76,8 @@ frontend/
         ├── ft-overlays.css        menus and the palette
         ├── ft-menubar.css         the menu bar in the title row and its popups
         ├── ft-prefs.css           the settings window
-        └── ft-weather.css         the two weather canvases, their layers, the top bar button
+        ├── ft-weather.css         the two weather canvases, their layers, the top bar button
+        └── ft-working.css         the running line and its dots
 ```
 
 ---
@@ -107,6 +110,7 @@ frontend/
 - [Review fixes in the window, 0.26.0](#review-0-26-0)
 - [The review's open list, fixed in the window, 0.26.3](#open-items-0-26-3)
 - [src/weather: weather in chats](#src-weather)
+- [src/ui/working-line.ts and src/ui/three-dots.ts](#src-ui-working-line)
 
 ---
 
@@ -1516,3 +1520,35 @@ With `prefers-reduced-motion` a scene is posed (settled snow, hanging flakes, or
 - logged: 0.46.0 · 2026-12-23
 
 The top bar is already full at 360 px and overflows from 761 to about 820 px with the sidebar open, before this button. It is hidden to 900 px so it adds nothing to that; View, the palette and Settings still switch the weather.
+
+---
+
+## src/ui/working-line.ts and src/ui/three-dots.ts {#src-ui-working-line}
+
+### src/ui/working-line.ts · what it says
+- refers-to: src/ui/working-line.ts `activity`, `doing`; src/ui/chat-view.ts `working`, `finishView`
+- kind: explainer
+- logged: 0.46.0 · 2026-12-23
+
+The label comes from the message the window already holds: any tool waiting or asking (a sub-agent's too, which is why every status is read and not only the reply's own blocks), then tools with no result yet, then the last block. `tool-cards.ts` names steps in the past ("Ran a command"); a line about now needs the present, so it has its own words. The time runs from the message's `created`, so it is right after a reload or on a paired device.
+
+### src/ui/working-line.ts · no layout shift
+- refers-to: src/ui/working-line.ts `place`; src/styles/ft-working.css
+- kind: rationale
+- logged: 0.46.0 · 2026-12-23
+
+In the flow, the line was pushed down by every new line of text and counted as layout shift (0.004 for a short reply). It is out of the flow instead: the running reply keeps a bottom padding of the same height, and a size observer on the blocks moves the line by `transform` in the same frame. The Copy and Retry row has that height too, so nothing moves when the reply ends. Label and time are one text, because a separate time moved whenever the label's width changed. Layout shift for a whole reply with thinking, an approval, a command and text: 0, at normal speed and under 4x CPU.
+
+### src/ui/three-dots.ts · the animation's own timeline
+- refers-to: src/ui/three-dots.ts `run`
+- kind: warning-context
+- logged: 0.46.0 · 2026-12-23
+
+`el()` builds nodes in a template, whose document has a timeline that never runs. `Element.animate` ties an animation to the timeline of the node's document at that moment, so the first motion of every reply stood still for good. Every animation is made on `document.timeline` instead. Do not go back to `Element.animate` here.
+
+### src/ui/three-dots.ts · the motions
+- refers-to: src/ui/three-dots.ts `FIGURES`, `play`, `stop`
+- kind: explainer
+- logged: 0.46.0 · 2026-12-23
+
+Each motion is a function from a dot and a moment to a place, a size and an opacity, sampled into 60 keyframes of transform and opacity, so it runs off the main thread while text streams. Thinking circles in a ring that tilts open and shut, writing is a wave, working is a triangle that turns a third at a time, waiting breathes in the warning colour. A change of motion glides from where the dots are over 340 ms. With reduced motion the dots stand in a row. A reply that leaves the page stops its own dots and timer within a second.

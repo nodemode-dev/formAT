@@ -5,6 +5,8 @@ import { kindLabel, openViewer, preview } from './attach-view';
 import { ui } from './icons-ft';
 import { citeMark, StreamRenderer } from './markdown';
 import { type Answer, type Approve, ArtifactCard, FileCard, type OpenArtifact, RESULT_TYPES, resultView, TOOL_TYPES, ToolCard, ToolGroup } from './tool-cards';
+import { ThreeDots } from './three-dots';
+import { WorkingLine } from './working-line';
 
 interface PartApi {
   set(text: string, done: boolean, cites?: Citation[]): void;
@@ -61,6 +63,7 @@ interface AssistantView {
   cards: Map<string, { card: ToolCard; group: ToolGroup }>;
   files: Map<string, FileCard>;
   arts: Map<string, ArtifactCard>;
+  working: WorkingLine;
 }
 
 export interface ChatHooks {
@@ -93,6 +96,7 @@ export class ChatView {
   private autoTop = -1;
   private nodes = new Map<string, HTMLElement>();
   private assistants = new Map<string, AssistantView>();
+  private compacting = new WeakMap<HTMLElement, ThreeDots>();
   private shownFor: string | null = null;
 
   constructor(private state: AppState, composer: Composer, private hooks: ChatHooks) {
@@ -217,9 +221,15 @@ export class ChatView {
       q(n, '.ft-branch-next').addEventListener('click', () => step(1));
       if (!text) (q(n, '.ft-msg-bubble') as HTMLElement).hidden = true;
     } else if (m.meta?.compaction) {
-      n = el(`<article class="ft-msg is-compaction" data-id="${esc(m.id)}"><div class="ft-compact-line"><span class="ft-compact-rule"></span><span class="ft-compact-label"></span><span class="ft-compact-rule"></span></div>
+      n = el(`<article class="ft-msg is-compaction" data-id="${esc(m.id)}"><div class="ft-compact-line"><span class="ft-compact-rule"></span><span class="ft-compact-dots"></span><span class="ft-compact-label"></span><span class="ft-compact-rule"></span></div>
         <details class="ft-compact-body" hidden><summary>Show the summary</summary><div class="ft-compact-text"></div></details></article>`);
       this.nodes.set(m.id, n);
+      if (m.meta.status === 'streaming') {
+        const dots = new ThreeDots();
+        q(n, '.ft-compact-dots').appendChild(dots.root);
+        dots.play('work');
+        this.compacting.set(n, dots);
+      }
       this.paintCompaction(n, m);
       return n;
     } else {
@@ -229,7 +239,7 @@ export class ChatView {
           <button type="button" class="ft-icon-btn ft-act-retry" title="Retry" aria-label="Retry reply">${ui('retry', 16)}</button>
           <span class="ft-msg-model"></span>
         </div></article>`);
-      const view: AssistantView = { root: n, blocks: q(n, '.ft-msg-blocks'), parts: [], status: q(n, '.ft-msg-status'), actions: q(n, '.ft-msg-actions'), group: null, cards: new Map(), files: new Map(), arts: new Map() };
+      const view: AssistantView = { root: n, blocks: q(n, '.ft-msg-blocks'), parts: [], status: q(n, '.ft-msg-status'), actions: q(n, '.ft-msg-actions'), group: null, cards: new Map(), files: new Map(), arts: new Map(), working: new WorkingLine(q(n, '.ft-msg-blocks')) };
       this.assistants.set(m.id, view);
       q(n, '.ft-act-copy').addEventListener('click', () => void navigator.clipboard?.writeText(this.plainText(m.id)));
       q(n, '.ft-act-retry').addEventListener('click', () => this.hooks.retry());
@@ -374,6 +384,8 @@ export class ChatView {
     const streaming = status === 'streaming';
     view.root.classList.toggle('is-streaming', streaming);
     if (view.actions.hidden !== streaming) view.actions.hidden = streaming;
+    if (streaming) view.working.show(m);
+    else view.working.hide();
     setText(q(view.actions, '.ft-msg-model'), `${m.meta?.model ?? ''}${(m.meta as { research?: boolean } | undefined)?.research ? ' · research' : ''}`);
     const note = status === 'error' ? (m.meta.error ?? 'The reply failed') : status === 'stopped' ? 'Stopped' : '';
     view.status.classList.toggle('is-error', status === 'error');
@@ -391,6 +403,7 @@ export class ChatView {
     if (kind === 'thinking') block.thinking = (block.thinking ?? '') + text;
     else block.text = (block.text ?? '') + text;
     this.ensurePart(view, index, block.type).set(kind === 'thinking' ? block.thinking ?? '' : block.text ?? '', false);
+    this.working(id);
     this.follow();
   }
 
@@ -431,7 +444,13 @@ export class ChatView {
     const known = m.content[index];
     m.content[index] = TOOL_TYPES.has(block.type) || RESULT_TYPES.has(block.type) ? { ...block } : known && known.type === block.type ? known : { type: block.type, text: '', thinking: '' };
     this.ensurePart(view, index, block.type, block);
+    this.working(id);
     this.follow();
+  }
+
+  private working(id: string): void {
+    const m = this.state.messages.find((x) => x.id === id);
+    if (m?.meta?.status === 'streaming') this.assistants.get(id)?.working.show(m);
   }
 
   toolStatus(id: string, toolUseId: string, status: string): void {
@@ -440,6 +459,7 @@ export class ChatView {
     this.assistants.get(id)?.cards.get(toolUseId)?.card.setStatus(status);
     if (status !== 'done') this.assistants.get(id)?.files.get(toolUseId)?.setStatus(status);
     this.assistants.get(id)?.arts.get(toolUseId)?.setStatus(status);
+    this.working(id);
   }
 
   toolOutput(id: string, toolUseId: string, text: string): void {
@@ -454,6 +474,7 @@ export class ChatView {
       : status === 'stopped' ? 'Summary stopped' : (m.meta?.error ?? 'Earlier messages were not summarized');
     n.classList.toggle('is-streaming', status === 'streaming');
     n.classList.toggle('is-error', status === 'error');
+    if (status !== 'streaming') this.compacting.get(n)?.stop();
     setText(q(n, '.ft-compact-label'), label);
     const body = q(n, '.ft-compact-body') as HTMLDetailsElement;
     const text = summary?.content ?? '';
@@ -480,7 +501,7 @@ export class ChatView {
     const switching = this.shownFor !== this.state.activeId;
     if (switching) {
       this.pinned = true;
-      this.nodes.forEach((n) => n.remove());
+      this.nodes.forEach((n) => { this.compacting.get(n)?.stop(); n.remove(); });
       this.nodes.clear();
       this.assistants.clear();
       this.shownFor = this.state.activeId;

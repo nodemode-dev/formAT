@@ -11,6 +11,7 @@ Vanilla TypeScript and Vite in `frontend/src`. No framework: each view is a clas
 | `frontend/src/state/app-state.ts` | the in-memory state and its topics (`conversations`, `messages`, `skills`, `plugins`, ...) |
 | `frontend/src/engine-client/` | `run(id, params)` for commands, `EventStream` for events, `watchEngine` (`watch.ts`) for whether the engine still answers |
 | `frontend/src/ui/sidebar.ts`, `composer.ts`, `chat-view.ts`, `tool-cards.ts`, `markdown.ts` | the conversation |
+| `frontend/src/ui/working-line.ts`, `three-dots.ts` | the line under a running reply: what Claude is doing, for how long, and the dots' four motions |
 | `frontend/src/ui/artifact-panel.ts`, `doc-view.ts`, `files-pane.ts`, `browser-pane.ts`, `side-panel.ts` | the side track and Outputs |
 | `frontend/src/ui/views.ts`, `customize-view.ts`, `projects-view.ts`, `scheduled-view.ts` | pages |
 | `frontend/src/ui/commands.ts`, `app-menu.ts`, `menubar.ts`, `native-menu.ts` | the command registry (ids, labels, keys, enabled, checked), FormAT's commands and six menus, the bar in the title row, and the same menus in the macOS menu bar |
