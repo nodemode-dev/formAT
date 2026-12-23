@@ -64,6 +64,43 @@
   --ft-rain: #a9c1de;
   --ft-water: #6b8fbb;
   --ft-water-deep: #1c2c44;
+  --ft-carrot: #e08a3c;
+  --ft-twig: #7a5a44;
+  --ft-coal: #26262b;
+  --ft-ice: #cfe3f2;
+  --ft-ice-shade: #7f9fb8;
+
+  --ft-leaf-red: #b8452f;
+  --ft-leaf-rust: #cc6b2c;
+  --ft-leaf-gold: #dba437;
+  --ft-leaf-brown: #8a5a36;
+  --ft-leaf-green: #8d9a45;
+
+  --ft-petal: #f3c1d0;
+  --ft-petal-deep: #dd8ea8;
+  --ft-petal-pale: #fbe6ec;
+
+  --ft-hail: #e6edf4;
+  --ft-hail-shade: #8fa2b5;
+
+  --ft-glow: #9db4e6;
+  --ft-cloud: #2a3144;
+  --ft-boat: #ece8dc;
+  --ft-boat-shade: #b9b19c;
+
+  --ft-mist: #b4bfca;
+  --ft-mist-drop: #dfe7ee;
+
+  --ft-firefly: #e6ee7a;
+  --ft-firefly-core: #fbffd0;
+
+  --ft-bow-1: #e0705e;
+  --ft-bow-2: #e5a052;
+  --ft-bow-3: #e2cf62;
+  --ft-bow-4: #6fbe7f;
+  --ft-bow-5: #5f9fd6;
+  --ft-bow-6: #9478cf;
+  --ft-sunbeam: #f2dca4;
 }
 
 body.theme-light {
@@ -74,4 +111,41 @@ body.theme-light {
   --ft-rain: #5b7ea8;
   --ft-water: #7d9fc6;
   --ft-water-deep: #b9cde3;
+  --ft-carrot: #dd7f2c;
+  --ft-twig: #6d4d38;
+  --ft-coal: #33333a;
+  --ft-ice: #c4dcee;
+  --ft-ice-shade: #7d9cb6;
+
+  --ft-leaf-red: #b23f2a;
+  --ft-leaf-rust: #c4601f;
+  --ft-leaf-gold: #cf9420;
+  --ft-leaf-brown: #7d4f2d;
+  --ft-leaf-green: #7e8c38;
+
+  --ft-petal: #eda9bd;
+  --ft-petal-deep: #d2799a;
+  --ft-petal-pale: #f7d3de;
+
+  --ft-hail: #ffffff;
+  --ft-hail-shade: #93a7bd;
+
+  --ft-glow: #7f97cf;
+  --ft-cloud: #c3cbd9;
+  --ft-boat: #fbf8ef;
+  --ft-boat-shade: #b6ab91;
+
+  --ft-mist: #93a3b3;
+  --ft-mist-drop: #6f8396;
+
+  --ft-firefly: #b7a51d;
+  --ft-firefly-core: #e2d24a;
+
+  --ft-bow-1: #d2563f;
+  --ft-bow-2: #d98a2f;
+  --ft-bow-3: #cbb22c;
+  --ft-bow-4: #479d5b;
+  --ft-bow-5: #3f82bd;
+  --ft-bow-6: #7a5bbd;
+  --ft-sunbeam: #e5bd55;
 }

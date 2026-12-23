@@ -1,9 +1,25 @@
 import { onSky, readSky, type Sky, type Weather } from './choice';
+import { Blossom } from './blossom';
+import { Fireflies } from './fireflies';
+import { Fog } from './fog';
+import { Hail } from './hail';
+import { Leaves } from './leaves';
+import { air } from './mood';
 import { Rain } from './rain';
 import { clamp, FORCE, type Paint, type Pointer, type Scene, type Stage } from './scene';
 import { Snow } from './snow';
+import { Thunder } from './thunder';
 
-const SCENES: Record<Exclude<Weather, 'off'>, () => Scene> = { snow: () => new Snow(), rain: () => new Rain() };
+const SCENES: Record<Exclude<Weather, 'off'>, () => Scene> = {
+  snow: () => new Snow(),
+  hail: () => new Hail(),
+  rain: () => new Rain(),
+  thunder: () => new Thunder(),
+  fog: () => new Fog(),
+  leaves: () => new Leaves(),
+  blossom: () => new Blossom(),
+  fireflies: () => new Fireflies(),
+};
 
 const MIN_FRAME = 11;
 const SLOW_FRAME = 30;
@@ -144,7 +160,7 @@ export class WeatherLayer {
     this.pace(gap);
     const dt = Math.min(0.034, gap / 1000), p = this.pointer;
     this.glide(gap / 1000);
-    for (const s of this.all()) s.step(dt, p);
+    for (const s of this.all()) s.step(dt, p, air);
     p.path.length = 0;
     this.leaving = this.leaving.filter((s) => !s.gone);
     if (!this.scene && !this.leaving.length) { cancelAnimationFrame(this.raf); this.raf = 0; this.shut(); return; }
@@ -184,7 +200,14 @@ export class WeatherLayer {
   }
 
   private mix(ctx: CanvasRenderingContext2D): Paint {
-    const css = getComputedStyle(this.host), read = (name: string): string => css.getPropertyValue(name).trim();
+    const css = getComputedStyle(this.host), known = new Map<string, string>();
+    const read = (name: string): string => {
+      const had = known.get(name);
+      if (had !== undefined) return had;
+      const value = css.getPropertyValue(name).trim();
+      known.set(name, value);
+      return value;
+    };
     const shade = read('--ft-snow-shade');
     const grain = [0.2, 0.3, 0.42].map((share) => {
       const tile = document.createElement('canvas');
@@ -199,6 +222,6 @@ export class WeatherLayer {
       pattern.setTransform(new DOMMatrix().scale(1 / this.ratio));
       return pattern;
     });
-    return { snow: read('--ft-snow'), shade, edge: read('--ft-snow-edge'), flake: read('--ft-flake'), rain: read('--ft-rain'), water: read('--ft-water'), deep: read('--ft-water-deep'), grain };
+    return { snow: read('--ft-snow'), shade, edge: read('--ft-snow-edge'), flake: read('--ft-flake'), rain: read('--ft-rain'), water: read('--ft-water'), deep: read('--ft-water-deep'), grain, ink: read };
   }
 }

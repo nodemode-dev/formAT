@@ -1,4 +1,4 @@
-import { LEVELS, onSky, readSky, setLevel, setWeather, skyLabel, WEATHERS, type Sky } from '../weather/choice';
+import { levelName, LEVELS, onSky, readSky, setLevel, setWeather, skyLabel, WEATHERS, type Sky } from '../weather/choice';
 import { setAttr } from './dom';
 import { openMenu } from './menu';
 
@@ -13,7 +13,7 @@ export function bindWeatherButton(btn: HTMLElement): void {
     openMenu(btn, [
       ...WEATHERS.map((w) => ({ label: w.label, desc: w.desc, icon: w.icon, checked: w.id === weather, action: () => setWeather(w.id) })),
       { divider: true },
-      ...LEVELS.map((l) => ({ label: weather === 'off' ? l.label : l[weather], checked: l.id === level, disabled: weather === 'off', action: () => setLevel(l.id) })),
+      ...LEVELS.map((l) => ({ label: levelName(weather, l.id), checked: l.id === level, disabled: weather === 'off', action: () => setLevel(l.id) })),
     ], 'down', 0, 'Weather in chats');
   });
   onSky(show);

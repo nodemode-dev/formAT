@@ -1,4 +1,6 @@
-export type Slot = 'small' | 'early' | 'morning' | 'midday' | 'afternoon' | 'evening' | 'night';
+import type { Weather } from '../weather/choice';
+
+export type Slot ='small' | 'early' | 'morning' | 'midday' | 'afternoon' | 'evening' | 'night';
 
 const lines = (text: string): string[] => text.trim().split('\n').map((l) => l.trim());
 
@@ -442,7 +444,7 @@ export const BY_DAY: Record<number, string[]> = {
   `),
 };
 
-export const BY_WEATHER: Record<'snow' | 'rain', string[]> = {
+export const BY_WEATHER: Partial<Record<Weather, string[]>> = {
   snow: lines(`
     Snow day, {name}?
     Go on, {name}, roll a snowball

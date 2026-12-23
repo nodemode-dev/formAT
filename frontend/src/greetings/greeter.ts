@@ -25,7 +25,7 @@ function shown(): string[] {
 
 export function choose(now: Date, recent: readonly string[], chance: () => number = Math.random): string {
   const weather = readWeather(), roll = chance();
-  const hour = BY_HOUR[slotOf(now.getHours())], extra = weather !== 'off' && roll < 0.18 ? BY_WEATHER[weather] : roll > 0.88 ? BY_DAY[now.getDay()] : hour;
+  const hour = BY_HOUR[slotOf(now.getHours())], extra = weather !== 'off' && roll < 0.18 ? BY_WEATHER[weather] ?? hour : roll > 0.88 ? BY_DAY[now.getDay()] : hour;
   const unseen = (pool: string[]): string[] => pool.filter((l) => !recent.includes(l));
   const from = [unseen(extra), unseen(hour), hour].find((pool) => pool.length) ?? hour;
   return from[Math.floor(chance() * from.length)];
