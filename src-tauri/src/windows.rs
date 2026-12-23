@@ -35,6 +35,7 @@ fn build(app: &tauri::AppHandle, label: &str, url: Url, title: &str, with_key: b
         .decorations(crate::titlebar::decorated(app) || !with_key)
         .background_color(reveal::BACKGROUND)
         .disable_drag_drop_handler()
+        .initialization_script_for_all_frames(crate::browser_menu::FRAMES)
         .on_navigation(move |target| {
             if target.as_str().starts_with(&origin) || matches!(target.scheme(), "about" | "blob" | "data") {
                 return true;

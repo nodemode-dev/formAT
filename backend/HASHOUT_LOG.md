@@ -1668,7 +1668,14 @@ A page's bridge posts to its parent, so a page alone in a window would never get
 - kind: decision
 - logged: 0.48.1 · 2026-12-23
 
-The page loads nothing of the window's, so it cannot use the window's `hideBrowserMenu` and has one line instead. It has no text field, so there is no exception. The artifact inside it is sandboxed to an origin of its own and is not covered.
+The page loads nothing of the window's, so it cannot use the window's `hideBrowserMenu` and has one line instead. It has no text field, so there is no exception. The artifact inside it is sandboxed to an origin of its own; in the desktop app the shell covers it (next entry).
+
+### src-tauri/src/browser_menu.rs · no browser menu in frames the page cannot reach
+- refers-to: src-tauri/src/browser_menu.rs `FRAMES` (the family's file, the same in every app); src-tauri/src/main.rs `open_main`; src-tauri/src/windows.rs `build`
+- kind: decision
+- logged: 0.48.1 · 2026-12-23
+
+An artifact preview has an opaque origin and a Form app in the pane is on another port, so the window's page cannot add a listener to either. Tauri's `initialization_script_for_all_frames` runs the rule in every frame of the main window, the chat windows and the artifact windows, with nothing written into the framed page and no sandbox loosened. It does nothing in the window's own page, which has `hideBrowserMenu`. A frame that may run no script (the preview of an HTML file) and the web view's own PDF viewer keep the browser's menu.
 
 ### app/harness/prompt.py · account memory in project chats
 - refers-to: app/harness/prompt.py `account_memory`, `ACCOUNT_MEMORY_CAP`, `system_prompt`; app/engine/projects.py `SETTING_KEYS`; app/engine/cmd_project.py `project.settings` (accountMemory); frontend src/ui/project-extras.ts `.ft-proj-account`
