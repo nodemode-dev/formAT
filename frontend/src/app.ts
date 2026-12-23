@@ -40,6 +40,7 @@ import { AgentConsent, type ConsentRequest } from './ui/agent-consent';
 import { bindWeatherButton } from './ui/weather-button';
 import { readWeather, setWeather, WEATHERS } from './weather/choice';
 import { WeatherLayer } from './weather/layer';
+import { Mood } from './weather/mood';
 
 type Layout = 'sidebar' | 'panel' | 'term';
 const PREF: Record<Layout, string> = { sidebar: 'format.sidebar', panel: 'format.panel', term: 'format.terminal' };
@@ -47,6 +48,7 @@ const SETTINGS: Record<'account' | 'keys' | 'providers' | 'about', SettingsSecti
 
 export class App {
   readonly state = new AppState();
+  private readonly mood = new Mood(this.state);
   private shell: HTMLElement;
   private sidebar: Sidebar;
   private seam: SidebarSeam;
@@ -465,6 +467,7 @@ export class App {
   }
 
   private onEvent(e: EngineEvent): void {
+    this.mood.heard(e);
     if (e.type === 'conversation.created' || e.type === 'conversation.updated') {
       const c = e.conversation as Conversation;
       this.state.conversations.set(c.id, c);
