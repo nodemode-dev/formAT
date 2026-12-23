@@ -111,10 +111,19 @@ export interface Model {
   efforts: string[];
   maxTokens?: number | null;
   contextWindow?: number | null;
+  released?: string | null;
+  deprecated?: boolean;
+  line?: string | null;
+}
+
+export function modelName(id: string): string {
+  const said = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?$/.exec(id);
+  return said ? `${said[1][0].toUpperCase()}${said[1].slice(1)} ${said[2]}${said[3] ? `.${said[3]}` : ''}` : id;
 }
 
 export interface Account {
   displayName: string;
+  computerName?: string;
   preferences: string;
   sendKey: 'enter' | 'modEnter';
   voiceLanguage: string;
@@ -238,6 +247,7 @@ export class AppState {
   anthropicKey = false;
   modelSource = 'fallback';
   modelError: string | null = null;
+  modelsAt: number | null = null;
   account: Account = { displayName: '', preferences: '', sendKey: 'enter', voiceLanguage: 'en-US' };
   keys: Record<string, KeyStatus> = {};
   running = new Set<string>();

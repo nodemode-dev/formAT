@@ -1,6 +1,6 @@
 import { run } from '../engine-client/api';
 import { keyHeaders } from '../engine-client/window-key';
-import type { AppState, ConnectorInfo, FileComment, FileInfo, Settings } from '../state/app-state';
+import { modelName, type AppState, type ConnectorInfo, type FileComment, type FileInfo, type Model, type Settings } from '../state/app-state';
 import { guessKind, kindLabel, openViewer, preview, type Shown } from './attach-view';
 import { signIn } from './customize-view';
 import { el, esc, modKey, q, setAttr, setText } from './dom';
@@ -17,6 +17,7 @@ export interface ComposerHooks {
   isRunning(): boolean;
   openCustomize(): void;
   openKeys(): void;
+  checkModels(fresh: boolean): Promise<void>;
 }
 
 interface Pending {
@@ -30,7 +31,15 @@ interface Pending {
   local?: string;
 }
 
-const EFFORT_LABEL: Record<string, string> = { low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra', max: 'Max' };
+const LINES = ['opus', 'fable', 'sonnet', 'haiku'];
+const NEW_FOR = 30 * 86400000;
+const isNew = (m: Model): boolean => { const age = Date.now() - Date.parse(m.released ?? ''); return age >= 0 && age < NEW_FOR; };
+const modelsFrom = ({ modelSource, modelsAt }: AppState): string => {
+  const from = modelSource === 'anthropic' ? 'From the Anthropic API' : modelSource === 'claude-code' ? 'From Claude Code' : 'Nothing answered yet';
+  return modelsAt ? `${from}, ${new Date(modelsAt * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : from;
+};
+
+const EFFORT_LABEL: Record<string, string> ={ low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra', max: 'Max' };
 const MODES: Array<[string, string, string]> = [
   ['ask', 'Ask', 'Asks before each tool runs'],
   ['auto', 'Allow all', 'Runs every tool without asking, and allows anything already waiting'],
@@ -590,8 +599,13 @@ export class Composer {
     const model = this.state.model();
     const set = (key: keyof Settings, value: unknown) => void run('settings.set', { key, value });
     const levels = model?.efforts?.length ? model.efforts : this.state.efforts;
+    const row = (m: Model, desc: string): MenuItem => ({
+      label: m.name, desc, checked: m.id === s.model, chip: m.deprecated ? 'Retiring' : isNew(m) ? 'New' : undefined, chipTone: m.deprecated ? 'warn' : 'plain', action: () => set('model', m.id),
+    });
+    const ours = this.state.models.filter((m) => m.provider === 'anthropic'), leads = LINES.flatMap((line) => ours.find((m) => m.line === line && !m.deprecated) ?? []);
     const items: MenuItem[] = [
-      { label: model?.name ?? s.model, desc: model?.description || model?.id, checked: true },
+      ...(leads.some((m) => m.id === s.model) ? [] : [{ label: model?.name ?? modelName(s.model), desc: model?.description || s.model, checked: true }]),
+      ...leads.map((m) => row(m, m.description)), { divider: true },
     ];
     if (levels.length) {
       items.push({
@@ -608,10 +622,13 @@ export class Composer {
     }
     items.push({ label: 'Show thinking', desc: 'Summaries of Claude’s reasoning, above the reply', checked: s.thinking, action: () => set('thinking', !s.thinking) });
     if (this.voice.available()) items.push({ label: 'Voice mode', desc: 'Claude reads each reply aloud, then listens for your answer', checked: this.voice.on, action: () => { this.voice.toggle(); } });
+    void this.hooks.checkModels(false);
     items.push({
       label: 'More models', submenu: () => [
-        ...(this.state.modelSource === 'fallback' ? [{ note: this.state.modelError ? `Built-in list: ${this.state.modelError}` : 'Built-in list until an API key is added' }] : []),
-        ...this.state.models.filter((m) => m.provider === 'anthropic').map((m) => ({ label: m.name, desc: m.id, checked: m.id === s.model, action: () => set('model', m.id) })),
+        ...(this.state.modelError ? [{ note: `${this.state.modelSource === 'fallback' ? 'Built-in list' : 'The last list that came'}: ${this.state.modelError}` }] : []),
+        ...this.state.models.filter((m) => m.provider === 'anthropic').map((m) => row(m, m.id)),
+        { divider: true },
+        { label: 'Check for new models', desc: modelsFrom(this.state), icon: 'retry' as const, action: () => void this.hooks.checkModels(true).then(() => this.modelMenu()) },
       ],
     });
     const others = [...new Set(this.state.models.filter((m) => m.provider !== 'anthropic').map((m) => m.provider))];
@@ -647,7 +664,7 @@ export class Composer {
   renderSettings(): void {
     const s = this.state.settings;
     const model = this.state.model();
-    const name = model?.name ?? s.model;
+    const name = model?.name ?? modelName(s.model);
     setText(q(this.modelBtn, '.ft-model-name'), name);
     setText(q(this.modelBtn, '.ft-model-effort'), EFFORT_LABEL[s.effort] ?? s.effort);
     const mode = MODES.find(([id]) => id === s.permissionMode);
