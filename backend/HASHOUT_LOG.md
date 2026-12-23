@@ -262,6 +262,22 @@ Agents read the terminal as plain text: colour and cursor sequences are removed 
 
 A built-in list (ids claude-opus-5-5, claude-sonnet-5-5, claude-haiku-5-5, claude-fable-5-1) reported as `source: fixture`. v0.3.0 replaces it with the provider's models endpoint and keeps this list only as the offline fallback. Effort levels follow the claude.ai menu: low, medium, high, extra, max.
 
+### app/engine/live_models.py · where the model list comes from
+- refers-to: app/engine/live_models.py `listed`, `claude_code`, `_ask`; app/providers/anthropic_provider.py `list_models`; app/engine/cmd_settings.py `model_records`
+- kind: rationale
+- logged: 0.48.0 · 2026-12-23
+
+Until 0.47.0 the menu missed new models in three ways: without an API key it could only show the four built-in names, even though Claude Code was answering the chats and knows what it offers; with a key it read one page of 100; and the window asked once, at start. Now the list comes from whoever answers: the same choice as `claude_code.route`, made here without `find_model` to avoid a circle. Claude Code gives its models in the answer to the stream-json `initialize` request, before any message, so asking costs no tokens and about 0.2 s; it runs in the temp folder with `--strict-mcp-config` so no project's servers start. The row named `default` is an alias of another and is only used when nothing else names that model. Prices in its descriptions are dropped. The API route walks every page and leaves out retired models.
+
+The last list that came is kept in `meta` (`models.anthropic`, with the key's tag, and `models.claude-code`), so a day without a connection does not shrink the menu to the built-in four. A chat that starts takes a list of any age (`any_age`), so a reply never waits for this. `forget_models` instead of a `fresh` argument keeps `list_models()` the same for every provider.
+
+### app/providers/anthropic_provider.py · models that can be summarized
+- refers-to: app/providers/anthropic_provider.py `can_compact`, `COMPACTS_SINCE`, `LINE_ID`
+- kind: warning-context
+- logged: 0.48.0 · 2026-12-23
+
+Whether a long chat can be summarized was a fixed set of ids, so every model released after the set was written lost it silently, Opus 5.6 included. Ids of generation 5 and later now count as able; the API's own `compaction` field, when there is one, still decides.
+
 ---
 
 ## app/harness and app/providers {#app-harness}

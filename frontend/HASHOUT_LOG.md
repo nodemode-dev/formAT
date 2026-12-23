@@ -23,11 +23,13 @@ frontend/
     ├── demos.ts                   the demo list the window takes from demo.list (titles, blurbs, order), their sidebar group and order
     ├── version.ts                 VERSION
     ├── greetings/
-    │   ├── lines.ts               every greeting: seven parts of the day, seven weekdays, eight kinds of weather
+    │   ├── early.ts, morning.ts, afternoon.ts, evening.ts, late.ts   the greetings, one file for each part of the day
+    │   ├── weather.ts             a dozen for each kind of weather
+    │   ├── say.ts                 how a list of lines is read and a name filled in
     │   └── greeter.ts             Greeter: the part of the day, the choice, the name, what was shown lately
     ├── weather/
     │   ├── HASHOUT_LOG.md         the weather's own log: its file map and the reasons from 0.47.0 on
-    │   └── *.ts                   eight scenes and what they share; the map is in that log
+    │   └── *.ts                   sixteen scenes and what they share; the map is in that log
     ├── state/app-state.ts         conversations, active chat, messages, models, settings, view; topics
     ├── engine-client/
     │   ├── api.ts                 health, run(command, params), EngineError, the "not answering" line
@@ -1592,19 +1594,26 @@ The arrow was a small box after the title, so it moved each time the title got l
 
 ## src/greetings {#src-greetings}
 
-### src/greetings/lines.ts · how a line is written
-- refers-to: src/greetings/lines.ts `BY_HOUR`, `BY_DAY`, `BY_WEATHER`
+### src/greetings · how a line is written
+- refers-to: src/greetings/early.ts, morning.ts, afternoon.ts, evening.ts, late.ts, weather.ts; src/greetings/say.ts `fill`
 - kind: warning-context
-- logged: 0.46.0 · 2026-12-23
+- logged: 0.48.0 · 2026-12-23
 
-502 lines (430 in 0.46.0): 54 for each of seven parts of the day (378), four for each weekday, twelve for each of the eight weathers. A name is written only as `, {name}`; `fill` takes that away when no name is set, so a line must still be a sentence without it. Plain ASCII, no line of another product or show, nothing about health or a person's work rate, and short enough for one or two lines at 28 px.
+1,167 lines in five parts of the day, 233 or 234 in each, and twelve for each of the sixteen kinds of weather; every line holds the name exactly once. They replace the 502 of 0.47.0 (seven parts of the day, weekdays, weather), which were short and often had no name. The name is written `{name}, ` at the start or `, {name}` later; `fill` takes either away when there is no name at all and starts the line with a capital, so a line must still be a sentence without it. Plain ASCII, no line of another product or show, and at most 72 characters, which is two lines at 28 px on a phone. Nothing about health or a person's work rate. The late ones are read by tired people, alone, at two in the morning: nothing about nobody caring, endings, or tomorrow not coming, and no drink. No two lines are the same, and few start alike; check both when adding.
 
 ### src/greetings/greeter.ts · choosing
-- refers-to: src/greetings/greeter.ts `choose`, `Greeter`, `fill`
+- refers-to: src/greetings/greeter.ts `choose`, `Greeter`; backend/app/engine/cmd_account.py `computer_name`
 - kind: explainer
-- logged: 0.46.0 · 2026-12-23
+- logged: 0.48.0 · 2026-12-23
 
-About one greeting in eight is the weekday's, and one in six the weather's while something falls; the rest are the hour's. The last 45 shown are kept in `format.greetings` and skipped; the small weekday and weather sets run out sooner, and then the hour's lines are used instead of repeating. A new one is chosen for each new chat, and when the window comes back in another part of the day; it never changes while it is being looked at. A name over 24 characters is cut to its first word.
+About one greeting in six is the weather's while there is any; the rest are the hour's. The last 160 shown are kept in `format.greetings` and skipped; the small weather sets run out sooner, and then the hour's lines are used instead of repeating. While no display name is set, the name is the first name on the computer's account (`account.get`, `computerName`), or its login name; shared logins such as root or admin give none. It is only shown, never stored and never sent to Claude. A new one is chosen for each new chat, and when the window comes back in another part of the day; it never changes while it is being looked at. A name over 24 characters is cut to its first word.
+
+### src/ui/composer.ts · the model menu
+- refers-to: src/ui/composer.ts `modelMenu`, `isNew`, `modelsFrom`; src/app.ts `loadModels`; src/state/app-state.ts `modelName`
+- kind: explainer
+- logged: 0.48.0 · 2026-12-23
+
+The menu used to show only the current model, with the rest one level down, and the list was read once when the window opened. Now the newest of each line comes first, and the list is asked for again when the menu opens, when the window is looked at again and when the way of answering changes; the engine answers from its 10-minute memory, so this costs nothing. Check for new models passes `fresh` and opens the menu again when the answer is there. A saved model the list does not have is still named properly (`modelName`), not by its id.
 
 ### src/ui/chat-view.ts · removed: greeting()
 - refers-to: src/ui/chat-view.ts :: top level

@@ -10,7 +10,7 @@ The sections, in order: Account, Appearance, API keys, Tools, Long chats, Memory
 
 | Setting | Does |
 | --- | --- |
-| What should Claude call you? | your name, shown in the sidebar and in a new chat's greeting, and given to Claude |
+| What should Claude call you? | your name, shown in the sidebar and in a new chat's greeting, and given to Claude. While it is empty the greeting uses the first name on your computer's account, and Claude gets none |
 | How Claude should respond | your standing preferences, sent with every chat after FormAT's own instructions |
 | Send with | Enter, or Mod+Enter (then Enter makes a new line) |
 
@@ -22,7 +22,7 @@ The sections, in order: Account, Appearance, API keys, Tools, Long chats, Memory
 | Accent colour | the colour of buttons, selections and marks; FormAT gold is the default for new installs, and text on it turns black or white, whichever reads better |
 | Interface size | 75, 90, 100, 110, 125 or 150%, or Custom; everything in the window grows or shrinks together |
 | Custom size, 50 to 200% | any size in that range; Mod+= and Mod+- step by 10%, Mod+0 goes back to 100%, and View has the same three |
-| Weather in chats, What falls | Off (the default), Auto (by season and time of day), Local (a real place), or one of eight: Snow, Hail, Rain, Thunderstorm, Fog, Autumn leaves, Cherry blossom, Fireflies; see [Chatting](chatting.md#weather) |
+| Weather in chats, What falls | Off (the default), Auto (by season and time of day), Local (a real place), or one of sixteen: Snow, Hail, Rain, Thunderstorm, Fog, Autumn leaves, Cherry blossom, Fireflies, Northern lights, Night sky, Paper lanterns, Campfire, Meadow, Desert, Under the sea, Soap bubbles; see [Chatting](chatting.md#weather) |
 | Weather in chats, How much | four amounts, named for the weather, such as Flurries to Blizzard; with Local the forecast decides |
 
 ### Local weather

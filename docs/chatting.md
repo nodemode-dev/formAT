@@ -1,6 +1,6 @@
 # Chatting
 
-A new chat opens with a greeting that fits the hour, with your name in it when you have given one in Settings, Account. There are more than 500, some kept for a day of the week or for the weather in your chats, and the last 45 you saw are not shown again soon.
+A new chat opens with a greeting written for the time of day, with your name in it. There are more than 1,100 in five sections of more than 230 each: early morning (4 to 8), morning (8 to 12), afternoon (12 to 17), evening (17 to 22) and late night (22 to 4). About one in six is about the weather in your chats instead, while there is any. The last 160 you saw are not shown again soon. Your name is the one in Settings, Account; until you give one, it is the first name on your computer's account, which stays on your computer.
 
 ## The composer
 
@@ -10,7 +10,7 @@ Under the box, left to right:
 
 - **+** opens the menu: Add files or photos, Skills, Connectors, Research, and Create (Document, Spreadsheet or Slides).
 - **Microphone**: dictation (see below).
-- **Model and effort**: the model menu lists your key's models with a short description; Effort goes from Low to Max where the model supports it. Show thinking displays Claude's thinking summaries above each reply.
+- **Model and effort**: the model menu starts with the newest Opus, Fable, Sonnet and Haiku; More models has every model you can use, with New on those released in the last 30 days and Retiring on those on their way out. The list is live: it comes from the Anthropic API when your key answers the chats, and from Claude Code when that does. FormAT looks again when you open the menu or come back to the window, at most every 10 minutes, and at once with Check for new models. While there is no connection the last list stays, with a note. Effort goes from Low to Max where the model supports it. Show thinking displays Claude's thinking summaries above each reply.
 - **Permission mode**: Ask, Allow all or Plan, and Allow for this chat for the open chat only (see [Tools and approvals](tools-and-approvals.md)).
 - **/** anywhere in a message (at the start or after a space) opens the command menu above the composer: Commands (add files, Research, create a document, spreadsheet or slides, Summarize earlier messages, Manage skills), your Skills, and each plugin's commands under its name. Keep typing to filter by name, description or plugin; Up and Down move, Enter or Tab picks, Escape closes. A skill you pick becomes a pill in the composer (click it, or Backspace at the start of the message, to remove it) and loads for that message; the sent message shows it as a chip.
 
@@ -21,20 +21,28 @@ While Claude works, three moving dots under the reply say what is happening and 
 
 ## Weather
 
-Eight kinds of weather can pass behind your chats. It is off until you turn it on with the weather button in the top bar, View, Weather in Chats, the palette, or Settings, Appearance. The button opens a small grid that stays open while you try things: Off, Auto, Local and the eight weathers, with four amounts below. Arrow keys move, Enter chooses, Escape closes. In windows 900 px wide or less the top bar has no room for the button; the other three are always there.
+Sixteen kinds of weather and scenery can pass behind your chats. It is off until you turn it on with the weather button in the top bar, View, Weather in Chats, the palette, or Settings, Appearance. The button opens a small grid that stays open while you try things: Off, Auto, Local and the sixteen kinds, with four amounts below. Arrow keys move, Enter chooses, Escape closes. In windows 900 px wide or less the top bar has no room for the button; the other three are always there.
 
 - **Snow** settles on the message box and along the bottom of the chat. Move the pointer through the flakes and they are swept along with it. Sweep it through settled snow to dig, and along it to roll a snowball that picks up snow as it goes. A snowball that gets too big breaks into lumps, which settle again. Push one ball against a bigger one and it hops on top: that is a snowman, who grows arms, a face, a scarf and a hat and watches the pointer. A third ball makes a taller one. You can also dip the pointer into a ball, lift it and hold it over another. Slow movement leaves a snowman alone, a hard swipe knocks it over, and rain melts it. Once the snow has settled, a rabbit, fox, cat or bird now and then leaves tracks across it. Icicles grow under the message box of a new chat; flick them off.
 - **Hail** bounces off the message box, rolls off its ends and melts where it gathers. Hold the pointer in the way to deflect the stones, or push the ones that lie there like marbles.
-- **Rain** splashes on the message box, parts around the pointer and collects in a pool at the bottom, which you can stir. Now and then a small paper boat sails across. Push the water hard beside it and it may spin, fill up and sink.
+- **Rain** splashes on the message box, parts around the pointer and collects in a pool at the bottom, which you can stir. Now and then a small paper boat sails across, or a duck with her ducklings. Push the water hard beside the boat and it may spin, fill up and sink; the ducks only paddle faster.
 - **Thunderstorm** is heavier rain under a bank of clouds, with lightning so far away that it is only a slow, soft glow inside them. There is no flash and no sound.
 - **Fog** mists the edges and corners like a cold window and stays off your text. Wipe it with the pointer, or draw in it; the mist creeps back after about 20 seconds. Flick the pointer quickly to lift your finger between letters.
-- **Autumn leaves** pile up on the message box and at the bottom. Swipe through a pile to throw the leaves into the air, or move slowly to rustle it. The oldest leaves fade.
-- **Cherry blossom** drifts down onto still water, where the petals float together and ride the waves you make. Brush the branch on a new chat to shake a few loose.
-- **Fireflies** blink at their own pace. Rest the pointer and some come to look; move it quickly and they scatter.
-- **Auto** picks by season, time of day and a little chance, and keeps each pick for a few hours. It goes by your computer's clock and time zone and sends nothing.
+- **Autumn leaves** pile up on the message box and at the bottom. Swipe through a pile to throw the leaves into the air, or move slowly to rustle it. The oldest leaves fade. On a new chat a hedgehog comes through now and then; go near and it curls into a ball, which you can roll.
+- **Cherry blossom** drifts down onto still water, where the petals float together and ride the waves you make. Brush the branch on a new chat to shake a few loose. Koi swim under the petals: they gather below a resting pointer and dart away from a splash.
+- **Fireflies** blink at their own pace. Rest the pointer and some come to look; move it quickly and they scatter. A frog in the grass of a new chat watches the pointer and hops off when it comes close.
+- **Northern lights** hang in slow curtains over a line of pines. Stroke the sky and the curtains sway and brighten where you passed.
+- **Night sky** has the moon in tonight's phase and a shooting star now and then. Move from star to star to join them up; rest near the Big Dipper, Cassiopeia or Orion and its lines and name appear.
+- **Paper lanterns** lift off still water one by one and shine in it. They swing out of the pointer's way.
+- **Campfire** burns at the bottom of a new chat, and small beside the message box of an open one. Bring the pointer close and you hold a marshmallow on a stick: it turns golden, and after a while it burns. Leave for a few seconds and the next one is fresh. Stir the fire for more sparks.
+- **Meadow** grows grass, flowers and dandelions. Brush a dandelion and its seeds fly off; new ones grow. Butterflies land on the flowers and on the message box.
+- **Desert** has dunes you can draw in with the pointer, until the wind fills the lines again, and a tumbleweed you can kick.
+- **Under the sea** two schools of fish part around the pointer, jellyfish drift, and bubbles slide out from under the message box.
+- **Soap bubbles** bounce off the message box and off each other. Push them slowly to steer them; a quick poke pops one.
+- **Auto** picks by season, time of day and a little chance, and keeps each pick for a few hours: northern lights on winter nights, a meadow on summer mornings, a campfire on autumn evenings. Desert, Under the sea and Soap bubbles only come when you choose them. It goes by your computer's clock and time zone and sends nothing.
 - **Local** shows the real weather of a town you choose in Settings, Appearance. The forecast decides the amount. See [Settings](settings.md#local-weather) for what is sent.
 
-The weather notices your work. The wind picks up while several chats or sub-agents have work in hand. When a job of a minute or more finishes, the sky clears for about 15 seconds: a faint rainbow in rain, thunderstorm and hail, low sunbeams in snow, fog, leaves and blossom, and a ring of fireflies.
+The weather notices your work. The wind picks up while several chats or sub-agents have work in hand. When a job of a minute or more finishes, the sky clears for about 15 seconds: a faint rainbow in rain, thunderstorm, hail and soap bubbles, low sunbeams in snow, fog, leaves, blossom, meadow and desert, brighter stars under the northern lights and the night sky, and a ring of fireflies.
 
 In an open chat everything is smaller, thinner and dimmer, and what has settled stays off the conversation, so the text stays easy to read. Nothing you click or select is ever blocked by the weather. It rests while the window is hidden or another page is open, draws less when the computer is slow, and stands still when your system asks for reduced motion. The choice belongs to this window, like the theme.
 
