@@ -1,5 +1,6 @@
-import { beadArt, lattice, Pane, rgb, sample } from './pane';
+import { beadArt, lattice, Pane, sample } from './pane';
 import { Basic, clamp, TAU, type Air, type Ctx, type Paint, type Pointer } from './scene';
+import { rgb } from './tint';
 
 interface Bead { x: number; y: number; r: number; want: number; v: number; seed: number; heavy: number; run: boolean; life: number; trail: number; crumb: boolean }
 interface Bank { x: number; y: number; wide: number; pace: number; seed: number; tone: number; art: number }
@@ -295,7 +296,7 @@ export class Fog extends Basic {
   private mix(ctx: Ctx, paint: Paint): void {
     this.paint = paint;
     const mist = paint.ink('--ft-mist'), drop = paint.ink('--ft-mist-drop'), wet = paint.ink('--ft-mist-wet');
-    this.pane.dye({ mist: rgb(ctx, mist), drop: rgb(ctx, drop), dense: parseFloat(paint.ink('--ft-mist-dense')) || 0.6 });
+    this.pane.dye({ mist: rgb(mist), drop: rgb(drop), dense: parseFloat(paint.ink('--ft-mist-dense')) || 0.6 });
     this.pane.pass(this.clock, 1);
     this.art = SIZES.map((r) => beadArt(wet, drop, paint.ink('--ft-mist-glint'), r * 3));
     this.clouds = [0, 1, 2].map((i) => this.cloud(mist, i));
@@ -305,7 +306,7 @@ export class Fog extends Basic {
     const c = document.createElement('canvas'), w = 200, h = 96;
     c.width = w;
     c.height = h;
-    const g = c.getContext('2d') as Ctx, [r, gr, b] = rgb(g, mist), image = g.createImageData(w, h), d = image.data;
+    const g = c.getContext('2d') as Ctx, [r, gr, b] = rgb(mist), image = g.createImageData(w, h), d = image.data;
     for (let y = 0, i = 0; y < h; y++) {
       for (let x = 0; x < w; x++, i += 4) {
         const dx = (x / w) * 2 - 1, dy = (y / h) * 2 - 1, n = sample(this.noise, NOISE, x / 260 + seed * 0.37, y / 170 + seed * 0.61);

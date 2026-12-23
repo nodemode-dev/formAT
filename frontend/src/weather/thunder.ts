@@ -1,6 +1,6 @@
-import { rgb, type Rgb } from './boat';
 import { Rain } from './rain';
 import { clamp, FORCE, type Air, type Ctx, type Paint, type Pointer, type Stage } from './scene';
+import { rgb, type Rgb } from './tint';
 
 interface Cut { height: number; size: number; top: number; foot: number; tower: number; ragged: number; pace: number; near: number; hang: number }
 interface Row { cut: Cut; cover: Uint8Array; light: Uint8Array; face: HTMLCanvasElement; at: number }
@@ -124,7 +124,7 @@ export class Thunder extends Rain {
 
   private get weight(): number { return clamp(Math.log(this.force.count / FORCE.light.count) / Math.log(FORCE.storm.count / FORCE.light.count), 0, 1); }
 
-  private get solid(): number { return this.stage.empty ? 1 : lum(this.ground[0], this.ground[1], this.ground[2]) > 0.4 ? 0.26 : 0.52; }
+  private get solid(): number { return this.stage.empty ? 1 : lum(this.ground[0], this.ground[1], this.ground[2]) > 0.4 ? 0.17 : 0.52; }
 
   private depth(): number {
     const { empty, roof, height } = this.stage, full = 132 + 106 * this.weight;
@@ -247,7 +247,7 @@ export class Thunder extends Rain {
     const names = ['--ft-cloud-shade', '--ft-cloud', '--ft-cloud-lit', '--ft-glow', '--bg-primary'].map((n) => paint.ink(n)), hues = names.join();
     if (hues === this.hues) return;
     this.hues = hues;
-    const [shade, body, lit, glow, ground] = names.map((n) => rgb(ctx, n));
+    const [shade, body, lit, glow, ground] = names.map(rgb);
     this.flare = glow;
     this.ground = ground;
     this.firm = this.solid;

@@ -1,11 +1,11 @@
 import type { Pool, Splash } from './pool';
 import { clamp, TAU, type Ctx, type Paint, type Pointer, type Stage } from './scene';
+import { rgb, type Rgb } from './tint';
 
 type Cargo = 'none' | 'flag' | 'ladybird';
 interface Boat { x: number; y: number; vx: number; vy: number; tilt: number; roll: number; yaw: number; turn: number; scale: number; size: number; wet: number; duck: number; sunk: number; jolt: number; phase: number; ruled: boolean; cargo: Cargo }
 interface Bubble { x: number; y: number; r: number; phase: number }
 interface Flyer { x: number; y: number; age: number; dir: number; phase: number }
-export type Rgb = [number, number, number];
 
 const MAX_BOATS = 2;
 const MAX_BUBBLES = 28;
@@ -28,13 +28,6 @@ const NORMALS = FACES.map(([a, b, c], i) => {
   const side = i % 8 < (i < HULL ? 4 : 2) ? 1 : -1, k = (Math.sign(n[2]) === side ? 1 : -1) / Math.hypot(n[0], n[1], n[2]);
   return [n[0] * k, n[1] * k, n[2] * k];
 });
-
-export function rgb(ctx: Ctx, value: string): Rgb {
-  ctx.fillStyle = '#808080';
-  ctx.fillStyle = value;
-  const hex = String(ctx.fillStyle);
-  return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) || 0) as Rgb;
-}
 
 export class Fleet {
   boats: Boat[] = [];
@@ -254,7 +247,7 @@ export class Fleet {
 
   private tint(ctx: Ctx, paint: Paint): void {
     this.paint = paint;
-    const lit = rgb(ctx, paint.ink('--ft-boat')), dim = rgb(ctx, paint.ink('--ft-boat-shade'));
+    const lit = rgb(paint.ink('--ft-boat')), dim = rgb(paint.ink('--ft-boat-shade'));
     this.tones = Array.from({ length: TONES }, (_, i) => `rgb(${lit.map((v, k) => Math.round(dim[k] * 0.62 + (v - dim[k] * 0.62) * (i / (TONES - 1)))).join(' ')})`);
   }
 

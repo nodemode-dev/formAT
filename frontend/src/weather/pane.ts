@@ -283,13 +283,6 @@ export function sample(from: Float32Array, size: number, x: number, y: number): 
   return (from[r0 + a] * (1 - fx) + from[r0 + b] * fx) * (1 - fy) + (from[r1 + a] * (1 - fx) + from[r1 + b] * fx) * fy;
 }
 
-export function rgb(ctx: CanvasRenderingContext2D, colour: string): number[] {
-  ctx.fillStyle = '#000000';
-  ctx.fillStyle = colour;
-  const hex = String(ctx.fillStyle);
-  return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) || 0);
-}
-
 export function beadArt(body: string, shade: string, glint: string, r: number): HTMLCanvasElement {
   const c = document.createElement('canvas'), size = Math.ceil(r * 2 + 6), mid = size / 2;
   c.width = c.height = size;

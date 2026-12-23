@@ -1,5 +1,5 @@
-import { rgb } from './pane';
 import { Basic, clamp, TAU, type Air, type Ctx, type Paint, type Pointer } from './scene';
+import { rgb } from './tint';
 
 interface Fly {
   x: number; y: number; vx: number; vy: number; z: number; seed: number; way: number;
@@ -256,7 +256,7 @@ export class Fireflies extends Basic {
     const round = (r: number, colour: string, at: (d: number) => number): HTMLCanvasElement => {
       const c = document.createElement('canvas');
       c.width = c.height = r * 2;
-      const g = c.getContext('2d') as Ctx, ink = rgb(g, colour).join(','), halo = g.createRadialGradient(r, r, 0, r, r, r);
+      const g = c.getContext('2d') as Ctx, ink = rgb(colour).join(','), halo = g.createRadialGradient(r, r, 0, r, r, r);
       for (let i = 0; i <= 48; i++) { const d = (i / 48) ** 1.6; halo.addColorStop(d, `rgba(${ink},${at(d).toFixed(4)})`); }
       g.fillStyle = halo;
       g.fillRect(0, 0, r * 2, r * 2);
