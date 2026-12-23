@@ -52,7 +52,11 @@ backend/
     │   ├── cmd_terminal.py        terminal.open, program, list, write, read, resize, restart, close
     │   ├── agent_tabs.py          the agent programs' tabs and their format_tab MCP entry
     │   ├── demos.py               the demo chats: read app/demos, seed once, restore, list
-    │   └── cmd_demo.py            demo.list, demo.restore
+    │   ├── cmd_demo.py            demo.list, demo.restore
+    │   ├── weather.py             local weather for the window: MET Norway's forecast, its cache and its waits (0.47.0)
+    │   ├── towns.py               the town list and its search, no network (0.47.0)
+    │   └── cmd_weather.py         weather.now, find, setPlace, clearPlace (0.47.0)
+    ├── data/towns.tsv             7,341 towns from Natural Earth (0.47.0)
     ├── demos/                     the bundled demo chats, one folder each: chat.json, about.json (order, blurb), artifact.html, files/
     │   ├── northern-light/        Aurora page (the page Northern Light)
     │   ├── solar-system/          Orrery page (the page Orrery; files/CREDITS.md and FIGURES.md; built from tools/demos/orrery)
@@ -1735,3 +1739,21 @@ Status must never raise a password prompt, so `has`, `source` and `hint` answer 
 The first status question of a run calls `adopt`, which lists the saved names once per install and marks keys.json with `.adopted`. Without it an install whose store already held keys showed them as missing until Settings opened, or for good when another key was used first. The settings folder is set (`_start`) before any status question, because the names come from the store.
 
 On Android the sealing key is 32 bytes wrapped by the Android Keystore (SecretKey.kt, the family's copy with this package's name). The tests name keyring's fail backend, or a test run on a Mac would write to the person's own Keychain.
+
+### app/engine/weather.py, cmd_weather.py · local weather
+- refers-to: app/engine/weather.py `now`, `_refresh`, `_failed`, `_get`, `find`, `sky_of`; app/engine/cmd_weather.py; app/engine/agents.py `ALWAYS_ASK`; app/agent_guide.py
+- kind: feature
+- logged: 0.47.0 · 2026-12-23
+
+`weather.now` answers from the kept forecast and asks MET Norway's Locationforecast only when `Expires` has passed, with `If-Modified-Since` from the last `Last-Modified`. Nothing in the engine runs by itself: no window asking means no question. The place and the forecast are two rows in `meta` (`weather.place`, `weather.forecast`), so the cache survives a restart, as the service's terms want. A failure waits 5 minutes, doubling to 2 hours; 429 waits at least 30 minutes or its `Retry-After`; 403 waits 6 hours, and both follow the client to a new place. The last answer counts for 6 hours, read at the hour it is now, then nothing falls. The terms allow at most 4 decimals; one is kept, about 11 km.
+
+The address is fixed (none comes from a person or an agent; `FORMAT_FORECAST_URL` in the environment points at another server), redirects are followed only on the same scheme and site, and an answer stops at 2 MB or 20 seconds. The User-Agent is `FormAT/<version> (+https://format.formai.tools/)`, because the service refuses a client that does not say who it is. All copies of FormAT together must stay under 20 requests a second, about 72,000 windows on Local at once; above that the service wants an agreement. Its terms want mobile apps to go through a proxy, so the window does not offer Local on Android.
+
+Symbols: rain, showers and thunder by their own names; sleet is snow at 1 degree or colder and rain otherwise; fog is fog; dry weather is nothing, except fireflies on a clear summer night of 15 degrees or more with little wind. Light, plain and heavy are the first three levels; the fourth needs 8 mm an hour, or strong wind with heavy rain or with snow. The service does not forecast hail, leaves or blossom, so Local never shows them. `weather.now`, `weather.setPlace` and `weather.clearPlace` ask the person each time an outside agent calls them, because the place says roughly where they live.
+
+### app/engine/towns.py, app/data/towns.tsv · the town list
+- refers-to: app/engine/towns.py `search`, `fold`, `_near`, `CALLED`; app/data/towns.tsv; setup/freeze_backend, setup/freeze_backend.bat; format_engine.py `towns_bundled`; setup/notices_texts.py `data_sections`
+- kind: feature
+- logged: 0.47.0 · 2026-12-23
+
+7,341 towns in 430 KB of tab-separated text, biggest first: name, other names, region, code, country, latitude, longitude, people. Made once from Natural Earth 5.1.2's 1:10m populated places (public domain) by a script that is not in the repository; NOTICE.md has the source file's SHA-256 and every change. An online place search was considered and dropped: OpenStreetMap's public server wants an app to be switchable from afar without an update, and counts all users together. A search reads the whole list (5 to 35 ms, about a quarter of a second for the first). Accents, case and dots do not count. Order: the exact name, a prefix, the start of a later word, anywhere inside; then the bigger town. A comma narrows by region, country or code (`Springfield, IL`). Where who governs is disputed (Crimea, Western Sahara, Jerusalem) the country is left out. PyInstaller gets the folder by `--add-data`, `--selfcheck` fails without it, and the Android build copies all of `app`.

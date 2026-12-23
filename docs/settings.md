@@ -22,8 +22,12 @@ The sections, in order: Account, Appearance, API keys, Tools, Long chats, Memory
 | Accent colour | the colour of buttons, selections and marks; FormAT gold is the default for new installs, and text on it turns black or white, whichever reads better |
 | Interface size | 75, 90, 100, 110, 125 or 150%, or Custom; everything in the window grows or shrinks together |
 | Custom size, 50 to 200% | any size in that range; Mod+= and Mod+- step by 10%, Mod+0 goes back to 100%, and View has the same three |
-| Weather in chats, What falls | Off (the default), Snow or Rain behind the chat; see [Chatting](chatting.md#weather) |
-| Weather in chats, How much | Light, Steady, Heavy or Storm |
+| Weather in chats, What falls | Off (the default), Auto (by season and time of day), Local (a real place), or one of eight: Snow, Hail, Rain, Thunderstorm, Fog, Autumn leaves, Cherry blossom, Fireflies; see [Chatting](chatting.md#weather) |
+| Weather in chats, How much | four amounts, named for the weather, such as Flurries to Blizzard; with Local the forecast decides |
+
+### Local weather
+
+Local is off until you choose it and pick a town. The list of towns comes with FormAT, so looking one up sends nothing; you can also type coordinates such as 60.4, 5.3. After that, FormAT's engine sends the place's coordinates, rounded to about 11 km, to the Norwegian Meteorological Institute (`api.met.no`) about once an hour while a window shows local weather. Like any website, it also sees your internet address. Nothing about you or your chats is sent. Remove forgets the place. FormAT on Android does not offer Local. Weather data is from MET Norway, under CC BY 4.0.
 
 ## Voice
 

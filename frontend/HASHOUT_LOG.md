@@ -23,15 +23,11 @@ frontend/
     ├── demos.ts                   the demo list the window takes from demo.list (titles, blurbs, order), their sidebar group and order
     ├── version.ts                 VERSION
     ├── greetings/
-    │   ├── lines.ts               every greeting: seven parts of the day, seven weekdays, snow and rain
+    │   ├── lines.ts               every greeting: seven parts of the day, seven weekdays, eight kinds of weather
     │   └── greeter.ts             Greeter: the part of the day, the choice, the name, what was shown lately
     ├── weather/
-    │   ├── choice.ts              what falls and how much: the two window preferences, their names, the event
-    │   ├── scene.ts               Scene, Stage, Paint and Pointer, and FORCE: what each of the four levels multiplies
-    │   ├── drift.ts               Drift: settled snow as a row of heights that grow, slump, are carved and painted
-    │   ├── snow.ts                Snow: flakes, sweeping, snowballs, lumps, loose snow
-    │   ├── rain.ts                Rain: drops, splashes, run-off, the pool's waves
-    │   └── layer.ts               WeatherLayer: two canvases on the chat, sizes, pointer, frame loop, colours
+    │   ├── HASHOUT_LOG.md         the weather's own log: its file map and the reasons from 0.47.0 on
+    │   └── *.ts                   eight scenes and what they share; the map is in that log
     ├── state/app-state.ts         conversations, active chat, messages, models, settings, view; topics
     ├── engine-client/
     │   ├── api.ts                 health, run(command, params), EngineError, the "not answering" line
@@ -57,7 +53,7 @@ frontend/
     │   ├── palette.ts             command palette
     │   ├── tool-cards.ts          tool steps and groups, questions, file and artifact cards
     │   ├── working-line.ts        the line under a running reply: what Claude is doing and for how long
-    │   ├── three-dots.ts          ThreeDots: the four motions of the dots (think, write, work, wait)
+    │   ├── three-dots.ts          ThreeDots: the motions of the dots (think, write, work, wait, search, read, agents) and the check mark at the end
     │   ├── artifact-panel.ts      the artifact beside the chat: two frames, versions, code, links
     │   ├── files-pane.ts          the chat folder's files and their previews, comments on a block
     │   ├── attach-view.ts         attachment tiles (image, video, audio, text previews) and the full-screen viewer
@@ -68,7 +64,10 @@ frontend/
     │   ├── scheduled-view.ts      the Scheduled page: tasks, the form, one task with its runs
     │   ├── background-panel.ts    Background: the top-bar badge's popover of running and waiting work
     │   ├── views.ts               Artifacts gallery and Settings pages
-    │   ├── weather-button.ts      the top bar's snowflake or rain cloud and its menu
+    │   ├── weather-button.ts      the top bar's button, showing what falls
+    │   ├── weather-picker.ts      the grid it opens: Off, Auto, Local, eight weathers, four levels
+    │   ├── weather-settings.ts    Settings, Appearance, Weather in chats
+    │   ├── place-field.ts         the town field for Local and its list
     │   └── boot-frame.ts          the engine-down fallback
     └── styles/
         ├── tokens.css ... light-mode.css   family sheets, vendored unchanged from formvis v1.66.1
@@ -79,7 +78,7 @@ frontend/
         ├── ft-overlays.css        menus and the palette
         ├── ft-menubar.css         the menu bar in the title row and its popups
         ├── ft-prefs.css           the settings window
-        ├── ft-weather.css         the two weather canvases, their layers, the top bar button
+        ├── ft-weather.css         the two weather canvases, their layers, the top bar button, the grid, the town field
         └── ft-working.css         the running line and its dots
 ```
 
@@ -1455,6 +1454,8 @@ localStorage belongs to an origin, port included, so when 8490 was taken FormAT 
 
 ## src/weather: weather in chats {#src-weather}
 
+From 0.47.0 on the reasons are beside the code, in `src/weather/HASHOUT_LOG.md`. What follows is 0.46.0 and still holds, except that `setWeather` is now `setChoice` and the pool's waves live in `pool.ts`.
+
 ### src/weather/choice.ts · a window preference, not an engine setting
 - refers-to: src/weather/choice.ts `readSky`, `setWeather`, `setLevel`, `onSky`
 - kind: rationale
@@ -1543,6 +1544,8 @@ The label comes from the message the window already holds: any tool waiting or a
 
 In the flow, the line was pushed down by every new line of text and counted as layout shift (0.004 for a short reply). It is out of the flow instead: the running reply keeps a bottom padding of the same height, and a size observer on the blocks moves the line by `transform` in the same frame. The Copy and Retry row has that height too, so nothing moves when the reply ends. Label and time are one text, because a separate time moved whenever the label's width changed. Layout shift for a whole reply with thinking, an approval, a command and text: 0, at normal speed and under 4x CPU.
 
+Corrected in 0.47.0: the row sits 8 px (the message's gap) below the blocks, and the line did not, so the message grew by 8 px at the end and a chat scrolled to the bottom moved up by that much. The running reply now keeps the gap plus the row's height, and the line sits in exactly the row's place.
+
 ### src/ui/three-dots.ts · the animation's own timeline
 - refers-to: src/ui/three-dots.ts `run`
 - kind: warning-context
@@ -1551,11 +1554,39 @@ In the flow, the line was pushed down by every new line of text and counted as l
 `el()` builds nodes in a template, whose document has a timeline that never runs. `Element.animate` ties an animation to the timeline of the node's document at that moment, so the first motion of every reply stood still for good. Every animation is made on `document.timeline` instead. Do not go back to `Element.animate` here.
 
 ### src/ui/three-dots.ts · the motions
-- refers-to: src/ui/three-dots.ts `FIGURES`, `play`, `stop`
+- refers-to: src/ui/three-dots.ts `FIGURES`, `radar`, `page`, `orbit`, `play`
 - kind: explainer
-- logged: 0.46.0 · 2026-12-23
+- logged: 0.47.0 · 2026-12-23
 
-Each motion is a function from a dot and a moment to a place, a size and an opacity, sampled into 60 keyframes of transform and opacity, so it runs off the main thread while text streams. Thinking circles in a ring that tilts open and shut, writing is a wave, working is a triangle that turns a third at a time, waiting breathes in the warning colour. A change of motion glides from where the dots are over 340 ms. With reduced motion the dots stand in a row. A reply that leaves the page stops its own dots and timer within a second.
+Each motion is a function from a dot and a moment to a place, a size and an opacity (and a turn, for the beam), sampled into keyframes of transform and opacity, so it runs off the main thread while text streams. Thinking circles in a ring that tilts open and shut, writing is a wave, working is a triangle that turns a third at a time, waiting breathes in the warning colour. Searching is a radar: one dot is the hand, two light up as it passes. Reading is two lines of three dots with a soft light that runs along a line and drops to the next. Sub-agents circle a centre dot, one each up to six. There are seven dots, a glow and a beam in the element; a motion that does not need one leaves it at opacity 0. The time given to a motion is not wrapped to 0..1: wrapped, the beam turned back a whole round at the end of every loop. With reduced motion the dots stand still.
+
+### src/ui/three-dots.ts · one motion into the next
+- refers-to: src/ui/three-dots.ts `pass`, `play`, `seat`
+- kind: rationale
+- logged: 0.47.0 · 2026-12-23
+
+A change blends the old motion, still running, into the new one, both worked out from the clock, so nothing stops or starts with a jerk. That blend is also how a sub-agent's dot leaves the centre and returns to it: the orbit's clock never restarts, only the places on it change. A dot has one animation at a time, because two on the same element take both off the compositor. The blend runs on for 1.2 s as the new motion, and a timer puts the endless loop in its place during that time, so a busy window can be late without a gap.
+
+### src/ui/working-line.ts · the check mark
+- refers-to: src/ui/working-line.ts `finish`, `endedWell`; src/ui/three-dots.ts `finish`; src/ui/chat-view.ts `finishView`, `paintCompaction`
+- kind: explainer
+- logged: 0.47.0 · 2026-12-23
+
+At the end the row fades in from left to right while the dots travel over it to the free place after the model name, and a line in `--ok` is drawn through them. The line lies over the row but takes no pointer input, so Copy and Retry work from the first frame. There is no check when the reply was stopped, failed, was refused or ran into a token limit, when the tab is hidden, or when the model name leaves no room: then the dots settle and fade in place. It only plays from a line that is on screen, so a reply from history, or one that ended in another chat, never shows it. In the summarizing line the label, the dots and the right rule all get new places, so their nodes are put back once, which makes them new to the browser and not moved.
+
+### src/ui/working-line.ts · what counts as running, and short steps
+- refers-to: src/ui/working-line.ts `activity`, `DWELL`, `LULL`; src/ui/chat-view.ts `applyBlock`
+- kind: rationale
+- logged: 0.47.0 · 2026-12-23
+
+A `spawn_agent` call counts when its status is `running` or when it has sent something (`meta.agents`, which the window fills from the nested blocks as they arrive; Claude Code sends no `running` for them). Calls that are only written down are "more to come". On an API key the engine runs a reply's sub-agents one after another, so there one dot circles at a time. A file is read in a few milliseconds, and between two steps the message says "Thinking" for a frame or two, so a step stays for at least 0.9 s and "Thinking" waits 0.26 s, unless something else starts. Waiting for the person and writing show at once.
+
+### src/styles/ft-chat.css · the arrow behind a tool group's title
+- refers-to: src/styles/ft-chat.css `.ft-tools-summary::after`
+- kind: rationale
+- logged: 0.47.0 · 2026-12-23
+
+The arrow was a small box after the title, so it moved each time the title got longer, and that was the last layout shift in a whole reply (0.00009). It is now drawn by a mask at the right end of a box that covers the row, which only grows.
 
 ---
 
@@ -1566,14 +1597,14 @@ Each motion is a function from a dot and a moment to a place, a size and an opac
 - kind: warning-context
 - logged: 0.46.0 · 2026-12-23
 
-430 lines: 54 for each of seven parts of the day (378), four for each weekday, twelve each for snow and rain. A name is written only as `, {name}`; `fill` takes that away when no name is set, so a line must still be a sentence without it. Plain ASCII, no line of another product or show, nothing about health or a person's work rate, and short enough for one or two lines at 28 px.
+502 lines (430 in 0.46.0): 54 for each of seven parts of the day (378), four for each weekday, twelve for each of the eight weathers. A name is written only as `, {name}`; `fill` takes that away when no name is set, so a line must still be a sentence without it. Plain ASCII, no line of another product or show, nothing about health or a person's work rate, and short enough for one or two lines at 28 px.
 
 ### src/greetings/greeter.ts · choosing
 - refers-to: src/greetings/greeter.ts `choose`, `Greeter`, `fill`
 - kind: explainer
 - logged: 0.46.0 · 2026-12-23
 
-About one greeting in eight is the weekday's, and one in six the weather's while it snows or rains; the rest are the hour's. The last 45 shown are kept in `format.greetings` and skipped; the small weekday and weather sets run out sooner, and then the hour's lines are used instead of repeating. A new one is chosen for each new chat, and when the window comes back in another part of the day; it never changes while it is being looked at. A name over 24 characters is cut to its first word.
+About one greeting in eight is the weekday's, and one in six the weather's while something falls; the rest are the hour's. The last 45 shown are kept in `format.greetings` and skipped; the small weekday and weather sets run out sooner, and then the hour's lines are used instead of repeating. A new one is chosen for each new chat, and when the window comes back in another part of the day; it never changes while it is being looked at. A name over 24 characters is cut to its first word.
 
 ### src/ui/chat-view.ts · removed: greeting()
 - refers-to: src/ui/chat-view.ts :: top level
