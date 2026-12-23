@@ -22,6 +22,8 @@ The sections, in order: Account, Appearance, API keys, Tools, Long chats, Memory
 | Accent colour | the colour of buttons, selections and marks; FormAT gold is the default for new installs, and text on it turns black or white, whichever reads better |
 | Interface size | 75, 90, 100, 110, 125 or 150%, or Custom; everything in the window grows or shrinks together |
 | Custom size, 50 to 200% | any size in that range; Mod+= and Mod+- step by 10%, Mod+0 goes back to 100%, and View has the same three |
+| Weather in chats, What falls | Off (the default), Snow or Rain behind the chat; see [Chatting](chatting.md#weather) |
+| Weather in chats, How much | Light, Steady, Heavy or Storm |
 
 ## Voice
 

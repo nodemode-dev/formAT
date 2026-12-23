@@ -5,6 +5,8 @@ const PATHS: Record<string, string> = {
 const S = 'fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"';
 
 const UI: Record<string, string> = {
+  snow: `<path d="M10 3v14M3.94 6.5l12.12 7M3.94 13.5l12.12-7" ${S}/><path d="M8.2 4.2L10 6l1.8-1.8M8.2 15.8L10 14l1.8 1.8M3.9 9.2l2.5-.7-.7-2.5M14.3 14l-.7-2.5 2.5-.7M5.7 14l.7-2.5-2.5-.7M16.1 9.2l-2.5-.7.7-2.5" ${S}/>`,
+  rain: `<path d="M6.2 11.5a3 3 0 0 1-.2-6 4.2 4.2 0 0 1 8-.4 3.2 3.2 0 0 1-.2 6.4z" ${S}/><path d="M7 14l-.8 2.6M10.4 14l-.8 2.6M13.8 14l-.8 2.6" ${S}/>`,
   sidebar: `<rect x="3" y="4" width="14" height="12" rx="2.5" ${S}/><path d="M8 4v12" ${S}/>`,
   panelRight: `<rect x="3" y="4" width="14" height="12" rx="2.5" ${S}/><path d="M12 4v12" ${S}/>`,
   search: `<circle cx="9" cy="9" r="5" ${S}/><path d="M13 13l3.5 3.5" ${S}/>`,

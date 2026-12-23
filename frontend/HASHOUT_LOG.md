@@ -22,6 +22,13 @@ frontend/
     ├── app.ts                     App: shell, layout toggles, views, keys, engine events
     ├── demos.ts                   the demo list the window takes from demo.list (titles, blurbs, order), their sidebar group and order
     ├── version.ts                 VERSION
+    ├── weather/
+    │   ├── choice.ts              what falls and how much: the two window preferences, their names, the event
+    │   ├── scene.ts               Scene, Stage, Paint and Pointer, and FORCE: what each of the four levels multiplies
+    │   ├── drift.ts               Drift: settled snow as a row of heights that grow, slump, are carved and painted
+    │   ├── snow.ts                Snow: flakes, sweeping, snowballs, lumps, loose snow
+    │   ├── rain.ts                Rain: drops, splashes, run-off, the pool's waves
+    │   └── layer.ts               WeatherLayer: two canvases on the chat, sizes, pointer, frame loop, colours
     ├── state/app-state.ts         conversations, active chat, messages, models, settings, view; topics
     ├── engine-client/
     │   ├── api.ts                 health, run(command, params), EngineError, the "not answering" line
@@ -56,6 +63,7 @@ frontend/
     │   ├── scheduled-view.ts      the Scheduled page: tasks, the form, one task with its runs
     │   ├── background-panel.ts    Background: the top-bar badge's popover of running and waiting work
     │   ├── views.ts               Artifacts gallery and Settings pages
+    │   ├── weather-button.ts      the top bar's snowflake or rain cloud and its menu
     │   └── boot-frame.ts          the engine-down fallback
     └── styles/
         ├── tokens.css ... light-mode.css   family sheets, vendored unchanged from formvis v1.66.1
@@ -65,7 +73,8 @@ frontend/
         ├── ft-chat.css            chat, composer, side panel, terminal dock
         ├── ft-overlays.css        menus and the palette
         ├── ft-menubar.css         the menu bar in the title row and its popups
-        └── ft-prefs.css           the settings window
+        ├── ft-prefs.css           the settings window
+        └── ft-weather.css         the two weather canvases, their layers, the top bar button
 ```
 
 ---
@@ -97,6 +106,7 @@ frontend/
 - [src/demos.ts and demo chats in the window](#src-demos)
 - [Review fixes in the window, 0.26.0](#review-0-26-0)
 - [The review's open list, fixed in the window, 0.26.3](#open-items-0-26-3)
+- [src/weather: weather in chats](#src-weather)
 
 ---
 
@@ -1432,3 +1442,77 @@ Settings has the family's gear, FormDeck's path in its own 24 box, last in the t
 - logged: 0.45.0 · 2026-12-21
 
 localStorage belongs to an origin, port included, so when 8490 was taken FormAT opened with the default theme and widths. The shell keeps a copy of the main window's entries in window-store.json (FormPath's file) and puts them back before any page script. The window key is never in localStorage, so no secret is copied. The page used to ask the shell which frame it has, so on Linux the caption buttons came a moment after the window; the shell now says it in the init script.
+
+---
+
+## src/weather: weather in chats {#src-weather}
+
+### src/weather/choice.ts · a window preference, not an engine setting
+- refers-to: src/weather/choice.ts `readSky`, `setWeather`, `setLevel`, `onSky`
+- kind: rationale
+- logged: 0.46.0 · 2026-12-23
+
+What falls and how much are `format.weather` and `format.weatherLevel` in localStorage, beside the theme and the interface size, because they are how one window looks, not something Claude or an agent acts on. A paired phone keeps its own choice, no engine command or agent tool was added, and the desktop shell already carries the window's entries to another port. Off is the default. Other windows of the same origin follow through the `storage` event.
+
+### src/weather/layer.ts · two canvases, and nothing at all while it is off
+- refers-to: src/weather/layer.ts `open`, `shut`, `tick`, `wake`; src/styles/ft-weather.css
+- kind: rationale
+- logged: 0.46.0 · 2026-12-23
+
+What falls is painted behind the conversation (`--z-under`, inside `.ft-chat` made a stacking context while weather is on) so text is never covered by it; settled snow, snowballs and splashes are painted in front (`--z-local-2`). Neither canvas takes the pointer: `pointermove` is read on `.ft-chat` as it bubbles, so every click, selection and menu works through the snow. Turning weather off lets the scene leave (flakes fall out, drifts melt), then removes both canvases, sets their size to 0 and asks for no more frames. The loop also stops while the document is hidden or the chat has no size (another page is open). Measured on the built window: 0 frames asked for while off or on the Projects page, layout shift 0 under 4x CPU and a slowed network through load and every switch.
+
+### src/weather/layer.ts · cost
+- refers-to: src/weather/layer.ts `MIN_FRAME`, `pace`, `fit`; src/weather/snow.ts `frontDue`
+- kind: rationale
+- logged: 0.46.0 · 2026-12-23
+
+Screens over 90 Hz draw every second frame. Settled snow repaints about 7 times a second while nothing touches it and every frame while something does. When about 60 frames in a row come late, `lean` drops the canvases to one pixel per CSS pixel and `thin` takes away almost half of what falls, once, for the rest of the session.
+
+### src/weather/layer.ts · positions
+- refers-to: src/weather/layer.ts `measure`, `moved`
+- kind: warning-context
+- logged: 0.46.0 · 2026-12-23
+
+Rectangles are read only in `measure` (size observers on the chat, the composer and the chat's rows, the chat's class, the project chip), never per frame or per pointer move. `origin.k` is client width over rectangle width, which keeps the pointer and the message box right when Interface size zooms the page. The message box is `.ft-composer`, so a queue or the editing bar above the box carries the snow instead of being buried by it.
+
+### src/weather/drift.ts · how snow lies
+- refers-to: src/weather/drift.ts `place`, `grow`, `settle`, `paint`
+- kind: explainer
+- logged: 0.46.0 · 2026-12-23
+
+A drift is one height every 3 px. `cap` is the shape it grows toward (random bumps, rounded at the ends of the message box, low in an open chat). `settle` moves snow from any step steeper than the angle of repose to the lower side and smooths sharp bends, but `slack` and `bow` leave the cap's own steep, round ends alone; without them the ends slumped into points. Shade is three bands of stipple that come up to the surface where snow falls away to the right, as if lit from the upper left.
+
+### src/weather/snow.ts · sweeping, snowballs and when they break
+- refers-to: src/weather/snow.ts `touch`, `scoop`, `roll`, `shatter`, `tumble`, `limit`
+- kind: explainer
+- logged: 0.46.0 · 2026-12-23
+
+The pointer's path is walked in 4 px steps so a fast sweep misses nothing. Moving through snow carves it; moving along it starts a ball on the leading side, which the pointer then pushes. A rolling ball carves its own arc out of the drift and gains a quarter of what it takes. Past `limit` (38 px radius on a new chat, 13 px in an open one, give or take 12 percent a ball) it breaks into lumps that fly, land and go back into the drift; a big ball that lands hard breaks too, and one that is too big for the chat being opened breaks at once. At most five balls exist; one left alone for 30 seconds slowly melts into the drift. This is what keeps snow from piling past its place.
+
+### src/weather/snow.ts · an open chat
+- refers-to: src/weather/snow.ts `place`; src/weather/scene.ts `Stage.empty`, `Stage.chip`
+- kind: rationale
+- logged: 0.46.0 · 2026-12-23
+
+On a new chat the drift may bury the greeting, which is the fun of it, but it stays under 52 px when the project chip is shown, because the chip has a button. In an open chat it is capped at 13 px, less than the thread's bottom padding, banks form only in the margins beside the message box, and what falls is dimmed to 62 percent.
+
+### src/weather/rain.ts · the pool
+- refers-to: src/weather/rain.ts `ripple`, `wade`, `run`
+- kind: explainer
+- logged: 0.46.0 · 2026-12-23
+
+The pool is a row of springs 4 px apart, stepped at most 12.5 ms at a time so it stays stable at any frame rate. Drops and the pointer push it down. Near drops land on the message box, far ones pass behind it; splashes that would fall over the message box's text are dropped.
+
+### src/weather/layer.ts · reduced motion
+- refers-to: src/weather/layer.ts `pose`; `Scene.still`
+- kind: rationale
+- logged: 0.46.0 · 2026-12-23
+
+With `prefers-reduced-motion` a scene is posed (settled snow, hanging flakes, or a full pool and still drops), painted once and again only when the size, theme or choice changes. The person chose weather on purpose, so they get the picture without the movement.
+
+### src/styles/ft-weather.css · the button under 900 px
+- refers-to: src/styles/ft-weather.css
+- kind: rationale
+- logged: 0.46.0 · 2026-12-23
+
+The top bar is already full at 360 px and overflows from 761 to about 820 px with the sidebar open, before this button. It is hidden to 900 px so it adds nothing to that; View, the palette and Settings still switch the weather.

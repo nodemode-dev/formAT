@@ -1,0 +1,9 @@
+.ft-chat[data-weather] { position: relative; isolation: isolate; }
+.ft-weather-back, .ft-weather-front { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ft-weather-back { z-index: var(--z-under); }
+.ft-weather-front { z-index: var(--z-local-2); }
+.ft-chat[data-weather] .ft-to-bottom { z-index: var(--z-local-4); }
+.ft-topbar > .ft-weather-toggle:not([data-weather="off"]) { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent-color); }
+.ft-weather-toggle > span { grid-area: 1 / 1; display: grid; }
+.ft-weather-toggle[data-weather="rain"] .is-snow, .ft-weather-toggle:not([data-weather="rain"]) .is-rain { visibility: hidden; }
+@media (max-width: 900px) { .ft-topbar > .ft-weather-toggle { display: none; } }

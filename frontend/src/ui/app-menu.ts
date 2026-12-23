@@ -7,6 +7,7 @@ import { desktopTitlebar, onLinux, setDesktopTitlebar, wantsCustomTitleBar } fro
 import { NativeMenus, OS_ITEMS, desktopWindow, isMacDesktop, wantsNativeMenus } from './native-menu';
 import { AGENT_PROGRAMS } from './terminal-dock';
 import { zoomIn, zoomOut, zoomReset } from './ui-scale';
+import { LEVELS, readLevel, readWeather, setLevel, setWeather, WEATHERS } from '../weather/choice';
 
 type Layout = 'sidebar' | 'panel' | 'term';
 
@@ -154,6 +155,8 @@ export function mountMenus(bar: HTMLElement, host: MenuHost): AppMenus {
 
     { id: 'shortcuts', label: 'Keyboard Shortcuts', keys: ['Mod+/'], run: () => host.shortcuts() },
     { id: 'about', label: 'About FormAT', run: () => host.openSettings('about') },
+    ...WEATHERS.map((w): Command => ({ id: `weather-${w.id}`, label: w.label, checked: () => readWeather() === w.id, run: () => setWeather(w.id) })),
+    ...LEVELS.map((l): Command => ({ id: `weather-level-${l.id}`, label: l.label, enabled: () => readWeather() !== 'off', checked: () => readLevel() === l.id, run: () => setLevel(l.id) })),
     ...AGENT_PROGRAMS.map(([kind, title]): Command => ({ id: `agent-${kind}`, label: `Open ${title}`, run: () => host.agentTab(kind, false) })),
     ...AGENT_PROGRAMS.map(([kind, title]): Command => ({ id: `install-${kind}`, label: `Install ${title}`, run: () => host.agentTab(kind, true) })),
   );
@@ -163,7 +166,7 @@ export function mountMenus(bar: HTMLElement, host: MenuHost): AppMenus {
     { label: 'Edit', items: ['undo', 'redo', '-', 'cut', 'copy', 'paste', 'select-all', '-', 'find', '-', 'compact'] },
     { label: 'View', items: () => ['toggle-sidebar', 'toggle-outputs', 'toggle-terminal',
       { label: 'Agent Programs', items: [...AGENT_PROGRAMS.map(([kind]) => `agent-${kind}`), '-', ...AGENT_PROGRAMS.map(([kind]) => `install-${kind}`)] }, '-',
-      'zoom-in', 'zoom-out', 'zoom-reset', '-', 'toggle-files', 'toggle-browser', 'toggle-background', ...(wantsCustomTitleBar() && onLinux() ? ['-', 'desktop-titlebar'] : [])] },
+      'zoom-in', 'zoom-out', 'zoom-reset', '-', 'toggle-files', 'toggle-browser', 'toggle-background', '-', { label: 'Weather in Chats', items: [...WEATHERS.map((w) => `weather-${w.id}`), '-', ...LEVELS.map((l) => `weather-level-${l.id}`)] }, ...(wantsCustomTitleBar() && onLinux() ? ['-', 'desktop-titlebar'] : [])] },
     { label: 'Go', items: ['home', 'palette', '-', 'go-chat', 'go-projects', 'go-artifacts', 'go-scheduled', 'go-customize'] },
     { label: 'Window', items: ['tab-new', 'tab-close', 'tab-next', 'tab-prev', 'tab-window', '-', 'window-minimize', 'window-zoom'] },
     { label: 'Help', items: () => ['shortcuts', '-', ...(demoList().length ? [{ label: 'Demos', items: demoList().map((d) => demoCommand(d.id)) }, '-'] : []), 'about'] },

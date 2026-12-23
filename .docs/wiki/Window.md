@@ -19,6 +19,7 @@ Vanilla TypeScript and Vite in `frontend/src`. No framework: each view is a clas
 | `frontend/src/ui/engine-note.ts` | the notice at the bottom of every page but the chat while the engine is not answering |
 | `demos.ts` | the demo list the window takes from `demo.list` at load (title, blurb, order), and where the demo chats sit in the sidebar and the Help menu |
 | `frontend/src/ui/icons-ft.ts` | every icon, inline SVG paths drawn in `currentColor` |
+| `frontend/src/weather/` | weather in chats: the choice and its event (`choice.ts`), the `Scene` interface and the four levels (`scene.ts`), settled snow (`drift.ts`), the two scenes (`snow.ts`, `rain.ts`), and the two canvases, the pointer and the frame loop (`layer.ts`); its top-bar button is `frontend/src/ui/weather-button.ts` |
 | `frontend/src/styles/` | the family's vendored Studio Dark sheets unchanged, and Format's `ft-*.css` |
 
 ## Zero flash, zero shift
@@ -37,6 +38,10 @@ Colours, spacing, radii and z-index come from tokens (`tokens.css`, `ft-tokens.c
 ## Adding a pane or view
 
 Add its class in `frontend/src/ui/`, mount it from `app.ts`, add its CSS (display rules keyed on the `data-ft-*` attribute), a palette entry and a command in `frontend/src/ui/app-menu.ts` (with its keys, if it has a shortcut, and its place in a menu; the keyboard handler, the menus and the shortcuts sheet read the registry). Record the reasoning in `frontend/HASHOUT_LOG.md`.
+
+## Adding a kind of weather
+
+Write a class that implements `Scene` (`place`, `tune`, `step`, `leave`, `thin`, `still`, `paintBack`, `paintFront`), add it to `SCENES` in `layer.ts` and to `WEATHERS` in `choice.ts` with an icon and a name for each level in `LEVELS`; the button, the menu, the palette and Settings read those lists. Colours come from the `--ft-` weather tokens in `ft-tokens.css`, with values for light themes. `still` must leave a scene that reads well in one frame, for reduced motion.
 
 On Android the window reads `window.__FORM_PLATFORM__` before its first script (`frontend/src/ui/android.ts`) and picks the desktop, tablet or phone layout, keeping the full menu row on each; see [[Android]].
 
