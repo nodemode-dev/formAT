@@ -61,6 +61,8 @@ export const clamp = (v: number, lo: number, hi: number): number => (v < lo ? lo
 
 export const TAU = Math.PI * 2;
 
+const HUSHED = 0.76;
+
 export abstract class Basic implements Scene {
   protected stage!: Stage;
   protected force: Force = FORCE.steady;
@@ -68,6 +70,7 @@ export abstract class Basic implements Scene {
   protected lift = 0;
   protected going = false;
   protected share = 1;
+  private marked = true;
 
   get gone(): boolean { return this.going && this.lift <= 0; }
 
@@ -97,6 +100,19 @@ export abstract class Basic implements Scene {
   leave(): void { this.going = true; }
 
   frontDue(_dt: number): boolean { return true; }
+
+  protected beside(x: number, reach = 0): number {
+    const { empty, roof } = this.stage;
+    if (empty) return 1;
+    const inside = Math.min(x + reach - roof.left, roof.right - x + reach);
+    return 1 - HUSHED * clamp(inside / 46, 0, 1);
+  }
+
+  protected onlyWhile(now: boolean): boolean {
+    const due = now || this.marked || this.lift < 1;
+    this.marked = now;
+    return due;
+  }
 
   protected breathe(dt: number, arrive = 0.9, part = 1.3): void {
     this.clock += dt;

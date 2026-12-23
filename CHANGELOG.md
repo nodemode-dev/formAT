@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.48.0 · 2026-12-23
+
+- New: eight more scenes for your chats, sixteen in all: northern lights you can stroke, a night sky with tonight's moon and stars to join up, paper lanterns over still water, a campfire to toast a marshmallow at, a meadow with dandelions to blow, a desert to draw in, a sea whose fish part around the pointer, and soap bubbles to push or pop.
+- New: small visitors. A duck and her ducklings cross the rain, koi swim under the cherry blossom, a hedgehog comes through the leaves and curls up when you come near, and a frog sits among the fireflies.
+- New: 1,167 greetings for a new chat, written afresh in five sections (early morning, morning, afternoon, evening and late night) of more than 230 each, and 192 more for the weather. Every one has your name in it. Until you set a name, FormAT uses the first name on your computer's account, which stays on your computer.
+- New: the model menu starts with the newest Opus, Fable, Sonnet and Haiku. More models marks what is new and what is being retired, says where the list comes from, and has Check for new models.
+- New: Auto also picks northern lights, the night sky, lanterns, the campfire and the meadow, by season and hour.
+- Fixed: new models did not show up. Without an API key the menu had four built-in names; it now has the list Claude Code offers. With a key it reads every page of the API's list. It looks again while FormAT is open, and keeps the last list when there is no connection.
+- Fixed: long chats with a model newer than FormAT, such as Opus 5.6, could not be summarized.
+- Fixed: a new installation starts with Opus 5.6.
+- Fixed: a saved model that is not in the list is shown by its name, not by its id.
+- Not checked for this version: Windows, macOS, Android, the packaged app, and the Anthropic API's own model list with a real key.
+
 ## 0.47.0 · 2026-12-23
 
 - New: six more kinds of weather for your chats: hail, a thunderstorm, fog, autumn leaves, cherry blossom and fireflies. Each has four amounts, and each answers to the pointer.

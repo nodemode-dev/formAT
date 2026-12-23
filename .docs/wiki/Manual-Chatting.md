@@ -14,7 +14,7 @@ Under the box:
 |---|---|
 | **+** | **Add files or photos**, **Skills**, **Connectors**, **Research**, and **Create** (Document, Spreadsheet or Slides) |
 | Microphone | Dictation |
-| Model menu | Your models with a short description, **Effort** (Low to Max where the model supports it), **Show thinking**, **Voice mode**, **More models**, and your other providers as submenus |
+| Model menu | The newest Opus, Fable, Sonnet and Haiku first, **More models** with every model you can use right now and **Check for new models**, **Effort** (Low to Max where the model supports it), **Show thinking**, **Voice mode**, and your other providers as submenus |
 | Permission mode | **Ask**, **Allow all** or **Plan**, and **Allow for this chat** |
 | **/** in a message | The command menu: commands, your skills, and each plugin's commands. Up and Down move, Enter or Tab picks, Escape closes |
 | Context meter | How full the conversation is |
@@ -48,7 +48,7 @@ Pick, paste, or drag files onto the chat. Images and PDFs go to Claude as such, 
 - **Create**: a Document, Spreadsheet or Slides beside the chat; see [[Manual-Artifacts-and-Projects]].
 - **New Incognito Chat** (Shift+Mod+N): not in the sidebar, no memory, never searched, deleted when its tab closes.
 - **Voice mode**: reads each reply aloud and then listens for your answer.
-- **Weather**: the weather button in the top bar, or **View, Weather in Chats**. Snow (roll snowballs, stack them into a snowman), Hail, Rain (with a paper boat), Thunderstorm (a slow glow, no flash), Fog (draw in it), Autumn leaves, Cherry blossom and Fireflies. **Auto** goes by season and time of day; **Local** shows a real place you choose. Four levels, off by default. Wind picks up while several agents work, and the sky clears when a long job finishes.
+- **Weather**: the weather button in the top bar, or **View, Weather in Chats**. Snow (roll snowballs, stack them into a snowman), Hail, Rain (with a paper boat and ducklings), Thunderstorm (a slow glow, no flash), Fog (draw in it), Autumn leaves (with a hedgehog), Cherry blossom (over koi), Fireflies (and a frog), Northern lights (stroke them), Night sky (join the stars), Paper lanterns, Campfire (toast a marshmallow), Meadow (blow the dandelions), Desert (draw in the sand), Under the sea and Soap bubbles. **Auto** goes by season and time of day; **Local** shows a real place you choose. Four levels, off by default. Wind picks up while several agents work, and the sky clears when a long job finishes.
 
 ## Step by step: let Claude change files safely
 

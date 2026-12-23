@@ -5,7 +5,8 @@ Start with `./format doctor`: it checks Node, Python, the installs, your key and
 | Problem | What to do |
 | --- | --- |
 | "No API key yet" in the sidebar | add your Anthropic key in Settings, API keys (from source, `ANTHROPIC_API_KEY` in `backend/.env` also works) |
-| The models menu shows a short built-in list | your key could not reach the models endpoint; the message under the list says why |
+| A new model is missing from the model menu | open the model menu, More models, Check for new models. When Claude Code answers your chats, the list is the one Claude Code offers, so update it with `claude update` |
+| More models says "Built-in list" or "The last list that came" | the Anthropic API or Claude Code did not answer; the message after it says why |
 | Port 8490 or 5490 in use | another FormAT, or another program, holds it; stop it, or set `FORMAT_PORT` for the engine |
 | The window says the engine is not answering | the engine stopped (within a few seconds the line under the message box says so, and on every other page a notice at the bottom of the window does); start it again with `./format` (the window reconnects by itself) |
 | The engine stops at once with "FormAT is already running on the data folder" | another FormAT engine uses the same data folder; close it, or start this one with `FORMAT_DATA_DIR` set to another folder |

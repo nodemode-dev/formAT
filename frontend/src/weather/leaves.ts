@@ -1,3 +1,4 @@
+import { Hedgehog } from './hedgehog';
 import { Breeze, fly, Heap, Sheet, veil, type Draw, type Feel, type Scrap } from './litter';
 import { Basic, clamp, TAU, type Air, type Ctx, type Paint, type Pointer } from './scene';
 
@@ -209,6 +210,7 @@ const TOTAL = SORTS.reduce((sum, s) => sum + s.share, 0);
 export class Leaves extends Basic {
   private readonly roof = new Heap(true);
   private readonly ground = new Heap(false);
+  private readonly hog = new Hedgehog();
   private readonly breeze = new Breeze();
   private readonly sheet = new Sheet(SORTS.map(leaf), [RED, RUST, GOLD, BROWN, GREEN, SHADE, VEIN], SHADE, VEIN);
   private sky: Scrap[] = [];
@@ -225,6 +227,11 @@ export class Leaves extends Basic {
     s.near = Math.max(s.near, LANDS + 0.05);
     s.manner = Math.random() < 0.45 ? 0 : Math.random() < 0.8 ? 1 : 2;
     this.sky.push(s);
+  };
+
+  private readonly footing = (x: number): number => {
+    const { height } = this.stage, high = (this.ground.top(x - 26) + this.ground.top(x) + this.ground.top(x + 26)) / 3;
+    return Math.min(height - 3, high + 7);
   };
 
   private get grade(): number { return this.stage.empty ? 1 : SMALL; }
@@ -248,6 +255,7 @@ export class Leaves extends Basic {
     });
     if (moved) { this.roof.spill(this.launch); this.ground.spill(this.launch); }
     this.wasEmpty = empty;
+    this.hog.place(this.stage);
     if (first) {
       this.roof.fill((x) => this.make(x, 0), 0.25);
       this.ground.fill((x) => this.make(x, 0), 0.4);
@@ -279,6 +287,7 @@ export class Leaves extends Basic {
     const { height, roof } = this.stage;
     this.roof.fill((x) => this.make(x, 0), 0.9);
     this.ground.fill((x) => this.make(x, 0), 0.9);
+    this.hog.pose(this.footing);
     this.sky.length = Math.min(this.sky.length, this.want);
     while (this.sky.length < this.want) this.sky.push(this.fresh(Math.random() * height));
     for (const s of this.sky) if (s.y < 0 || s.y > height - 90 || (s.y > roof.top - 60 && s.y < roof.bottom)) s.y = Math.random() * Math.max(20, roof.top - 80);
@@ -297,6 +306,7 @@ export class Leaves extends Basic {
       heap.blow(dt, this.breeze, 0.34 * lively + (this.going ? 5 : 0), this.launch);
       heap.step(dt, this.launch);
     }
+    this.hog.step(dt, pointer, this.footing, this.going);
     this.drop(dt, pointer);
   }
 
@@ -326,7 +336,7 @@ export class Leaves extends Basic {
     while (this.due >= 1) { this.due--; if (sky.length < goal) sky.push(this.fresh(-24 - Math.random() * 60)); }
   }
 
-  frontDue(): boolean { return this.lift < 1 || this.roof.due || this.ground.due; }
+  frontDue(): boolean { return this.lift < 1 || this.roof.due || this.ground.due || this.hog.shown; }
 
   paintBack(ctx: Ctx, paint: Paint): void {
     this.sheet.ready(ctx, paint, LONG * (this.stage.empty ? 1 : 0.6));
@@ -339,6 +349,7 @@ export class Leaves extends Basic {
     this.sheet.ready(ctx, paint, LONG * (this.stage.empty ? 1 : 0.6));
     const alpha = Math.min(1, this.lift * (this.going ? 1.5 : 1));
     this.ground.paint(ctx, this.sheet, alpha);
+    this.hog.paint(ctx, paint, alpha);
     this.roof.paint(ctx, this.sheet, alpha);
   }
 }

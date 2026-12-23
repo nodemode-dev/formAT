@@ -126,6 +126,7 @@ export class App {
       isRunning: () => !!this.state.activeId && this.state.running.has(this.state.activeId),
       openCustomize: () => this.setView('customize'),
       openKeys: () => this.openSettings('keys'),
+      checkModels: (fresh) => this.loadModels(fresh).catch(() => undefined),
     });
     this.chat = new ChatView(this.state, this.composer, {
       retry: () => { if (this.state.activeId) void run('chat.retry', { conversationId: this.state.activeId }); },
@@ -359,6 +360,7 @@ export class App {
     setDesktop(!!info.desktop);
     void announceEntry(() => this.settingsView.fillEntry({ outcome: 'off', appimage: true, enabled: false, path: '' })).then((found) => this.settingsView.fillEntry(found));
     await this.loadModels();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) void this.loadModels().catch(() => undefined); });
     void this.gallery.refresh();
     this.state.emit('conversations');
     this.tabs.restore();
@@ -393,8 +395,9 @@ export class App {
     this.stream.start();
   }
 
-  private async loadModels(): Promise<void> {
-    const models = await run<{ models: Model[]; efforts: string[]; source: string; error: string | null }>('models.list');
+  private async loadModels(fresh = false): Promise<void> {
+    const models = await run<{ models: Model[]; efforts: string[]; source: string; error: string | null; checkedAt: number | null }>('models.list', fresh ? { fresh } : {});
+    this.state.modelsAt = models.checkedAt;
     this.state.models = models.models;
     this.state.efforts = models.efforts;
     this.state.modelSource = models.source;
@@ -602,6 +605,7 @@ export class App {
     } else if (e.type === 'agents.consent.done') {
       this.agentConsent.done(String(e.id ?? ''));
     } else if (e.type === 'settings.changed') {
+      if (this.state.settings.chatEngine !== (e.settings as Settings).chatEngine) void this.loadModels().catch(() => undefined);
       this.state.settings = e.settings as Settings;
       this.state.emit('settings');
     } else if (e.type === 'weather.changed') {

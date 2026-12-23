@@ -29,7 +29,21 @@ weather/
 ├── litter.ts       tumbling, piling and scattering, for leaves and petals
 ├── blossom.ts      petals on a pond
 ├── bough.ts        the branch in the corner
-└── fireflies.ts    lights, company, grass
+├── fireflies.ts    lights, company, grass
+├── ducks.ts        a duck and her ducklings, on the rain's pool
+├── koi.ts          fish under the blossom's water
+├── hedgehog.ts     a visitor on the leaves
+├── frog.ts         a visitor in the fireflies' grass
+├── stars.ts        stars, shared by four scenes
+├── land.ts         hills and pines along the bottom
+├── aurora.ts       northern lights
+├── night.ts        the moon, constellations, shooting stars
+├── lanterns.ts     paper lanterns over water
+├── campfire.ts     fire, embers and the marshmallow
+├── meadow.ts       grass, flowers, seeds, butterflies
+├── desert.ts       dunes, sand, tumbleweed
+├── sea.ts          fish, jellyfish, bubbles, kelp
+└── bubbles.ts      soap bubbles
 ```
 
 ---
@@ -389,3 +403,56 @@ They hang from `.ft-composer-box`, over the buttons row. `place` reads the recta
 
 Balls of a snowman, hat, scarf band and prints are drawn once to a small canvas and reused; the key holds a rounded radius, so easing sizes does not redraw them every frame. Cloth, carrot and fur are shaded with the same stipple as the snow (`dots`, one tile per colour and paint).
 
+
+---
+
+## The second eight, and the visitors
+
+### src/weather/scene.ts · onlyWhile and beside
+- refers-to: src/weather/scene.ts `onlyWhile`, `beside`; src/weather/layer.ts `tick`
+- kind: rationale
+- logged: 0.48.0 · 2026-12-23
+
+Clearing the front canvas makes the browser upload it again, which on a large screen costs more than most scenes draw. Six of the new scenes have nothing in front, so `frontDue` is `onlyWhile(false)`: painted while the scene arrives, then left alone. `layer.ts` paints once more in the frame after the last leaving scene has gone, or a faint rest of it would stay. `beside(x)` is 1 on a new chat and in the side margins of an open one, and drops to 0.24 over the text column: a lit lantern or a school of fish behind white text made it unreadable.
+
+### src/weather/aurora.ts · curtains out of columns
+- refers-to: src/weather/aurora.ts `weave`, `DYES`, `push`, `charge`
+- kind: explainer
+- logged: 0.48.0 · 2026-12-23
+
+Each curtain is a row of one-pixel-wide pictures of a ray, drawn on a canvas a fifth of the size and scaled up, which blurs it for free. The row is folded by moving x with a few slow waves, so rays pile up where it turns, as in the sky. A ray is as wide as the step to the next one; with a fixed width, stretched folds showed black bars. A sweep of the pointer pushes the columns (`push`, a chain of springs) and lights them (`charge`, gone after a few seconds). Every change of light takes a second or more: nothing here may flash.
+
+### src/weather/night.ts · the moon and the figures
+- refers-to: src/weather/night.ts `moonAge`, `rise`, `FIGURES`, `join`
+- kind: explainer
+- logged: 0.48.0 · 2026-12-23
+
+The phase is counted from the new moon of 6 January 2000, 18:14 UTC, in months of 29.530588853 days; that is a mean month, so it can be about half a day off, which cannot be seen at this size. The lit part is the northern view. The three figures are drawn from their shape as people know it, not from coordinates, and stay where the greeting and the message box are not. Lines the person draws join the nearest star within 22 px and last eleven seconds.
+
+### src/weather/campfire.ts · fire without flicker
+- refers-to: src/weather/campfire.ts `blaze`, `burn`, `roast`, `haze`
+- kind: warning-context
+- logged: 0.48.0 · 2026-12-23
+
+Flames are three layers of the same five tongues, whose tips sway; soft sprites alone looked like a blur. Brightness hardly changes (the glow breathes by ten percent over seconds), because a real fire's flicker is exactly what must not happen here. The glow is made with noise in its alpha, or light themes show rings. The marshmallow appears when the pointer is within 1.75 fire sizes and below the message box; it toasts by nearness, is golden after about 7 s close by, burnt after 15 s, and new after 5 s away. In an open chat the fire is small and stands in the left margin, or is left out when the margin is too narrow.
+
+### src/weather/desert.ts · drawing in sand
+- refers-to: src/weather/desert.ts `dig`, `dent`
+- kind: explainer
+- logged: 0.48.0 · 2026-12-23
+
+The front dune is a base line plus dents. A stroke lowers the dents to the pointer's depth and pushes a third of that sand ahead as a ridge; bends sharper than sand can hold flow out, and the wind fills the rest at a speed that follows how hard it blows.
+
+### src/weather/sea.ts, meadow.ts, lanterns.ts, bubbles.ts · what makes room
+- refers-to: src/weather/sea.ts `swim`, `fizz`; src/weather/lanterns.ts `step`; src/weather/meadow.ts `perched`; src/weather/bubbles.ts `bump`
+- kind: explainer
+- logged: 0.48.0 · 2026-12-23
+
+Everything solid knows the message box. Fish swim around it, bubbles in the sea gather under it and slide out at the nearer end, soap bubbles bounce off it, near lanterns slip out from under it, and jellyfish drift out of its way. A butterfly is only painted in front once it is at the box's top edge, so it never crosses what is being typed. Fish follow a point on a slow curve with a place of their own in the school, which looks like flocking and costs nothing per pair.
+
+### Ducks, koi, hedgehog, frog
+- refers-to: src/weather/ducks.ts, koi.ts, hedgehog.ts, frog.ts
+- kind: explainer
+- logged: 0.48.0 · 2026-12-23
+
+Only on a new chat, where there is room below the message box. Ducks and the hedgehog come now and then and leave; koi and the frog stay. Each follows its scene's ground (`pool.at`, the pile's `top`) and has one answer to the pointer: hurry, gather or dart, curl up, hop away. The hedgehog is painted over the leaves, in front, and asks for front frames only while it is out.

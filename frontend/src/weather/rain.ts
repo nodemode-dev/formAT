@@ -1,4 +1,5 @@
 import { Fleet } from './boat';
+import { Ducks } from './ducks';
 import { Pool, type Splash } from './pool';
 import { clamp, FORCE, TAU, type Air, type Ctx, type Force, type Paint, type Pointer, type Scene, type Stage } from './scene';
 
@@ -16,6 +17,7 @@ export class Rain implements Scene {
   protected force: Force = FORCE.steady;
   protected readonly pool = new Pool();
   private readonly fleet = new Fleet();
+  private readonly ducks = new Ducks();
   private gust = 0;
   protected clock = Math.random() * 100;
   protected lift = 0;
@@ -34,6 +36,7 @@ export class Rain implements Scene {
     this.stage = stage;
     this.pool.place(stage.width, stage.height, clamp(stage.height - stage.roof.bottom - 5, 3, 26 * this.force.deep));
     this.fleet.place(stage);
+    this.ducks.place(stage);
     this.people(first);
   }
 
@@ -67,6 +70,7 @@ export class Rain implements Scene {
     this.lift = this.going ? 0 : 1;
     this.pool.fill();
     this.fleet.pose(this.pool);
+    this.ducks.pose(this.pool);
     this.beads = [];
     for (const d of this.drops) d.vx = -58 * (0.6 + d.near * 0.5);
   }
@@ -110,6 +114,7 @@ export class Rain implements Scene {
     this.pool.wade(pointer, spray);
     this.pool.step(dt);
     this.fleet.step(dt, pointer, this.pool, wind, this.going, spray);
+    this.ducks.step(dt, pointer, this.pool, this.going);
     this.beads = this.beads.filter((b) => {
       b.vy += 1150 * dt;
       b.x += b.vx * dt;
@@ -169,6 +174,7 @@ export class Rain implements Scene {
   paintFront(ctx: Ctx, paint: Paint): void {
     const { roof } = this.stage;
     this.fleet.paintHulls(ctx, paint, this.lift);
+    this.ducks.paint(ctx, paint, this.lift);
     this.pool.paint(ctx, paint, this.lift);
     this.fleet.paintWater(ctx, paint, this.pool, this.lift);
     ctx.strokeStyle = paint.rain;

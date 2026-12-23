@@ -148,7 +148,7 @@ export class ChatView {
       const code = btn.closest('.ft-code')?.querySelector('code')?.textContent ?? '';
       void navigator.clipboard?.writeText(code).then(() => { btn.textContent = 'Copied'; window.setTimeout(() => { btn.textContent = 'Copy'; }, 1500); });
     });
-    const greeter = new Greeter(q(this.root, '.ft-greeting-text'), () => state.account?.displayName ?? '');
+    const greeter = new Greeter(q(this.root, '.ft-greeting-text'), () => state.account?.displayName?.trim() || state.account?.computerName || '');
     state.on('active', () => { if (!state.activeId) greeter.next(); });
     state.on('account', () => greeter.paint());
     state.on('messages', () => this.render());

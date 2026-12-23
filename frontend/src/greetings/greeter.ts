@@ -1,18 +1,20 @@
 import { readPref, setText, writePref } from '../ui/dom';
 import { readWeather } from '../weather/choice';
-import { BY_DAY, BY_HOUR, BY_WEATHER, type Slot } from './lines';
+import { AFTERNOON } from './afternoon';
+import { EARLY } from './early';
+import { EVENING } from './evening';
+import { LATE } from './late';
+import { MORNING } from './morning';
+import { fill, type Slot } from './say';
+import { BY_WEATHER } from './weather';
 
 const KEY = 'format.greetings';
-const REMEMBER = 45;
-const FROM: ReadonlyArray<[number, Slot]> = [[21, 'night'], [17, 'evening'], [14, 'afternoon'], [12, 'midday'], [8, 'morning'], [5, 'early'], [0, 'small']];
+const REMEMBER = 160;
+const WEATHERED = 0.16;
+const FROM: ReadonlyArray<[number, Slot]> = [[22, 'late'], [17, 'evening'], [12, 'afternoon'], [8, 'morning'], [4, 'early'], [0, 'late']];
+const SAID: Record<Slot, string[]> = { early: EARLY, morning: MORNING, afternoon: AFTERNOON, evening: EVENING, late: LATE };
 
 export const slotOf = (hour: number): Slot => (FROM.find(([from]) => hour >= from) ?? FROM[FROM.length - 1])[1];
-
-export function fill(line: string, name: string): string {
-  const said = name.trim().replace(/\s+/g, ' '), short = said.length > 24 ? said.split(' ')[0].slice(0, 24) : said;
-  if (short) return line.replace(/\{name\}/g, () => short);
-  return line.replace(/, \{name\}/g, '');
-}
 
 function shown(): string[] {
   try {
@@ -24,8 +26,7 @@ function shown(): string[] {
 }
 
 export function choose(now: Date, recent: readonly string[], chance: () => number = Math.random): string {
-  const weather = readWeather(), roll = chance();
-  const hour = BY_HOUR[slotOf(now.getHours())], extra = weather !== 'off' && roll < 0.18 ? BY_WEATHER[weather] ?? hour : roll > 0.88 ? BY_DAY[now.getDay()] : hour;
+  const hour = SAID[slotOf(now.getHours())], extra = chance() < WEATHERED ? BY_WEATHER[readWeather()] ?? hour : hour;
   const unseen = (pool: string[]): string[] => pool.filter((l) => !recent.includes(l));
   const from = [unseen(extra), unseen(hour), hour].find((pool) => pool.length) ?? hour;
   return from[Math.floor(chance() * from.length)];

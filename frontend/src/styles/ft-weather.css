@@ -30,6 +30,14 @@
 [data-pick="leaves"] { --ft-wx-ink: var(--ft-leaf-rust); --ft-wx-turn: -22deg; --ft-wx-move: -1px 1px; }
 [data-pick="blossom"] { --ft-wx-ink: var(--ft-petal-deep); --ft-wx-turn: 72deg; }
 [data-pick="fireflies"] { --ft-wx-ink: var(--ft-firefly); --ft-wx-turn: 14deg; --ft-wx-size: 1.12; }
+[data-pick="aurora"] { --ft-wx-ink: var(--ft-aurora-1); --ft-wx-move: 0 -2px; }
+[data-pick="night"] { --ft-wx-ink: var(--ft-star-line); --ft-wx-turn: -14deg; }
+[data-pick="lanterns"] { --ft-wx-ink: var(--ft-lantern-1); --ft-wx-move: 0 -3px; }
+[data-pick="campfire"] { --ft-wx-ink: var(--ft-flame-1); --ft-wx-size: 1.1; }
+[data-pick="meadow"] { --ft-wx-ink: var(--ft-stem); --ft-wx-turn: 10deg; }
+[data-pick="desert"] { --ft-wx-ink: var(--ft-sand); --ft-wx-move: 2px 0; }
+[data-pick="sea"] { --ft-wx-ink: var(--ft-fish-1); --ft-wx-move: -3px 0; }
+[data-pick="bubbles"] { --ft-wx-ink: var(--ft-soap-2); --ft-wx-move: 0 -3px; }
 [data-pick="auto"] { --ft-wx-turn: 20deg; }
 [data-pick="local"] { --ft-wx-move: 0 -2px; }
 .ft-wx-tile:hover .ft-wx-icon, .ft-wx-tile:focus-visible .ft-wx-icon { rotate: var(--ft-wx-turn, 0deg); translate: var(--ft-wx-move, 0 0); scale: var(--ft-wx-size, 1); }

@@ -18,7 +18,7 @@ The engine is running for use; for build work, `engine-builder` or `ui-builder` 
 1. **Send and wait.** `chat.send` (text, optional conversationId, projectId, title, attachments from `POST /api/uploads`, comments `{path, quote, note}`) stores the user message and starts the reply; `chat.wait` blocks until it finishes. A new chat is created when conversationId is omitted.
 2. **Branches.** Messages form a tree by `parent_id`; `conversations.leaf_id` marks the visible path and `messages_of` returns it. `chat.edit` adds a new version of a user message and answers it; `chat.branch` switches versions; the window shows a pager. Never rewrite history in place.
 3. **Retry and stop.** `chat.retry` deletes the last reply and asks again; `chat.stop` keeps what was written.
-4. **Models and effort.** `models.list` reads `/v1/models` with each model's effort levels; `settings.set` changes model, effort, thinking, permission mode and the rest for all chats.
+4. **Models and effort.** `models.list` gives the models that can be used now, with each one's effort levels, from `/v1/models` or from Claude Code, whichever answers the chats; `fresh` asks again; `settings.set` changes model, effort, thinking, permission mode and the rest for all chats.
 5. **Attachments.** Images, PDFs and text go inline; files of 1 MB or more go once through the Files API; zips unpack into the chat folder.
 6. **Compaction.** After a reply past `compactAt` of the context window (or on `chat.compact`), Claude summarizes; the stored compaction block starts later requests while earlier messages stay on screen.
 7. **Streaming view.** Deltas append to a live tail that becomes the finished block on completion; finished blocks never re-render. Keep that contract in any change.
