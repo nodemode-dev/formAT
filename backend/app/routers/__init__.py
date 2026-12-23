@@ -4,12 +4,12 @@ import sys
 
 from app.core import config, instance, secrets, window_key
 from app.engine import (agents, browser, claude_code, cmd_account, cmd_app, cmd_apps, cmd_artifact, formapps, cmd_chat, cmd_connector, cmd_conversation, cmd_demo, cmd_files, cmd_formcite, cmd_memory, cmd_message, cmd_project,
-                        cmd_providers, cmd_settings, cmd_skill, cmd_terminal, demos, devices, documents, events, marketplaces, native, plugins, sandbox, schedules, store, terminal, tools)
+                        cmd_providers, cmd_settings, cmd_skill, cmd_terminal, cmd_weather, demos, devices, documents, events, marketplaces, native, plugins, sandbox, schedules, store, terminal, tools)
 from app.routers import commands, consent, files, stream, system, terminal_socket
 
 ROUTERS = [system.router, commands.router, consent.router, stream.router, terminal_socket.router, files.router, devices.router, browser.router]
 COMMAND_MODULES = (agents, browser, claude_code, cmd_account, cmd_app, cmd_apps, cmd_artifact, cmd_chat, cmd_connector, cmd_conversation, cmd_demo, cmd_files, cmd_formcite, cmd_memory, cmd_message, cmd_project, cmd_providers, cmd_settings,
-                   cmd_skill, cmd_terminal, devices, documents, marketplaces, native, plugins, sandbox, schedules)
+                   cmd_skill, cmd_terminal, cmd_weather, devices, documents, marketplaces, native, plugins, sandbox, schedules)
 
 
 async def startup() -> None:

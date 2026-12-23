@@ -156,6 +156,10 @@
       "answer_question",
       "approve_tool_call",
       "list_pending_tool_calls",
+      "clear_weather_place",
+      "find_weather_place",
+      "get_local_weather",
+      "set_weather_place",
       "run_command"
     ],
     "read_only": [
@@ -211,7 +215,9 @@
       "get_task_list",
       "list_terminals",
       "read_terminal",
-      "list_pending_tool_calls"
+      "list_pending_tool_calls",
+      "find_weather_place",
+      "get_local_weather"
     ],
     "approval_gated": [
       "get_account",
@@ -366,6 +372,10 @@
       "answer_question",
       "approve_tool_call",
       "list_pending_tool_calls",
+      "clear_weather_place",
+      "find_weather_place",
+      "get_local_weather",
+      "set_weather_place",
       "run_command"
     ],
     "transports": [

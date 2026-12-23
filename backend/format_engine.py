@@ -246,8 +246,12 @@ def selfcheck() -> int:
     info["command_modules"] = len(COMMAND_MODULES)
     from app.engine.commands import REGISTRY
     info["commands"] = len(REGISTRY)
-    from app.engine import demos
+    from app.engine import demos, towns
     info["demos_bundled"] = len(demos.ids())
+    try:
+        info["towns_bundled"] = len(towns.search("London")[0])
+    except OSError as exc:
+        info["towns_bundled"] = f"missing: {exc}"
     try:
         from docx import Document
         from pptx import Presentation
@@ -257,7 +261,7 @@ def selfcheck() -> int:
     except Exception as exc:
         info["office_templates"] = f"no: {exc}"
     print(json.dumps(info))
-    required = ("fastapi", "uvicorn", "anthropic", "mcp", "segno", "docx", "pptx", "openpyxl", "reportlab")
+    required = ("fastapi", "uvicorn", "anthropic", "mcp", "segno", "docx", "pptx", "openpyxl", "reportlab", "towns_bundled")
     ok = info["dist_bundled"] and info["demos_bundled"] > 0 and info["office_templates"] is True and not any(str(info[k]).startswith("missing") for k in required)
     return 0 if ok else 1
 
