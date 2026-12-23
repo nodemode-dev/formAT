@@ -1,21 +1,21 @@
-import { levelName, LEVELS, onSky, readSky, setLevel, setWeather, skyLabel, WEATHERS, type Sky } from '../weather/choice';
+import { CHOICES, onSky, readChoice, readSky, skyLabel, type Choice } from '../weather/choice';
 import { setAttr } from './dom';
-import { openMenu } from './menu';
+import { ui } from './icons-ft';
+import type { WeatherPicker } from './weather-picker';
 
-export function bindWeatherButton(btn: HTMLElement): void {
-  const show = (sky: Sky): void => {
-    if (btn.dataset.weather !== sky.weather) btn.dataset.weather = sky.weather;
-    setAttr(btn, 'aria-label', `Weather in chats: ${skyLabel(sky)}`);
-    setAttr(btn, 'title', `Weather in chats: ${skyLabel(sky)}`);
+export function bindWeatherButton(btn: HTMLElement, picker: WeatherPicker): void {
+  btn.innerHTML = CHOICES.filter((c) => c.id !== 'off').map((c) => `<span data-sky="${c.id}">${ui(c.icon)}</span>`).join('');
+  const icons = Array.from(btn.children) as HTMLElement[];
+  const show = (): void => {
+    const choice = readChoice(), { weather } = readSky();
+    const sky: Choice = weather !== 'off' ? weather : choice === 'off' ? 'snow' : choice;
+    for (const icon of icons) setAttr(icon, 'data-on', icon.dataset.sky === sky ? '' : null);
+    setAttr(btn, 'data-choice', choice);
+    const label = `Weather in chats. ${skyLabel()}`;
+    setAttr(btn, 'aria-label', label);
+    setAttr(btn, 'title', label);
   };
-  btn.addEventListener('click', () => {
-    const { weather, level } = readSky();
-    openMenu(btn, [
-      ...WEATHERS.map((w) => ({ label: w.label, desc: w.desc, icon: w.icon, checked: w.id === weather, action: () => setWeather(w.id) })),
-      { divider: true },
-      ...LEVELS.map((l) => ({ label: levelName(weather, l.id), checked: l.id === level, disabled: weather === 'off', action: () => setLevel(l.id) })),
-    ], 'down', 0, 'Weather in chats');
-  });
+  btn.addEventListener('click', () => picker.toggle(btn));
   onSky(show);
-  show(readSky());
+  show();
 }

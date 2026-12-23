@@ -38,13 +38,15 @@ import { demoConversation, demoPage, type DemoDef } from './demos';
 import { deleteChat } from './ui/confirm';
 import { AgentConsent, type ConsentRequest } from './ui/agent-consent';
 import { bindWeatherButton } from './ui/weather-button';
-import { readWeather, setWeather, WEATHERS } from './weather/choice';
+import { WeatherPicker } from './ui/weather-picker';
+import { FALLING, kindOf, readChoice, setChoice, type Choice } from './weather/choice';
+import { askAgain, keepSky, placeKnown } from './weather/keeper';
 import { WeatherLayer } from './weather/layer';
 import { Mood } from './weather/mood';
 
 type Layout = 'sidebar' | 'panel' | 'term';
 const PREF: Record<Layout, string> = { sidebar: 'format.sidebar', panel: 'format.panel', term: 'format.terminal' };
-const SETTINGS: Record<'account' | 'keys' | 'providers' | 'about', SettingsSection> = { account: 'Account', keys: 'API keys', providers: 'Providers', about: 'About' };
+const SETTINGS: Record<'account' | 'appearance' | 'keys' | 'providers' | 'about', SettingsSection> = { account: 'Account', appearance: 'Appearance', keys: 'API keys', providers: 'Providers', about: 'About' };
 
 export class App {
   readonly state = new AppState();
@@ -71,6 +73,7 @@ export class App {
   private background: BackgroundPanel;
   private find: FindBar;
   private engineNote: EngineNote;
+  private picker: WeatherPicker;
   private outputsSeq = 0;
   private agentConsent = new AgentConsent();
   private prefs: PrefsWindow;
@@ -89,7 +92,7 @@ export class App {
           <button type="button" class="ft-crumb" title="Open the project" hidden></button><span class="ft-crumb-sep" aria-hidden="true" hidden>/</span>
           <button type="button" class="ft-title-btn" data-menu-anchor aria-label="Chat options"><span class="ft-title-text">New chat</span><span class="ft-title-demo" hidden>Demo</span>${ui('chevronDown', 14)}</button>
           <span class="ft-topbar-spacer"></span>
-          <button type="button" class="ft-icon-btn ft-weather-toggle" data-menu-anchor data-weather="off" aria-haspopup="menu"><span class="is-snow">${ui('snow')}</span><span class="is-rain">${ui('rain')}</span></button>
+          <button type="button" class="ft-icon-btn ft-weather-toggle" aria-haspopup="dialog" aria-expanded="false"></button>
           <button type="button" class="ft-icon-btn ft-bg-toggle" aria-label="Background work" aria-expanded="false" title="Background: what is running now">${ui('activity')}<span class="ft-bg-badge" aria-hidden="true"></span></button>
           <button type="button" class="ft-icon-btn ft-term-toggle" aria-label="Toggle terminal" title="Terminal (${modKey}J)">${ui('terminal')}</button>
           <button type="button" class="ft-icon-btn ft-browser-toggle" aria-label="Browser" title="Built-in browser">${ui('globe')}<span class="ft-browser-dot" aria-hidden="true"></span></button>
@@ -202,7 +205,8 @@ export class App {
       { label: 'Zoom out', icon: 'search', hint: this.menus.keyLabel('zoom-out'), run: () => void zoomOut() },
       { label: 'Actual size', icon: 'search', hint: this.menus.keyLabel('zoom-reset'), run: () => void zoomReset() },
       { label: 'Customize', icon: 'customize', run: () => this.setView('customize') },
-      ...WEATHERS.filter((w) => w.id !== 'off').map((w) => ({ label: `${readWeather() === w.id ? 'Turn off' : 'Turn on'} ${w.label.toLowerCase()} in chats`, icon: w.icon, run: () => setWeather(readWeather() === w.id ? 'off' : w.id) })),
+      { label: 'Weather in chats', icon: 'snow', run: () => this.picker.open(q(this.shell, '.ft-weather-toggle')) },
+      ...([['auto', 'weather by season'], ['local', 'local weather'], ...FALLING.map((w) => [w.id, w.label.toLowerCase()])] as Array<[Choice, string]>).map(([id, name]) => ({ label: `${readChoice() === id ? 'Turn off' : 'Turn on'} ${name} in chats`, icon: kindOf(id).icon, run: () => this.pickWeather(readChoice() === id ? 'off' : id) })),
     ], (id) => void this.openChat(id));
 
     this.shell.insertBefore(this.sidebar.root, this.shell.firstChild);
@@ -240,7 +244,9 @@ export class App {
     q(this.shell, '.ft-main').appendChild(this.dock.root);
     host.appendChild(this.shell);
     new WeatherLayer(this.chat.root, this.composer.root);
-    bindWeatherButton(q(this.shell, '.ft-weather-toggle'));
+    this.picker = new WeatherPicker(() => this.choosePlace());
+    bindWeatherButton(q(this.shell, '.ft-weather-toggle'), this.picker);
+    keepSky();
     (document.getElementById('overlay-root') as HTMLElement).appendChild(this.palette.root);
 
     q(this.shell, '.ft-panel-toggle').addEventListener('click', () => this.toggle('panel'));
@@ -290,6 +296,8 @@ export class App {
       agentTab: (kind, install) => this.agentTab(kind as ProgramKind, install),
       chatTab: (action) => this.tabs.run(action),
       titlebar: () => captions.sync(true),
+      pickWeather: (choice) => this.pickWeather(choice),
+      openWeather: () => this.picker.open(q(this.shell, '.ft-weather-toggle')),
     });
     const captions = new CaptionButtons(q(this.shell, '.ft-topbar'), [q(this.shell, '.ft-topbar'), q(this.sidebar.root, '.ft-side-head')]);
     this.tabs = new ChatTabs(this.state, { openChat: (id) => void this.openListed(id).catch(() => undefined), newChat: () => this.newChat(),
@@ -417,9 +425,19 @@ export class App {
     sheet.hidden = !sheet.hidden;
   }
 
-  openSettings(section?: 'account' | 'keys' | 'providers' | 'about'): void {
+  openSettings(section?: keyof typeof SETTINGS): void {
     closeMenus();
     this.prefs.show(section ? SETTINGS[section] : undefined);
+  }
+
+  private pickWeather(choice: Choice): void {
+    setChoice(choice);
+    if (choice === 'local') void placeKnown().then((known) => { if (!known && readChoice() === 'local') this.choosePlace(); });
+  }
+
+  private choosePlace(): void {
+    this.openSettings('appearance');
+    this.settingsView.weather.focusPlace();
   }
 
   private refreshOutputs(): void {
@@ -586,6 +604,8 @@ export class App {
     } else if (e.type === 'settings.changed') {
       this.state.settings = e.settings as Settings;
       this.state.emit('settings');
+    } else if (e.type === 'weather.changed') {
+      void askAgain();
     } else if (e.type === 'account.changed') {
       this.state.account = e.account as Account;
       this.sidebar.setAccount(this.state.account);

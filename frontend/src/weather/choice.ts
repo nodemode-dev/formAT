@@ -1,23 +1,38 @@
 import { readPref, writePref } from '../ui/dom';
 import type { UiIcon } from '../ui/icons-ft';
+import { localNow, sayLocal } from './local';
+import { pickFor, zoneHere, type Pick } from './season';
 
 export type Weather = 'off' | 'snow' | 'hail' | 'rain' | 'thunder' | 'fog' | 'leaves' | 'blossom' | 'fireflies';
+export type Mode = 'off' | 'auto' | 'local';
+export type Choice = Weather | Mode;
 export type Level = 'light' | 'steady' | 'heavy' | 'storm';
 export interface Sky { weather: Weather; level: Level }
+export interface Kind<T extends Choice> { id: T; label: string; short: string; icon: UiIcon; desc: string }
 
 const levels = (light: string, steady: string, heavy: string, storm: string): Record<Level, string> => ({ light, steady, heavy, storm });
 
-export const WEATHERS: ReadonlyArray<{ id: Weather; label: string; icon: UiIcon; desc: string; levels: Record<Level, string> }> = [
-  { id: 'off', label: 'Off', icon: 'close', desc: 'Nothing falls', levels: levels('Light', 'Steady', 'Heavy', 'Storm') },
-  { id: 'snow', label: 'Snow', icon: 'snow', desc: 'Settles; sweep it to roll a snowball', levels: levels('Flurries', 'Steady snow', 'Heavy snow', 'Blizzard') },
-  { id: 'hail', label: 'Hail', icon: 'hail', desc: 'Bounces off the message box', levels: levels('A few stones', 'Steady hail', 'Heavy hail', 'Hailstorm') },
-  { id: 'rain', label: 'Rain', icon: 'rain', desc: 'Pools below; parts around the pointer', levels: levels('Drizzle', 'Steady rain', 'Heavy rain', 'Downpour') },
-  { id: 'thunder', label: 'Thunderstorm', icon: 'thunder', desc: 'Rain with a soft glow far away', levels: levels('Far away', 'Passing by', 'Close', 'Overhead') },
-  { id: 'fog', label: 'Fog', icon: 'fog', desc: 'Mists the edges; wipe it or draw in it', levels: levels('Haze', 'Mist', 'Thick fog', 'Pea soup') },
-  { id: 'leaves', label: 'Autumn leaves', icon: 'leaves', desc: 'Pile up; swipe to scatter them', levels: levels('A few leaves', 'Steady fall', 'Windy', 'Gale') },
-  { id: 'blossom', label: 'Cherry blossom', icon: 'blossom', desc: 'Petals float on still water', levels: levels('A few petals', 'In bloom', 'Full bloom', 'Petal storm') },
-  { id: 'fireflies', label: 'Fireflies', icon: 'fireflies', desc: 'Gather by a resting pointer', levels: levels('A few', 'A warm night', 'Many', 'Midsummer') },
+export const WEATHERS: ReadonlyArray<Kind<Weather> & { levels: Record<Level, string> }> = [
+  { id: 'off', label: 'Off', short: 'Off', icon: 'none', desc: 'Nothing falls', levels: levels('Light', 'Steady', 'Heavy', 'Storm') },
+  { id: 'snow', label: 'Snow', short: 'Snow', icon: 'snow', desc: 'Settles; sweep it to roll a snowball', levels: levels('Flurries', 'Steady snow', 'Heavy snow', 'Blizzard') },
+  { id: 'hail', label: 'Hail', short: 'Hail', icon: 'hail', desc: 'Bounces off the message box', levels: levels('A few stones', 'Steady hail', 'Heavy hail', 'Hailstorm') },
+  { id: 'rain', label: 'Rain', short: 'Rain', icon: 'rain', desc: 'Pools below; parts around the pointer', levels: levels('Drizzle', 'Steady rain', 'Heavy rain', 'Downpour') },
+  { id: 'thunder', label: 'Thunderstorm', short: 'Thunder', icon: 'thunder', desc: 'Rain with a soft glow far away', levels: levels('Far away', 'Passing by', 'Close', 'Overhead') },
+  { id: 'fog', label: 'Fog', short: 'Fog', icon: 'fog', desc: 'Mists the edges; wipe it or draw in it', levels: levels('Haze', 'Mist', 'Thick fog', 'Pea soup') },
+  { id: 'leaves', label: 'Autumn leaves', short: 'Leaves', icon: 'leaves', desc: 'Pile up; swipe to scatter them', levels: levels('A few leaves', 'Steady fall', 'Windy', 'Gale') },
+  { id: 'blossom', label: 'Cherry blossom', short: 'Blossom', icon: 'blossom', desc: 'Petals float on still water', levels: levels('A few petals', 'In bloom', 'Full bloom', 'Petal storm') },
+  { id: 'fireflies', label: 'Fireflies', short: 'Fireflies', icon: 'fireflies', desc: 'Gather by a resting pointer', levels: levels('A few', 'A warm night', 'Many', 'Midsummer') },
 ];
+
+export const MODES: ReadonlyArray<Kind<Mode>> = [
+  { id: 'off', label: 'Off', short: 'Off', icon: 'none', desc: 'Nothing falls' },
+  { id: 'auto', label: 'Auto, by season', short: 'Auto', icon: 'auto', desc: 'Follows the season and the hour, with a little chance' },
+  { id: 'local', label: 'Local, a real place', short: 'Local', icon: 'place', desc: 'Follows the real weather in a town you choose' },
+];
+
+export const FALLING = WEATHERS.filter((w) => w.id !== 'off');
+export const CHOICES: ReadonlyArray<Kind<Choice>> = [...MODES, ...FALLING];
+export const kindOf = (choice: Choice): Kind<Choice> => CHOICES.find((c) => c.id === choice) ?? MODES[0];
 
 export const LEVELS: ReadonlyArray<{ id: Level; label: string }> = [
   { id: 'light', label: 'Light' },
@@ -30,29 +45,54 @@ export const levelName = (weather: Weather, level: Level): string => (WEATHERS.f
 
 const KEY = 'format.weather';
 const LEVEL_KEY = 'format.weatherLevel';
+const SEED_KEY = 'format.weatherSeed';
 const EVENT = 'format:weather';
 
-export const readWeather = (): Weather => WEATHERS.find((w) => w.id === readPref(KEY, 'off'))?.id ?? 'off';
-export const readLevel = (): Level => LEVELS.find((l) => l.id === readPref(LEVEL_KEY, 'steady'))?.id ?? 'steady';
-export const readSky = (): Sky => ({ weather: readWeather(), level: readLevel() });
+let seed = '';
+const seedHere = (): string => {
+  seed ||= readPref(SEED_KEY, '');
+  if (!seed) writePref(SEED_KEY, seed = Math.random().toString(36).slice(2, 10));
+  return seed;
+};
 
-export function skyLabel({ weather, level }: Sky): string {
-  const at = WEATHERS.find((w) => w.id === weather) ?? WEATHERS[0];
-  return at.id === 'off' ? at.label : `${at.label}, ${at.levels[level].toLowerCase()}`;
+export const autoNow = (): Pick => pickFor(new Date(), seedHere(), zoneHere());
+export const readChoice = (): Choice => CHOICES.find((c) => c.id === readPref(KEY, 'off'))?.id ?? 'off';
+export const readLevel = (): Level => LEVELS.find((l) => l.id === readPref(LEVEL_KEY, 'steady'))?.id ?? 'steady';
+
+export function readSky(): Sky {
+  const choice = readChoice();
+  if (choice === 'local') { const now = localNow(); return { weather: now?.weather ?? 'off', level: now?.level ?? 'steady' }; }
+  return { weather: choice === 'auto' ? autoNow().weather : choice, level: readLevel() };
 }
 
-const tell = (): void => { document.dispatchEvent(new CustomEvent<Sky>(EVENT, { detail: readSky() })); };
+export const readWeather = (): Weather => readSky().weather;
+export const levelFree = (choice: Choice): boolean => choice !== 'off' && choice !== 'local';
 
-export function setWeather(weather: Weather): void {
-  if (weather === readWeather()) return;
-  writePref(KEY, weather);
-  tell();
+export function sayChoice(choice: Choice): string {
+  if (choice === 'local') return sayLocal();
+  if (choice !== 'auto') return kindOf(choice).desc;
+  const { weather, why } = autoNow();
+  return `${weather === 'off' ? 'nothing right now' : kindOf(weather).short.toLowerCase()}, ${why}`;
+}
+
+export function skyLabel(): string {
+  const choice = readChoice(), { weather, level } = readSky();
+  if (choice === 'auto' || choice === 'local') return `${kindOf(choice).short}: ${sayChoice(choice)}`;
+  return choice === 'off' ? kindOf(choice).label : `${kindOf(choice).label}, ${levelName(weather, level).toLowerCase()}`;
+}
+
+export const tellSky = (): void => { document.dispatchEvent(new CustomEvent<Sky>(EVENT, { detail: readSky() })); };
+
+export function setChoice(choice: Choice): void {
+  if (choice === readChoice()) return;
+  writePref(KEY, choice);
+  tellSky();
 }
 
 export function setLevel(level: Level): void {
   if (level === readLevel()) return;
   writePref(LEVEL_KEY, level);
-  tell();
+  tellSky();
 }
 
 export function onSky(fn: (sky: Sky) => void): void {
