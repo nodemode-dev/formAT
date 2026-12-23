@@ -1,4 +1,8 @@
+import functools
+import getpass
 import json
+import os
+import re
 
 from app import providers
 from app.core import secrets
@@ -6,6 +10,7 @@ from app.engine import events, store
 from app.engine.commands import CommandError, command
 
 ACCOUNT_DEFAULTS = {"displayName": "", "preferences": "", "sendKey": "enter", "voiceLanguage": "en-US", "voiceEngine": "auto"}
+SHARED_LOGINS = {"root", "user", "admin", "administrator", "guest", "ubuntu", "debian", "system", "nobody", "runner"}
 VOICE_ENGINES = ["auto", "browser", "scribe", "local", "openai"]
 PROVIDER = {"type": "string", "required": True, "enum": list(secrets.PROVIDERS)}
 
@@ -18,9 +23,30 @@ def account() -> dict:
     return data
 
 
-@command("account.get", "Account", mutates=False, description="The person's profile: display name, response preferences (sent to Claude with every chat), send key, dictation language and dictation engine.")
+@functools.cache
+def computer_name() -> str:
+    try:
+        import pwd
+        full = pwd.getpwuid(os.getuid()).pw_gecos.split(",")[0].strip()
+    except (ImportError, KeyError, AttributeError):
+        full = ""
+    try:
+        login = getpass.getuser()
+    except (ImportError, KeyError, OSError):
+        login = ""
+    name = full.split(" ")[0] or login
+    if not name[:1].isalpha() or name.lower() in SHARED_LOGINS or re.fullmatch(r"u\d+_\w+", name):
+        return ""
+    return name[0].upper() + name[1:]
+
+
+def _shown(data: dict) -> dict:
+    return data | {"computerName": computer_name()}
+
+
+@command("account.get", "Account", mutates=False, description="The person's profile: display name, response preferences (sent to Claude with every chat), send key, dictation language and dictation engine. computerName is the first name on this computer's own account, which the window greets with until a display name is set; it is never sent to Claude.")
 def get() -> dict:
-    return account()
+    return _shown(account())
 
 
 @command("account.set", "Update account",
@@ -35,8 +61,8 @@ def set_(displayName: str | None = None, preferences: str | None = None, sendKey
     if len(data["preferences"]) > 8000:
         raise CommandError("account.set: preferences are limited to 8000 characters")
     store.run("INSERT INTO meta(key, value) VALUES ('account', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", (json.dumps(data),))
-    events.publish("account.changed", account=data)
-    return data
+    events.publish("account.changed", account=_shown(data))
+    return _shown(data)
 
 
 def _status() -> dict:

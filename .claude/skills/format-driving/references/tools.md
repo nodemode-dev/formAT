@@ -615,7 +615,7 @@ Tool calls waiting for approval, in one chat or all chats, with the tool name an
 
 ### get_account
 
-The person's profile: display name, response preferences (sent to Claude with every chat), send key, dictation language and dictation engine. Use when you need the person's name or how they like Claude to answer.
+The person's profile: display name, response preferences (sent to Claude with every chat), send key, dictation language and dictation engine. computerName is the first name on this computer's own account, which the window greets with until a display name is set; it is never sent to Claude. Use when you need the person's name or how they like Claude to answer.
 
 - read-only · command `account.get` · params: none
 
@@ -843,9 +843,9 @@ Pulls the marketplace's latest catalog and reinstalls each plugin installed from
 
 ### list_models
 
-Models from the Anthropic models endpoint with the effort levels each supports (cached 10 minutes); without a working key, a built-in list marked source fallback with the reason. Use before set_setting model, to pick a model id and its effort levels.
+The models that can be used now, newest first, with the effort levels each supports, from whoever answers the chats: the Anthropic models endpoint (source anthropic) or the installed Claude Code (source claude-code), then those of the other providers. Kept 10 minutes; fresh true asks again. When the source does not answer, the last list it gave comes back with the reason in error, and only without one a built-in list marked source fallback. checkedAt is when the list was read. Use before set_setting model, to pick a model id and its effort levels.
 
-- read-only · command `models.list` · params: none
+- read-only · command `models.list` · params: `fresh?` boolean
 
 ### add_plugin
 
