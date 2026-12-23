@@ -1,13 +1,21 @@
 import { onSky, readSky, type Sky, type Weather } from './choice';
+import { Aurora } from './aurora';
 import { Blossom } from './blossom';
+import { Bubbles } from './bubbles';
+import { Campfire } from './campfire';
 import { Clearing } from './clearing';
+import { Desert } from './desert';
 import { Fireflies } from './fireflies';
 import { Fog } from './fog';
 import { Hail } from './hail';
+import { Lanterns } from './lanterns';
 import { Leaves } from './leaves';
+import { Meadow } from './meadow';
 import { air, breathe, rest, watch } from './mood';
+import { Night } from './night';
 import { Rain } from './rain';
 import { clamp, FORCE, type Paint, type Pointer, type Scene, type Stage } from './scene';
+import { Sea } from './sea';
 import { Snow } from './snow';
 import { Thunder } from './thunder';
 
@@ -20,6 +28,14 @@ const SCENES: Record<Exclude<Weather, 'off'>, () => Scene> = {
   leaves: () => new Leaves(),
   blossom: () => new Blossom(),
   fireflies: () => new Fireflies(),
+  aurora: () => new Aurora(),
+  night: () => new Night(),
+  lanterns: () => new Lanterns(),
+  campfire: () => new Campfire(),
+  meadow: () => new Meadow(),
+  desert: () => new Desert(),
+  sea: () => new Sea(),
+  bubbles: () => new Bubbles(),
 };
 
 const MIN_FRAME = 11;
@@ -173,9 +189,10 @@ export class WeatherLayer {
     this.clearing.step(dt, air.clear, this.weather);
     for (const s of this.all()) s.step(dt, p, air);
     p.path.length = 0;
+    const parting = this.leaving.length > 0;
     this.leaving = this.leaving.filter((s) => !s.gone);
     if (!this.scene && !this.leaving.length && !this.clearing.up) { cancelAnimationFrame(this.raf); this.raf = 0; watch(false); this.shut(); return; }
-    this.draw(this.leaving.length > 0 || !!this.scene?.frontDue(dt));
+    this.draw(!!this.scene?.frontDue(dt) || parting);
   }
 
   private glide(dt: number): void {

@@ -7,7 +7,7 @@ type Dye = (x: number, y: number) => number;
 interface Sheet { art: HTMLCanvasElement; ctx: Ctx; line: ImageData; dye: Dye; row: number }
 interface Veil { paint: Paint; width: number; height: number; out: Rgb; sheets: Sheet[] }
 
-const SHOWS: Record<Weather, Show | null> = { off: null, snow: 'beams', hail: 'bow', rain: 'bow', thunder: 'bow', fog: 'beams', leaves: 'beams', blossom: 'beams', fireflies: null };
+const SHOWS: Record<Weather, Show | null> = { off: null, snow: 'beams', hail: 'bow', rain: 'bow', thunder: 'bow', fog: 'beams', leaves: 'beams', blossom: 'beams', fireflies: null, aurora: null, night: null, lanterns: null, campfire: null, meadow: 'beams', desert: 'beams', sea: null, bubbles: 'bow' };
 const BOTH: readonly Show[] = ['bow', 'beams'];
 const MOST: Record<Show, number> = { bow: 0.5, beams: 0.36 };
 const COARSE = 5;

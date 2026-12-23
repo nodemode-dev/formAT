@@ -4,7 +4,7 @@ import { onAndroid } from '../ui/platform';
 import { localNow, sayLocal } from './local';
 import { pickFor, zoneHere, type Pick } from './season';
 
-export type Weather = 'off' | 'snow' | 'hail' | 'rain' | 'thunder' | 'fog' | 'leaves' | 'blossom' | 'fireflies';
+export type Weather = 'off' | 'snow' | 'hail' | 'rain' | 'thunder' | 'fog' | 'leaves' | 'blossom' | 'fireflies' | 'aurora' | 'night' | 'lanterns' | 'campfire' | 'meadow' | 'desert' | 'sea' | 'bubbles';
 export type Mode = 'off' | 'auto' | 'local';
 export type Choice = Weather | Mode;
 export type Level = 'light' | 'steady' | 'heavy' | 'storm';
@@ -23,6 +23,14 @@ export const WEATHERS: ReadonlyArray<Kind<Weather> & { levels: Record<Level, str
   { id: 'leaves', label: 'Autumn leaves', short: 'Leaves', icon: 'leaves', desc: 'Pile up; swipe to scatter them', levels: levels('A few leaves', 'Steady fall', 'Windy', 'Gale') },
   { id: 'blossom', label: 'Cherry blossom', short: 'Blossom', icon: 'blossom', desc: 'Petals float on still water', levels: levels('A few petals', 'In bloom', 'Full bloom', 'Petal storm') },
   { id: 'fireflies', label: 'Fireflies', short: 'Fireflies', icon: 'fireflies', desc: 'Gather by a resting pointer', levels: levels('A few', 'A warm night', 'Many', 'Midsummer') },
+  { id: 'aurora', label: 'Northern lights', short: 'Aurora', icon: 'aurora', desc: 'Stroke the sky and the curtains sway', levels: levels('Faint', 'Glowing', 'Bright', 'Solar storm') },
+  { id: 'night', label: 'Night sky', short: 'Night sky', icon: 'night', desc: 'Join the stars; the moon is tonight\'s', levels: levels('City sky', 'Clear night', 'Dark sky', 'Mountain top') },
+  { id: 'lanterns', label: 'Paper lanterns', short: 'Lanterns', icon: 'lanterns', desc: 'Rise over still water; nudge them along', levels: levels('A few', 'An evening', 'A crowd', 'Festival') },
+  { id: 'campfire', label: 'Campfire', short: 'Campfire', icon: 'campfire', desc: 'Come close and toast a marshmallow', levels: levels('Low coals', 'Crackling', 'Roaring', 'Bonfire') },
+  { id: 'meadow', label: 'Meadow', short: 'Meadow', icon: 'meadow', desc: 'Brush a dandelion to send its seeds off', levels: levels('A few', 'In flower', 'Busy', 'High summer') },
+  { id: 'desert', label: 'Desert', short: 'Desert', icon: 'desert', desc: 'Draw in the sand; kick the tumbleweed', levels: levels('Still', 'Breezy', 'Windy', 'Sandstorm') },
+  { id: 'sea', label: 'Under the sea', short: 'Sea', icon: 'sea', desc: 'Fish part around the pointer', levels: levels('Quiet cove', 'Reef', 'Busy reef', 'Rush hour') },
+  { id: 'bubbles', label: 'Soap bubbles', short: 'Bubbles', icon: 'bubbles', desc: 'Push them gently; a quick poke pops one', levels: levels('A few', 'A breeze', 'Many', 'Bubble bath') },
 ];
 
 const EVERY: ReadonlyArray<Kind<Mode>> = [
