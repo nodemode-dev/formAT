@@ -3,11 +3,13 @@ import { health, run } from './engine-client/api';
 import { EventStream } from './engine-client/events';
 import { loadWindowKey } from './engine-client/window-key';
 import { mountBootFrame } from './ui/boot-frame';
+import { hideBrowserMenu } from './ui/browser-menu';
 import { enhanceAllSelects } from './ui/dropdown';
 import { startPlatform } from './ui/platform';
 import { bootScale, syncScale } from './ui/ui-scale';
 import { VERSION } from './version';
 
+hideBrowserMenu();
 startPlatform();
 bootScale();
 void syncScale();

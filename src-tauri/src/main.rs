@@ -13,6 +13,7 @@ use tauri_plugin_shell::process::{CommandChild, CommandEvent};
 use tauri_plugin_shell::ShellExt;
 use tauri_plugin_updater::UpdaterExt;
 
+mod browser_menu;
 #[cfg(target_os = "linux")]
 mod desktop_entry;
 mod engine_start;
@@ -211,6 +212,7 @@ fn open_main(handle: &tauri::AppHandle, port: u16, key: &str) {
             format!("http://127.0.0.1:{port}"),
             key
         ))
+        .initialization_script_for_all_frames(browser_menu::FRAMES)
         .visible(reveal::BUILD_VISIBLE)
         .inner_size(width.max(MIN_LOGICAL.0), height.max(MIN_LOGICAL.1))
         .min_inner_size(MIN_LOGICAL.0, MIN_LOGICAL.1)

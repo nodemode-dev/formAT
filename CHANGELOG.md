@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.48.1 · 2026-12-23
+
+- Fixed: right-clicking the window no longer opens the browser's menu (Back, Refresh, Save as, Print). The desktop app does the same for the pages Claude makes and the Form apps shown beside the chat. Text fields and the terminal keep Cut, Copy and Paste. PDF files and the preview of an HTML file still show the browser's menu.
+- Not checked for this version: Windows, macOS, Android and the packaged app.
+
 ## 0.48.0 · 2026-12-23
 
 - New: eight more scenes for your chats, sixteen in all: northern lights you can stroke, a night sky with tonight's moon and stars to join up, paper lanterns over still water, a campfire to toast a marshmallow at, a meadow with dandelions to blow, a desert to draw in, a sea whose fish part around the pointer, and soap bubbles to push or pop.

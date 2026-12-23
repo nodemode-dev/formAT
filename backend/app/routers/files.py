@@ -120,6 +120,7 @@ html,body{{margin:0;height:100%;background:#111214;color:#e9e9ee;font:14px syste
 </style></head><body><iframe id="f" sandbox="allow-scripts allow-popups allow-modals allow-downloads allow-forms" src="/api/artifacts/{aid}/v/{number}"></iframe>
 <div id="ask" hidden><p></p><button class="ok">Allow</button><button class="no">Not now</button></div>
 <script>
+document.addEventListener('contextmenu',e=>e.preventDefault());
 const key=window.__FORMAT_WINDOW_KEY||'';delete window.__FORMAT_WINDOW_KEY;const id={aid_json};const f=document.getElementById('f');
 async function run(cmd,params){{const r=await fetch('/api/commands/'+cmd,{{method:'POST',headers:{{'Content-Type':'application/json','X-Format-Window-Key':key}},body:JSON.stringify(params)}});const b=await r.json().catch(()=>({{}}));if(!r.ok||!b.ok){{const e=new Error(b.error||('engine answered '+r.status));e.data=b.data;throw e}}return b.result}}
 function ask(text){{return new Promise(res=>{{const a=document.getElementById('ask');a.querySelector('p').textContent=text;a.hidden=false;a.querySelector('.ok').onclick=()=>{{a.hidden=true;res(true)}};a.querySelector('.no').onclick=()=>{{a.hidden=true;res(false)}}}})}}

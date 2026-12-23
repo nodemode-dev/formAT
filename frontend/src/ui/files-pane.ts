@@ -1,6 +1,7 @@
 import hljs from 'highlight.js/lib/common';
 import { run } from '../engine-client/api';
 import type { FileComment, WorkFile } from '../state/app-state';
+import { hideBrowserMenu } from './browser-menu';
 import { el, esc, q, setAttr, setText } from './dom';
 import { ui } from './icons-ft';
 import { renderMarkdown } from './markdown';
@@ -231,6 +232,7 @@ export class FilesPane {
     } else if (f.kind === 'pdf' || f.kind === 'html') {
       const frame = el<HTMLIFrameElement>(`<iframe class="ft-fv-frame" title="${esc(f.name)}" referrerpolicy="no-referrer"></iframe>`);
       if (f.kind === 'html') frame.setAttribute('sandbox', '');
+      frame.addEventListener('load', () => { const page = frame.contentDocument; if (page) hideBrowserMenu(page); });
       ready = settle(frame, ['load']);
       frame.src = `${f.url}?${v}`;
       layer.appendChild(frame);
