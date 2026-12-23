@@ -1,3 +1,4 @@
+import { Frog } from './frog';
 import { Basic, clamp, TAU, type Air, type Ctx, type Paint, type Pointer } from './scene';
 import { rgb } from './tint';
 
@@ -18,6 +19,7 @@ const smooth = (v: number): number => { const t = clamp(v, 0, 1); return t * t *
 const between = (a: number, b: number): number => a + Math.random() * (b - a);
 
 export class Fireflies extends Basic {
+  private readonly frog = new Frog();
   private flies: Fly[] = [];
   private blades: Blade[] = [];
   private paint: Paint | null = null;
@@ -42,6 +44,7 @@ export class Fireflies extends Basic {
     const at = `${roof.left | 0},${roof.right | 0},${roof.top | 0},${empty}`;
     if (at !== this.roofAt) { this.roofAt = at; for (const f of this.flies) if (f.seat) this.leap(f, 0); }
     this.sow();
+    this.frog.place(this.stage);
   }
 
   private hatch(n: number): Fly {
@@ -103,6 +106,7 @@ export class Fireflies extends Basic {
 
   step(dt: number, pointer: Pointer, air: Air): void {
     this.breathe(dt, 1.6, 1.3);
+    this.frog.step(dt, pointer);
     const speed = Math.hypot(pointer.vx, pointer.vy), { width, height, roof, empty } = this.stage;
     this.rest = pointer.inside && speed < 40 ? this.rest + dt : pointer.inside && speed < 160 ? Math.max(0, this.rest - dt * 1.5) : 0;
     const keen = this.rest > 0.45 && !this.going;
@@ -318,6 +322,7 @@ export class Fireflies extends Basic {
       if (lit > 0.015) this.light(ctx, f, lit * (0.62 + 0.38 * f.z) * calm);
       if (f.z > 0.72 && !f.sit && lit > 0.2) this.body(ctx, f, lit * calm * 0.85);
     }
+    this.frog.paint(ctx, paint, this.lift);
     this.grass(ctx, paint);
     ctx.globalAlpha = 1;
   }

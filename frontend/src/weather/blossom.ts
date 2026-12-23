@@ -1,4 +1,5 @@
 import { Bough } from './bough';
+import { Koi } from './koi';
 import { Breeze, fly, Heap, Sheet, veil, type Draw, type Feel, type Scrap } from './litter';
 import { Pool } from './pool';
 import { Basic, clamp, TAU, type Air, type Ctx, type Paint, type Pointer } from './scene';
@@ -114,6 +115,8 @@ export class Blossom extends Basic {
   private readonly roof = new Heap(true);
   private readonly breeze = new Breeze(0.55);
   private readonly pool = new Pool();
+  private readonly koi = new Koi();
+  private readonly under = (x: number, near: number): number => this.line(x, near);
   private readonly sheet = new Sheet(ROWS, [MID, DEEP, PALE, EDGE, HEART, POLLEN, SHADE], SHADE, PALE, 0.9, 0.24);
   private readonly bough = new Bough([FLOWER, FLOWER + 1, FLOWER]);
   private readonly glints = Array.from({ length: 15 }, (_, i) => ({ at: (i * 0.618 + 0.1) % 1, near: ((i * 0.382) % 1) ** 1.2, long: 26 + 60 * Math.random(), phase: Math.random() * TAU }));
@@ -156,6 +159,7 @@ export class Blossom extends Basic {
     this.roof.place(roof.left + 2, wide - 4, roof.top, Math.round(clamp((wide / 704) * (empty ? 74 : 46) * Math.sqrt(build), 6, 150) * this.share), (at) => high * (0.3 + 0.7 * this.roof.lump(at)));
     if (moved) { this.roof.spill(this.launch); for (const s of this.raft) s.y += this.pool.surface - was; }
     this.wasEmpty = empty;
+    this.koi.place(this.stage, this.pool.deepest);
     this.bough.place(width, height, empty, false);
     if (first) {
       this.scatter(0.3);
@@ -228,6 +232,7 @@ export class Blossom extends Basic {
     else pool.rise(dt, pool.level > pool.deepest + 1 ? 5 : 0.3 * Math.sqrt(build));
     this.wade(dt, pointer);
     pool.step(dt);
+    this.koi.step(dt, pointer, pool.surface);
     this.fall(dt, pointer);
     this.float(dt, pointer);
     for (const r of this.rings) r.life -= dt / 1.5;
@@ -410,6 +415,7 @@ export class Blossom extends Basic {
     this.sheet.ready(ctx, paint, (this.stage.empty ? 1 : SMALL) * WHOLE);
     const water = this.tint(paint);
     this.pool.paint(ctx, water, this.lift);
+    this.koi.paint(ctx, paint, this.under, this.lift * clamp(this.pool.level / 30, 0, 1));
     this.shimmer(ctx, water);
     ctx.lineWidth = 0.9;
     for (const r of this.rings) {
