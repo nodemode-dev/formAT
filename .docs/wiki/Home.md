@@ -2,7 +2,7 @@
 
 FormAT (A.T, the Agentic Terminal) is the Form family's chat and agent workspace. It runs on your own computer and talks to Claude through your own Anthropic API key (or another provider you set up): a sidebar of chats, a conversation in the middle, a composer at the bottom, artifacts, documents, sheets and slides beside the chat, projects with memory, and a dock of real terminals under it. The same engine commands run from the window, `./format cli` and an MCP server, so coding agents can drive it.
 
-**Current version:** v0.46.0 · **Stack:** Python 3.12 and FastAPI (engine on 127.0.0.1:8490), vanilla TypeScript and Vite (window), Rust and Tauri 2 (desktop shell), Kotlin and Chaquopy (Android shell), an optional Rust renderer in `native/format-render` · **Platforms:** macOS, Windows, Linux, Android (in testing), web (the window from source in a browser)
+**Current version:** v0.47.0 · **Stack:** Python 3.12 and FastAPI (engine on 127.0.0.1:8490), vanilla TypeScript and Vite (window), Rust and Tauri 2 (desktop shell), Kotlin and Chaquopy (Android shell), an optional Rust renderer in `native/format-render` · **Platforms:** macOS, Windows, Linux, Android (in testing), web (the window from source in a browser)
 
 ## Status at a glance
 

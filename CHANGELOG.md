@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.47.0 · 2026-12-23
+
+- New: six more kinds of weather for your chats: hail, a thunderstorm, fog, autumn leaves, cherry blossom and fireflies. Each has four amounts, and each answers to the pointer.
+- New: push one snowball against a bigger one and it becomes a snowman, who grows arms, a face, a scarf and a hat and watches the pointer. A hard swipe knocks it over, and rain melts it. Animals now and then leave tracks in fresh snow, and icicles grow under the message box until you flick them off.
+- New: a paper boat sometimes sails across the rain's pool. Your waves push it, and can sink it.
+- New: the thunderstorm has no flashes. Its lightning is a slow, faint glow inside the clouds. In fog you can wipe the glass and draw on it.
+- New: the weather notices your work. Wind picks up while several chats or sub-agents have work in hand, and when a job of a minute or more finishes the sky clears for a moment, with a faint rainbow or low sunbeams.
+- New: Auto picks the weather by season and time of day and sends nothing. Local shows the real weather of a town you choose. It is off until you choose it, and only the town's coordinates, rounded to about 11 km, go to MET Norway.
+- New: the weather button opens a small grid that stays open while you try things, also from the keyboard.
+- New: the dots under a reply have their own motion for searching, for reading and for sub-agents, and settle into a check mark when the reply is done.
+- New: 72 greetings for the new weather, 502 in all.
+- New: four engine commands: `weather.now`, `weather.find`, `weather.setPlace` and `weather.clearPlace`.
+- Fixed: a chat scrolled to the bottom no longer moves up by 8 px when a reply ends, and nothing shifts when a group of steps gets a longer title.
+- Not checked for this version: Windows, macOS, Android, the packaged app, and MET Norway's live service.
+
 ## 0.46.0 · 2026-12-23
 
 - New: snow and rain behind your chats. Turn them on with the snowflake in the top bar, in View, Weather in Chats, or in Settings, Appearance. They are off until you do.
