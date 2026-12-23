@@ -27,6 +27,12 @@ class Provider:
     def list_models(self) -> list[dict]:
         raise NotImplementedError
 
+    def forget_models(self) -> None:
+        return None
+
+    def models_at(self) -> float | None:
+        return None
+
     def stream(self, request: dict, cancel: threading.Event) -> Iterator[StreamEvent]:
         raise NotImplementedError
 
