@@ -69,6 +69,21 @@
   --ft-coal: #26262b;
   --ft-ice: #cfe3f2;
   --ft-ice-shade: #7f9fb8;
+  --ft-ice-light: #f2faff;
+  --ft-carrot-deep: #a9541c;
+  --ft-wool: #b84a44;
+  --ft-wool-deep: #7c2a2c;
+  --ft-wool-pine: #2f7a74;
+  --ft-wool-pine-deep: #1a4d4c;
+  --ft-blush: #e3a79c;
+  --ft-print: #7b7e8a;
+  --ft-hare: #cbb59c;
+  --ft-hare-deep: #6d5747;
+  --ft-fox: #cf6f34;
+  --ft-fox-deep: #4c2a1e;
+  --ft-cat: #8b8f9a;
+  --ft-cat-deep: #555966;
+  --ft-cat-eye: #d9d266;
 
   --ft-leaf-red: #b8452f;
   --ft-leaf-rust: #cc6b2c;
@@ -138,6 +153,21 @@ body.theme-light {
   --ft-coal: #33333a;
   --ft-ice: #c4dcee;
   --ft-ice-shade: #7d9cb6;
+  --ft-ice-light: #ffffff;
+  --ft-carrot-deep: #a84f12;
+  --ft-wool: #bd4640;
+  --ft-wool-deep: #862c2c;
+  --ft-wool-pine: #2c7f78;
+  --ft-wool-pine-deep: #1b5653;
+  --ft-blush: #eba99d;
+  --ft-print: #8ca0ba;
+  --ft-hare: #c3a98d;
+  --ft-hare-deep: #6a5342;
+  --ft-fox: #cb672b;
+  --ft-fox-deep: #4c2a1e;
+  --ft-cat: #868b97;
+  --ft-cat-deep: #525765;
+  --ft-cat-eye: #dcd24f;
 
   --ft-leaf-red: #b23f2a;
   --ft-leaf-rust: #c4601f;

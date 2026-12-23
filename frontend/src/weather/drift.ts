@@ -50,6 +50,8 @@ export class Drift {
 
   top(x: number): number { return this.base - this.at(x); }
 
+  limit(x: number): number { return this.cap[clamp(Math.round((x - this.x) / this.pitch), 0, this.cap.length - 1)]; }
+
   grow(dt: number, rate: number): void {
     for (let i = 0; i < this.h.length; i++) {
       const room = this.cap[i] - this.h[i];
