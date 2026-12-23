@@ -103,4 +103,22 @@ export class Pool {
     ctx.stroke();
     ctx.globalAlpha = 1;
   }
+
+  shine(ctx: Ctx, light: string, none: string, x: number, reach: number, alpha: number): void {
+    if (alpha < 0.01) return;
+    const from = clamp(Math.floor((x - reach) / CELL), 0, this.eta.length - 1), to = clamp(Math.ceil((x + reach) / CELL), 0, this.eta.length - 1), glow = ctx.createLinearGradient(x - reach, 0, x + reach, 0);
+    glow.addColorStop(0, none);
+    glow.addColorStop(0.5, light);
+    glow.addColorStop(1, none);
+    ctx.strokeStyle = glow;
+    ctx.lineCap = 'butt';
+    for (const [down, thick, share] of [[0, 1.4, 1], [3.4, 5, 0.3], [9, 7, 0.14]]) {
+      ctx.globalAlpha = alpha * share;
+      ctx.lineWidth = thick;
+      ctx.beginPath();
+      for (let i = from; i <= to; i++) ctx.lineTo(i * CELL, this.y(i) + down);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
 }

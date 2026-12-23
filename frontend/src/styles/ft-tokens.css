@@ -83,8 +83,11 @@
   --ft-hail: #e6edf4;
   --ft-hail-shade: #8fa2b5;
 
-  --ft-glow: #9db4e6;
-  --ft-cloud: #2a3144;
+  --ft-glow: #c4c6ff;
+  --ft-cloud: #212838;
+  --ft-cloud-lit: #586480;
+  --ft-cloud-shade: #0b0e15;
+  --ft-storm-rain: #8ba6c8;
   --ft-boat: #ece8dc;
   --ft-boat-shade: #b9b19c;
 
@@ -137,8 +140,11 @@ body.theme-light {
   --ft-hail: #ffffff;
   --ft-hail-shade: #93a7bd;
 
-  --ft-glow: #7f97cf;
-  --ft-cloud: #c3cbd9;
+  --ft-glow: #fff3dc;
+  --ft-cloud: #9ba7bb;
+  --ft-cloud-lit: #dfe4ec;
+  --ft-cloud-shade: #76839b;
+  --ft-storm-rain: #41648e;
   --ft-boat: #fbf8ef;
   --ft-boat-shade: #b6ab91;
 
