@@ -6,7 +6,7 @@ import { ui } from './icons-ft';
 import { citeMark, StreamRenderer } from './markdown';
 import { type Answer, type Approve, ArtifactCard, FileCard, type OpenArtifact, RESULT_TYPES, resultView, TOOL_TYPES, ToolCard, ToolGroup } from './tool-cards';
 import { ThreeDots } from './three-dots';
-import { WorkingLine } from './working-line';
+import { endedWell, WorkingLine } from './working-line';
 import { Greeter } from '../greetings/greeter';
 
 interface PartApi {
@@ -64,7 +64,7 @@ interface AssistantView {
   cards: Map<string, { card: ToolCard; group: ToolGroup }>;
   files: Map<string, FileCard>;
   arts: Map<string, ArtifactCard>;
-  working: WorkingLine;
+  working?: WorkingLine;
 }
 
 export interface ChatHooks {
@@ -228,6 +228,7 @@ export class ChatView {
         q(n, '.ft-compact-dots').appendChild(dots.root);
         dots.play('work');
         this.compacting.set(n, dots);
+        n.classList.add('is-live');
       }
       this.paintCompaction(n, m);
       return n;
@@ -238,7 +239,7 @@ export class ChatView {
           <button type="button" class="ft-icon-btn ft-act-retry" title="Retry" aria-label="Retry reply">${ui('retry', 16)}</button>
           <span class="ft-msg-model"></span>
         </div></article>`);
-      const view: AssistantView = { root: n, blocks: q(n, '.ft-msg-blocks'), parts: [], status: q(n, '.ft-msg-status'), actions: q(n, '.ft-msg-actions'), group: null, cards: new Map(), files: new Map(), arts: new Map(), working: new WorkingLine(q(n, '.ft-msg-blocks')) };
+      const view: AssistantView = { root: n, blocks: q(n, '.ft-msg-blocks'), parts: [], status: q(n, '.ft-msg-status'), actions: q(n, '.ft-msg-actions'), group: null, cards: new Map(), files: new Map(), arts: new Map() };
       this.assistants.set(m.id, view);
       q(n, '.ft-act-copy').addEventListener('click', () => void navigator.clipboard?.writeText(this.plainText(m.id)));
       q(n, '.ft-act-retry').addEventListener('click', () => this.hooks.retry());
@@ -383,14 +384,13 @@ export class ChatView {
     const streaming = status === 'streaming';
     view.root.classList.toggle('is-streaming', streaming);
     if (view.actions.hidden !== streaming) view.actions.hidden = streaming;
-    if (streaming) view.working.show(m);
-    else view.working.hide();
+    if (streaming) (view.working ??= new WorkingLine(view.blocks)).show(m);
     setText(q(view.actions, '.ft-msg-model'), `${m.meta?.model ?? ''}${(m.meta as { research?: boolean } | undefined)?.research ? ' · research' : ''}`);
     const note = status === 'error' ? (m.meta.error ?? 'The reply failed') : status === 'stopped' ? 'Stopped' : '';
     view.status.classList.toggle('is-error', status === 'error');
     setText(view.status, note);
-    if (view.status.hidden === !note) return;
-    view.status.hidden = !note;
+    if (view.status.hidden !== !note) view.status.hidden = !note;
+    if (!streaming) view.working?.finish(endedWell(m), q(view.actions, '.ft-msg-model'));
   }
 
   applyDelta(id: string, index: number, kind: string, text: string): void {
@@ -435,7 +435,9 @@ export class ChatView {
     const m = this.state.messages.find((x) => x.id === id);
     if (!view || !m) return;
     if (parent) {
+      ((m.meta.agents ??= {})[parent] ??= { model: '', blocks: [] }).blocks[index] = block;
       this.nested(view, parent, index, block);
+      this.working(id);
       this.follow();
       return;
     }
@@ -449,7 +451,7 @@ export class ChatView {
 
   private working(id: string): void {
     const m = this.state.messages.find((x) => x.id === id);
-    if (m?.meta?.status === 'streaming') this.assistants.get(id)?.working.show(m);
+    if (m?.meta?.status === 'streaming') this.assistants.get(id)?.working?.show(m);
   }
 
   toolStatus(id: string, toolUseId: string, status: string): void {
@@ -471,10 +473,16 @@ export class ChatView {
     const summary = m.content.find((b) => b.type === 'compaction') as { content?: string } | undefined;
     const label = status === 'streaming' ? 'Summarizing earlier messages' : status === 'done' ? 'Earlier messages summarized; Claude continues from the summary'
       : status === 'stopped' ? 'Summary stopped' : (m.meta?.error ?? 'Earlier messages were not summarized');
+    const dots = status === 'streaming' ? undefined : this.compacting.get(n), left = dots?.root.offsetLeft ?? 0;
     n.classList.toggle('is-streaming', status === 'streaming');
     n.classList.toggle('is-error', status === 'error');
-    if (status !== 'streaming') this.compacting.get(n)?.stop();
     setText(q(n, '.ft-compact-label'), label);
+    if (dots) {
+      const line = q(n, '.ft-compact-line');
+      line.append(...line.children);
+      n.classList.add('is-settling');
+      dots.finish(status === 'done', [0, 0], dots.root.offsetLeft - left, () => n.classList.remove('is-settling'));
+    }
     const body = q(n, '.ft-compact-body') as HTMLDetailsElement;
     const text = summary?.content ?? '';
     setText(q(body, '.ft-compact-text'), text);
@@ -500,6 +508,7 @@ export class ChatView {
     const switching = this.shownFor !== this.state.activeId;
     if (switching) {
       this.pinned = true;
+      this.assistants.forEach((v) => v.working?.hide());
       this.nodes.forEach((n) => { this.compacting.get(n)?.stop(); n.remove(); });
       this.nodes.clear();
       this.assistants.clear();
@@ -507,7 +516,7 @@ export class ChatView {
     }
     const msgs = this.state.messages;
     const live = new Set(msgs.map((m) => m.id));
-    for (const [id, n] of this.nodes) if (!live.has(id)) { n.remove(); this.nodes.delete(id); this.assistants.delete(id); }
+    for (const [id, n] of this.nodes) if (!live.has(id)) { this.assistants.get(id)?.working?.hide(); this.compacting.get(n)?.stop(); n.remove(); this.nodes.delete(id); this.assistants.delete(id); }
     const fromStart = switching && !!this.state.conversations.get(this.state.activeId ?? '')?.demo && !!msgs[msgs.length - 1]?.meta?.demo;
     msgs.forEach((m, i) => {
       if (m.role === 'user' && !this.nodes.has(m.id) && !fromStart) this.pinned = true;

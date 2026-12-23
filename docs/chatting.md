@@ -1,6 +1,6 @@
 # Chatting
 
-A new chat opens with a greeting that fits the hour, with your name in it when you have given one in Settings, Account. There are more than 400, some kept for a day of the week or for when it snows or rains in your chats, and the last 45 you saw are not shown again soon.
+A new chat opens with a greeting that fits the hour, with your name in it when you have given one in Settings, Account. There are more than 500, some kept for a day of the week or for the weather in your chats, and the last 45 you saw are not shown again soon.
 
 ## The composer
 
@@ -16,18 +16,27 @@ Under the box, left to right:
 
 The reply is followed to the bottom while it streams, approval cards included. Scroll up and it stays where you are; the arrow above the composer, or sending a message, follows again. Your messages sit on the right, Claude's replies on the left. Nothing in a chat is ever wider than its column, on any screen: long commands, paths, links and code lines wrap, and an approval card's buttons wrap under its question.
 
-While Claude works, three moving dots under the reply say what is happening and for how long: Thinking, Writing, Running a command, Reading a file, Searching the web and so on. The dots move differently for each, and turn amber and slow when Claude waits for your approval or your answer. They give way to Copy and Retry when the reply is done.
+While Claude works, three moving dots under the reply say what is happening and for how long: Thinking, Writing, Running a command, Reading a file, Searching the web and so on. The dots move differently for each: they sweep while Claude searches, pass along lines while it reads, and circle once for every sub-agent at work. They turn amber and slow when Claude waits for your approval or your answer. When the reply is done, Copy and Retry are there at once and the dots settle into a check mark beside them, which fades.
 - The context meter shows how full the conversation is (hidden on screens under 480 px wide, together with the effort label; the effort is still in the model menu).
 
 ## Weather
 
-Let it snow or rain behind your chats. It is off until you turn it on with the snowflake in the top bar, View, Weather in Chats, the palette, or Settings, Appearance. In windows 900 px wide or less the top bar has no room for the snowflake; the other three are always there.
+Eight kinds of weather can pass behind your chats. It is off until you turn it on with the weather button in the top bar, View, Weather in Chats, the palette, or Settings, Appearance. The button opens a small grid that stays open while you try things: Off, Auto, Local and the eight weathers, with four amounts below. Arrow keys move, Enter chooses, Escape closes. In windows 900 px wide or less the top bar has no room for the button; the other three are always there.
 
-- **Snow** settles on the message box and along the bottom of the chat. Move the pointer through the flakes and they are swept along with it. Sweep it through settled snow to dig, and along it to roll a snowball that picks up snow as it goes. A snowball that gets too big breaks into lumps, and so does a big one that falls off the message box; the lumps settle again.
-- **Rain** splashes on the message box, parts around the pointer and collects in a pool at the bottom, which you can stir.
-- **How much** goes from Light to Storm: flurries, steady snow, heavy snow and a blizzard, or drizzle, steady rain, heavy rain and a downpour.
+- **Snow** settles on the message box and along the bottom of the chat. Move the pointer through the flakes and they are swept along with it. Sweep it through settled snow to dig, and along it to roll a snowball that picks up snow as it goes. A snowball that gets too big breaks into lumps, which settle again. Push one ball against a bigger one and it hops on top: that is a snowman, who grows arms, a face, a scarf and a hat and watches the pointer. A third ball makes a taller one. You can also dip the pointer into a ball, lift it and hold it over another. Slow movement leaves a snowman alone, a hard swipe knocks it over, and rain melts it. Once the snow has settled, a rabbit, fox, cat or bird now and then leaves tracks across it. Icicles grow under the message box of a new chat; flick them off.
+- **Hail** bounces off the message box, rolls off its ends and melts where it gathers. Hold the pointer in the way to deflect the stones, or push the ones that lie there like marbles.
+- **Rain** splashes on the message box, parts around the pointer and collects in a pool at the bottom, which you can stir. Now and then a small paper boat sails across. Push the water hard beside it and it may spin, fill up and sink.
+- **Thunderstorm** is heavier rain under a bank of clouds, with lightning so far away that it is only a slow, soft glow inside them. There is no flash and no sound.
+- **Fog** mists the edges and corners like a cold window and stays off your text. Wipe it with the pointer, or draw in it; the mist creeps back after about 20 seconds. Flick the pointer quickly to lift your finger between letters.
+- **Autumn leaves** pile up on the message box and at the bottom. Swipe through a pile to throw the leaves into the air, or move slowly to rustle it. The oldest leaves fade.
+- **Cherry blossom** drifts down onto still water, where the petals float together and ride the waves you make. Brush the branch on a new chat to shake a few loose.
+- **Fireflies** blink at their own pace. Rest the pointer and some come to look; move it quickly and they scatter.
+- **Auto** picks by season, time of day and a little chance, and keeps each pick for a few hours. It goes by your computer's clock and time zone and sends nothing.
+- **Local** shows the real weather of a town you choose in Settings, Appearance. The forecast decides the amount. See [Settings](settings.md#local-weather) for what is sent.
 
-In an open chat only a thin layer of snow lies on the message box, snowballs stay small, and what falls is dimmer, so the text stays easy to read. Nothing you click or select is ever blocked by the weather. It rests while the window is hidden or another page is open, draws less when the computer is slow, and stands still when your system asks for reduced motion. The choice belongs to this window, like the theme.
+The weather notices your work. The wind picks up while several chats or sub-agents have work in hand. When a job of a minute or more finishes, the sky clears for about 15 seconds: a faint rainbow in rain, thunderstorm and hail, low sunbeams in snow, fog, leaves and blossom, and a ring of fireflies.
+
+In an open chat everything is smaller, thinner and dimmer, and what has settled stays off the conversation, so the text stays easy to read. Nothing you click or select is ever blocked by the weather. It rests while the window is hidden or another page is open, draws less when the computer is slow, and stands still when your system asks for reduced motion. The choice belongs to this window, like the theme.
 
 ## Attachments
 

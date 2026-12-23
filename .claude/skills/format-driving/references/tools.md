@@ -955,3 +955,27 @@ Sets one chat setting: model takes a model id from models.list, effort one of lo
 
 - changes state · command `settings.set` · params: `key` string, `value` any
 
+### clear_weather_place
+
+Forgets the place chosen for local weather and the forecast kept for it, so nobody is asked about it again. Use when the person wants FormAT to forget the place for local weather.
+
+- changes state · command `weather.clearPlace` · params: none
+
+### find_weather_place
+
+Looks a town up in the list that ships with FormAT (about 7,300 towns, nothing is sent anywhere) and returns up to eight matches, the best first, with their name and their coordinates rounded to one decimal, and a note when nothing fits. Pass one to weather.setPlace. Use when the person asks for local weather in chats and names a town.
+
+- read-only · command `weather.find` · params: `place` string
+
+### get_local_weather
+
+What the forecast says is falling now at the place the person chose for local weather in chats: weather (off, snow, rain, thunder, fog or fireflies), level, words, when it was last read and a note when MET Norway did not answer. Asks MET Norway only when the kept forecast has run out, and nobody while no place is chosen. Set the place with weather.find and weather.setPlace. Use when the person asks what their local weather in chats shows and why; it answers nothing until they chose a place.
+
+- read-only · command `weather.now` · params: none
+
+### set_weather_place
+
+Keeps one place, its name and its coordinates rounded to one decimal (about 11 km), for local weather in chats. weather.now then reads its forecast from MET Norway; weather.clearPlace forgets it. Use after find_weather_place, with the match the person chose.
+
+- changes state · command `weather.setPlace` · params: `name` string, `lat` number, `lon` number
+

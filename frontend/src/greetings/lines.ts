@@ -1,4 +1,6 @@
-export type Slot = 'small' | 'early' | 'morning' | 'midday' | 'afternoon' | 'evening' | 'night';
+import type { Weather } from '../weather/choice';
+
+export type Slot ='small' | 'early' | 'morning' | 'midday' | 'afternoon' | 'evening' | 'night';
 
 const lines = (text: string): string[] => text.trim().split('\n').map((l) => l.trim());
 
@@ -442,7 +444,7 @@ export const BY_DAY: Record<number, string[]> = {
   `),
 };
 
-export const BY_WEATHER: Record<'snow' | 'rain', string[]> = {
+export const BY_WEATHER: Partial<Record<Weather, string[]>> = {
   snow: lines(`
     Snow day, {name}?
     Go on, {name}, roll a snowball
@@ -470,5 +472,89 @@ export const BY_WEATHER: Record<'snow' | 'rain', string[]> = {
     Wellies on, {name}?
     Dry in here, {name}. What's up?
     Let it pour, {name}. We've got tea
+  `),
+  hail: lines(`
+    Mind your head, {name}
+    What the hail, {name}?
+    Hail and hearty, {name}?
+    Ice of you to drop by, {name}
+    Knock knock, says the roof
+    That's not me typing, {name}, that's the hail
+    Free marbles, {name}. Help yourself
+    Somebody up there is spilling the ice
+    Hail, {name}. What are we after?
+    Good thing the message box is sturdy, {name}
+    Tap, tap, tap. Your turn, {name}
+    A small ice age, {name}. What's the plan?
+  `),
+  thunder: lines(`
+    Storm's a long way off, {name}. We're fine in here
+    Big sky tonight, {name}
+    Count the seconds, {name}. Then ask
+    A rumble of an idea, {name}?
+    Brainstorm weather, {name}
+    Clouds up there, clear heads down here
+    Batten down the browser tabs, {name}
+    Something's brewing, {name}. Is it you?
+    Best seat in the storm, {name}
+    The sky's thinking out loud, {name}
+    Bolt of inspiration, {name}?
+    Let it grumble, {name}. What have you got?
+  `),
+  fog: lines(`
+    Can't see the hills, {name}, but I can see you
+    Foggy on the details, {name}?
+    Wipe a window, {name}, and have a look
+    Draw something on the glass, {name}
+    Let's clear something up, {name}
+    The plot thickens, and so does the fog
+    Misty out, {name}. What's the way forward?
+    Hazy idea, {name}? Those are welcome
+    Slow down, lights on, {name}. Where to?
+    Write your name on the window, {name}
+    The horizon's gone, {name}. Pick any direction
+    I mist you, {name}
+  `),
+  leaves: lines(`
+    Turning over a new leaf, {name}?
+    Careful, {name}, I just raked this
+    Kick the pile, {name}. You know you want to
+    Fall in, {name}
+    The trees are clearing their backlog, {name}
+    Crunchy out there, {name}
+    Leaf it to me, {name}
+    Jumper weather, {name}. What's cooking?
+    Every leaf's a loose end, {name}. Which one first?
+    Golden hour all day, {name}
+    Somebody should sweep that up, {name}. Not us
+    Branching out today, {name}?
+  `),
+  blossom: lines(`
+    Something in bloom, {name}?
+    Petals on the water, {name}. Take a second
+    It only lasts a week, {name}. Lucky timing
+    Ideas are budding, {name}
+    Spring in your step, {name}?
+    Pink outside, blank page inside
+    Winter's over, {name}. Windows open
+    The trees dressed up for you, {name}
+    Soft landing, {name}. What's first?
+    Blossom's out, {name}. Shall we be too?
+    A gentle one today, {name}?
+    Blooming marvellous to see you, {name}
+  `),
+  fireflies: lines(`
+    Hold still, {name}, they're curious
+    A bright idea, {name}?
+    The night has its lights on, {name}
+    Little lights, big question?
+    They like you, {name}
+    Warm night, {name}. What's glowing?
+    Don't mind the audience, {name}
+    Follow the small lights, {name}
+    Tiny lanterns, no hurry
+    Even the bugs are bright here, {name}
+    Lights are on, {name}, and somebody's home
+    One spark is plenty, {name}
   `),
 };

@@ -1,12 +1,30 @@
 import { onSky, readSky, type Sky, type Weather } from './choice';
+import { Blossom } from './blossom';
+import { Clearing } from './clearing';
+import { Fireflies } from './fireflies';
+import { Fog } from './fog';
+import { Hail } from './hail';
+import { Leaves } from './leaves';
+import { air, breathe, rest, watch } from './mood';
 import { Rain } from './rain';
 import { clamp, FORCE, type Paint, type Pointer, type Scene, type Stage } from './scene';
 import { Snow } from './snow';
+import { Thunder } from './thunder';
 
-const SCENES: Record<Exclude<Weather, 'off'>, () => Scene> = { snow: () => new Snow(), rain: () => new Rain() };
+const SCENES: Record<Exclude<Weather, 'off'>, () => Scene> = {
+  snow: () => new Snow(),
+  hail: () => new Hail(),
+  rain: () => new Rain(),
+  thunder: () => new Thunder(),
+  fog: () => new Fog(),
+  leaves: () => new Leaves(),
+  blossom: () => new Blossom(),
+  fireflies: () => new Fireflies(),
+};
 
 const MIN_FRAME = 11;
 const SLOW_FRAME = 30;
+const MAX_LEAVING = 3;
 const GRAIN = 192;
 
 export class WeatherLayer {
@@ -14,6 +32,7 @@ export class WeatherLayer {
   private readonly front = document.createElement('canvas');
   private readonly still = window.matchMedia('(prefers-reduced-motion: reduce)');
   private readonly pointer: Pointer = { inside: false, x: 0, y: 0, vx: 0, vy: 0, path: [] };
+  private readonly clearing = new Clearing();
   private weather: Weather = 'off';
   private scene: Scene | null = null;
   private leaving: Scene[] = [];
@@ -45,7 +64,7 @@ export class WeatherLayer {
     }
     if (this.weather === 'off') this.open();
     this.weather = weather;
-    if (this.scene) { this.scene.leave(); this.leaving.push(this.scene); }
+    if (this.scene) { this.scene.leave(); this.leaving = [...this.leaving, this.scene].slice(-MAX_LEAVING); }
     this.scene = weather === 'off' ? null : SCENES[weather]();
     this.scene?.tune(FORCE[level]);
     if (this.still.matches) this.leaving = [];
@@ -63,7 +82,7 @@ export class WeatherLayer {
     const chip = this.host.querySelector('.ft-greeting-project');
     if (chip) this.seen.observe(chip, { attributes: true, attributeFilter: ['class'] });
     const sizes = new ResizeObserver(() => this.measure());
-    for (const node of [this.host, this.roof, ...Array.from(this.host.children).filter((n) => n !== this.back && n !== this.front)]) sizes.observe(node);
+    for (const node of [this.host, this.roof, ...Array.from(this.host.children).filter((n) => n !== this.back && n !== this.front), ...this.roof.querySelectorAll('.ft-bar-left, .ft-bar-notice, .ft-bar-right')]) sizes.observe(node);
     this.host.addEventListener('pointermove', (e) => this.moved(e), { passive: true });
     this.host.addEventListener('pointerleave', () => { this.pointer.inside = false; });
     this.host.addEventListener('pointercancel', () => { this.pointer.inside = false; });
@@ -79,6 +98,8 @@ export class WeatherLayer {
     this.back.width = this.front.width = 0;
     this.stage = null;
     this.paint = null;
+    this.clearing.drop();
+    rest();
     delete this.host.dataset.weather;
   }
 
@@ -119,6 +140,7 @@ export class WeatherLayer {
   private wake(): void {
     if (this.still.matches) { this.pose(); return; }
     if (this.raf || !this.stage || document.hidden) return;
+    watch(true);
     this.last = 0;
     this.raf = requestAnimationFrame((t) => this.tick(t));
   }
@@ -127,6 +149,9 @@ export class WeatherLayer {
     cancelAnimationFrame(this.raf);
     this.raf = 0;
     this.leaving = [];
+    this.clearing.drop();
+    watch(false);
+    rest();
     if (!this.scene) { this.shut(); return; }
     if (!this.stage) return;
     this.scene.still();
@@ -135,7 +160,7 @@ export class WeatherLayer {
 
   private tick(now: number): void {
     this.raf = 0;
-    if (!this.stage || document.hidden || this.still.matches) { this.wake(); return; }
+    if (!this.stage || document.hidden || this.still.matches) { watch(false); this.wake(); return; }
     this.raf = requestAnimationFrame((t) => this.tick(t));
     if (!this.last) { this.last = now; return; }
     const gap = now - this.last;
@@ -144,10 +169,12 @@ export class WeatherLayer {
     this.pace(gap);
     const dt = Math.min(0.034, gap / 1000), p = this.pointer;
     this.glide(gap / 1000);
-    for (const s of this.all()) s.step(dt, p);
+    breathe(dt);
+    this.clearing.step(dt, air.clear, this.weather);
+    for (const s of this.all()) s.step(dt, p, air);
     p.path.length = 0;
     this.leaving = this.leaving.filter((s) => !s.gone);
-    if (!this.scene && !this.leaving.length) { cancelAnimationFrame(this.raf); this.raf = 0; this.shut(); return; }
+    if (!this.scene && !this.leaving.length && !this.clearing.up) { cancelAnimationFrame(this.raf); this.raf = 0; watch(false); this.shut(); return; }
     this.draw(this.leaving.length > 0 || !!this.scene?.frontDue(dt));
   }
 
@@ -176,7 +203,9 @@ export class WeatherLayer {
     const paint = this.paint ??= this.mix(fore), { width, height } = this.stage;
     back.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
     back.clearRect(0, 0, width, height);
-    for (const s of this.all()) s.paintBack(back, paint);
+    for (const s of this.leaving) s.paintBack(back, paint);
+    this.clearing.draw(back, paint, this.stage);
+    this.scene?.paintBack(back, paint);
     if (!front) return;
     fore.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
     fore.clearRect(0, 0, width, height);
@@ -184,7 +213,14 @@ export class WeatherLayer {
   }
 
   private mix(ctx: CanvasRenderingContext2D): Paint {
-    const css = getComputedStyle(this.host), read = (name: string): string => css.getPropertyValue(name).trim();
+    const css = getComputedStyle(this.host), known = new Map<string, string>();
+    const read = (name: string): string => {
+      const had = known.get(name);
+      if (had !== undefined) return had;
+      const value = css.getPropertyValue(name).trim();
+      known.set(name, value);
+      return value;
+    };
     const shade = read('--ft-snow-shade');
     const grain = [0.2, 0.3, 0.42].map((share) => {
       const tile = document.createElement('canvas');
@@ -199,6 +235,6 @@ export class WeatherLayer {
       pattern.setTransform(new DOMMatrix().scale(1 / this.ratio));
       return pattern;
     });
-    return { snow: read('--ft-snow'), shade, edge: read('--ft-snow-edge'), flake: read('--ft-flake'), rain: read('--ft-rain'), water: read('--ft-water'), deep: read('--ft-water-deep'), grain };
+    return { snow: read('--ft-snow'), shade, edge: read('--ft-snow-edge'), flake: read('--ft-flake'), rain: read('--ft-rain'), water: read('--ft-water'), deep: read('--ft-water-deep'), grain, ink: read };
   }
 }

@@ -21,6 +21,7 @@ export interface Paint {
   water: string;
   deep: string;
   grain: CanvasPattern[];
+  ink(token: string): string;
 }
 
 export interface Pointer {
@@ -31,6 +32,8 @@ export interface Pointer {
   vy: number;
   path: Array<{ x: number; y: number }>;
 }
+
+export interface Air { wind: number; clear: number }
 
 export interface Force { count: number; speed: number; wind: number; build: number; deep: number }
 
@@ -46,7 +49,7 @@ export interface Scene {
   tune(force: Force): void;
   place(stage: Stage): void;
   still(): void;
-  step(dt: number, pointer: Pointer): void;
+  step(dt: number, pointer: Pointer, air: Air): void;
   leave(): void;
   thin(): void;
   frontDue(dt: number): boolean;
@@ -57,3 +60,46 @@ export interface Scene {
 export const clamp = (v: number, lo: number, hi: number): number => (v < lo ? lo : v > hi ? hi : v);
 
 export const TAU = Math.PI * 2;
+
+export abstract class Basic implements Scene {
+  protected stage!: Stage;
+  protected force: Force = FORCE.steady;
+  protected clock = Math.random() * 100;
+  protected lift = 0;
+  protected going = false;
+  protected share = 1;
+
+  get gone(): boolean { return this.going && this.lift <= 0; }
+
+  protected abstract settle(first: boolean): void;
+  abstract still(): void;
+  abstract step(dt: number, pointer: Pointer, air: Air): void;
+  abstract paintBack(ctx: Ctx, paint: Paint): void;
+  abstract paintFront(ctx: Ctx, paint: Paint): void;
+
+  place(stage: Stage): void {
+    const first = !this.stage;
+    this.stage = stage;
+    this.settle(first);
+  }
+
+  tune(force: Force): void {
+    if (force === this.force) return;
+    this.force = force;
+    if (this.stage) this.settle(false);
+  }
+
+  thin(): void {
+    this.share = 0.55;
+    if (this.stage) this.settle(false);
+  }
+
+  leave(): void { this.going = true; }
+
+  frontDue(_dt: number): boolean { return true; }
+
+  protected breathe(dt: number, arrive = 0.9, part = 1.3): void {
+    this.clock += dt;
+    this.lift = clamp(this.lift + (this.going ? -dt / part : dt / arrive), 0, 1);
+  }
+}

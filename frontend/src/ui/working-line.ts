@@ -4,10 +4,17 @@ import { ThreeDots, type Figure } from './three-dots';
 import { connectorParts, RESULT_TYPES, TOOL_TYPES } from './tool-cards';
 
 const OVER = new Set(['done', 'error', 'denied']);
+const CUT = new Set(['max_tokens', 'model_context_window_exceeded', 'refusal', 'stopped_by_person']);
+const SEARCHES = new Set(['web_search', 'grep', 'glob', 'search_chats', 'project_search', 'cite_search']);
+const READS = new Set(['read', 'web_fetch', 'skill']);
+const STEPS = new Set<Figure>(['search', 'read', 'work', 'agents']);
+const DWELL = 900, LULL = 260;
 
 const file = (v: unknown): string => String(v ?? '').split(/[\\/]/).pop() ?? '';
 const site = (v: unknown): string => { try { return new URL(String(v)).host; } catch { return ''; } };
 const named = (verb: string, thing: string, plain: string): string => (thing ? `${verb} ${thing}` : plain);
+const looks = (b: ContentBlock): boolean => b.name === 'memory' && (b.input?.command ?? 'view') === 'view';
+const moving = (b: ContentBlock): Figure => (SEARCHES.has(b.name ?? '') ? 'search' : READS.has(b.name ?? '') || looks(b) ? 'read' : 'work');
 
 function doing(b: ContentBlock): string {
   const i = b.input ?? {}, name = b.name ?? '';
@@ -21,7 +28,10 @@ function doing(b: ContentBlock): string {
     case 'web_search': return 'Searching the web';
     case 'web_fetch': return named('Reading', site(i.url), 'Reading a page');
     case 'browser': return 'Using the browser';
-    case 'memory': return i.command === 'view' ? 'Checking memory' : 'Updating memory';
+    case 'search_chats': return 'Searching your chats';
+    case 'project_search': return 'Searching the project';
+    case 'cite_search': return 'Searching your library';
+    case 'memory': return looks(b) ? 'Checking memory' : 'Updating memory';
     case 'skill': return named('Reading the skill', String(i.name ?? ''), 'Reading a skill');
     case 'spawn_agent': return 'Running a sub-agent';
     case 'task_list': return 'Updating the plan';
@@ -32,13 +42,23 @@ function doing(b: ContentBlock): string {
   }
 }
 
-export function activity(m: Message): { figure: Figure; label: string } {
+export function endedWell(m: Message): boolean {
+  return m.meta?.status === 'done' && !m.meta.error && !CUT.has(m.meta.stopReason ?? '');
+}
+
+export function activity(m: Message): { figure: Figure; label: string; crew?: string[] } {
   const states = m.meta?.tools ?? {}, results = new Set(m.content.filter((b) => RESULT_TYPES.has(b.type)).map((b) => b.tool_use_id));
   const open = m.content.filter((b) => TOOL_TYPES.has(b.type) && b.id && !results.has(b.id) && !OVER.has(states[b.id]?.status ?? ''));
   const now = Object.values(states).map((s) => s.status);
   if (now.includes('asking')) return { figure: 'wait', label: 'Waiting for your answer' };
   if (now.includes('waiting')) return { figure: 'wait', label: 'Waiting for your approval' };
-  if (open.length) return { figure: 'work', label: open.length > 1 ? `${doing(open[open.length - 1])} and ${open.length - 1} more` : doing(open[0]) };
+  if (open.length) {
+    const running = (b: ContentBlock): boolean => states[b.id ?? '']?.status === 'running', lead = open.find(running) ?? open[open.length - 1];
+    if (lead.name !== 'spawn_agent') return { figure: moving(lead), label: open.length > 1 ? `${doing(lead)} and ${open.length - 1} more` : doing(lead) };
+    const agents = open.filter((b) => b.name === 'spawn_agent'), known = agents.filter((b) => running(b) || !!m.meta.agents?.[b.id ?? '']);
+    const crew = (known.length ? known : agents.slice(0, 1)).map((b) => b.id ?? ''), rest = open.length - crew.length;
+    return { figure: 'agents', crew, label: `${crew.length > 1 ? `Running ${crew.length} sub-agents` : doing(lead)}${rest ? `, ${rest} more to come` : ''}` };
+  }
   const last = m.content[m.content.length - 1];
   return last?.type === 'text' && last.text ? { figure: 'write', label: 'Writing' } : { figure: 'think', label: 'Thinking' };
 }
@@ -54,6 +74,11 @@ export class WorkingLine {
   private readonly dots = new ThreeDots();
   private readonly text = q(this.root, '.ft-working-text');
   private label = '';
+  private figure: Figure | null = null;
+  private from = 0;
+  private due = 0;
+  private later = 0;
+  private ending = false;
   private timer = 0;
   private since = 0;
   private y = -1;
@@ -65,23 +90,52 @@ export class WorkingLine {
   }
 
   show(m: Message): void {
-    const now = activity(m);
+    if (this.ending) this.hide();
+    const now = activity(m), at = performance.now();
+    window.clearTimeout(this.later);
+    if (now.figure === 'think' && this.figure && STEPS.has(this.figure)) {
+      this.due ||= Math.max(this.from + DWELL, at + LULL);
+      if (at < this.due) { this.later = window.setTimeout(() => this.show(m), this.due - at); return; }
+    }
+    this.due = 0;
+    if (now.figure !== this.figure) this.from = at;
+    this.figure = now.figure;
     this.since = m.created;
     this.label = now.label;
     this.tick();
     if (this.root.hidden) this.root.hidden = false;
-    this.dots.play(now.figure);
+    this.dots.play(now.figure, now.crew);
     if (this.timer) return;
     this.sizes.observe(this.above);
     this.timer = window.setInterval(() => { if (this.root.isConnected) this.tick(); else this.hide(); }, 1000);
   }
 
+  finish(well: boolean, beside: HTMLElement): void {
+    const host = this.root.parentElement;
+    if (this.root.hidden || this.ending || !host) return;
+    this.quiet();
+    this.ending = true;
+    host.classList.add('is-settling');
+    this.place();
+    const x = beside.offsetLeft + beside.offsetWidth + 6 - this.root.offsetLeft, y = beside.offsetTop + beside.offsetHeight / 2 - this.root.offsetTop - this.y - this.root.offsetHeight / 2;
+    this.dots.finish(well && x + this.dots.root.offsetWidth <= this.root.offsetWidth, [x, y], 0, () => this.hide());
+  }
+
   hide(): void {
-    window.clearInterval(this.timer);
-    this.timer = 0;
+    this.quiet();
+    this.ending = false;
+    this.figure = null;
+    this.due = 0;
     this.sizes.disconnect();
     this.dots.stop();
     if (!this.root.hidden) this.root.hidden = true;
+    this.root.parentElement?.classList.remove('is-settling');
+  }
+
+  private quiet(): void {
+    window.clearInterval(this.timer);
+    window.clearTimeout(this.later);
+    this.timer = 0;
   }
 
   private place(): void {

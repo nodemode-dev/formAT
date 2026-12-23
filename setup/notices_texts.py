@@ -9,6 +9,7 @@ BEGIN = re.compile(r"^\[\[ begin file (.+) \]\]$")
 SHARED_REF = re.compile(r"^\[\[ file (.+): shared text (T\d+) \]\]$")
 SHARED_BEGIN = re.compile(r"^\[\[ begin shared text (T\d+) \]\]$")
 NASA_COMMIT = "11ebb4ee043715aefbba6aeec8a61746fad67fa7"
+NATURAL_EARTH = "5.1.2"
 INTRO = """FormAT third-party notices
 
 FormAT is Apache-2.0 (see LICENSE and NOTICE.md). This file holds the licence
@@ -17,7 +18,7 @@ runtime, the native libraries frozen with it and the Python packages frozen
 into the engine (among them the built-in browser's driver and local dictation
 with its LGPL FFmpeg libraries), the JavaScript packages built into the window,
 the Rust crates compiled into the desktop shell, the system libraries of the
-Linux AppImage, the maps in the demo chats, and what the app downloads only
+Linux AppImage, the demo chats' maps, the town list, and what the app downloads only
 when the person asks for it. NOTICE.md is the human ledger with the reason
 each component is there.
 
@@ -98,7 +99,12 @@ def data_sections(repo: str) -> List[Section]:
                     "https://github.com/nasa/NASA-3D-Resources", [],
                     "The 26 planet and moon maps embedded, downscaled, in the Orrery demo chat (backend/app/demos/solar-system). "
                     "NASA content is not subject to copyright in the United States and needs no licence text; each map's "
-                    "credit line is in NOTICE.md and in the demo's CREDITS.md.")]
+                    "credit line is in NOTICE.md and in the demo's CREDITS.md."),
+            Section("data", "natural-earth", NATURAL_EARTH, "public domain",
+                    "https://github.com/nvkelso/natural-earth-vector", [],
+                    "The list of 7,341 towns for local weather (backend/app/data/towns.tsv), made from Natural Earth's 1:10m "
+                    "populated places. Natural Earth's terms put all its data in the public domain and ask for no credit; "
+                    "NOTICE.md says what was changed.")]
 
 
 def _shared_texts(sections: List[Section]) -> Dict[str, str]:

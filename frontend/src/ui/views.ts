@@ -11,7 +11,7 @@ import { DEFAULT_ACCENT, THEMES, readChoice, setAccent, setTheme } from './theme
 import { UI_SCALE_EVENT, UI_SCALE_PRESETS, readScale, setScale } from './ui-scale';
 import { ProvidersPane } from './providers-pane';
 import { FormCitePane } from './formcite-pane';
-import { LEVELS, onSky, readSky, setLevel, setWeather, WEATHERS, type Level, type Sky, type Weather } from '../weather/choice';
+import { WeatherSettings } from './weather-settings';
 
 const THEME_IDS = Object.keys(THEMES);
 
@@ -121,6 +121,7 @@ const SECTION_ORDER: SettingsSection[] = ['Account', 'Appearance', 'API keys', '
 export class SettingsView {
   private root: HTMLElement;
   private codeTimer = 0;
+  readonly weather = new WeatherSettings();
 
   constructor(private state: AppState, prefs: PrefsWindow, memory: HTMLElement, onProviders: () => void = () => undefined) {
     this.root = prefs.pages;
@@ -151,15 +152,7 @@ export class SettingsView {
           <label class="ft-field"><span>Custom size, 50 to 200%</span><input class="ft-input ft-scale-custom" type="number" min="50" max="200" step="5" inputmode="numeric"></label>
         </div>
         <small class="ft-set-note">${esc(formatKeys('Mod+='))} and ${esc(formatKeys('Mod+-'))} make everything larger or smaller, and ${esc(formatKeys('Mod+0'))} goes back to 100%. View has the same three.</small>
-      </section>
-      <section class="ft-prefs-group">
-        <h3 class="ft-prefs-label">Weather in chats</h3>
-        <div class="ft-prefs-cols">
-          <label class="ft-field"><span>What falls</span><select class="ft-input ft-weather-pick">${WEATHERS.map((w) => `<option value="${w.id}">${esc(w.label)}</option>`).join('')}</select></label>
-          <label class="ft-field"><span>How much</span><select class="ft-input ft-weather-level">${LEVELS.map((l) => `<option value="${l.id}">${esc(l.label)}</option>`).join('')}</select></label>
-        </div>
-        <small class="ft-set-note">Snow settles on the message box: sweep the pointer along it to roll a snowball, which breaks apart when it gets too big. Rain parts around the pointer. Both follow the pointer's movement, rest while the window is hidden, and stand still when your system asks for reduced motion.</small>
-      </section>`);
+      </section>`, this.weather.root);
     prefs.add('Voice', 'mic', `
       <section class="ft-prefs-group">
         <h3 class="ft-prefs-label">Dictation</h3>
@@ -275,17 +268,6 @@ export class SettingsView {
     themePick.addEventListener('change', () => setTheme(themePick.value));
     accentPick.addEventListener('input', () => setAccent(accentPick.value));
     q(this.root, '.ft-accent-reset').addEventListener('click', () => { setAccent(DEFAULT_ACCENT); showTheme(); });
-    const weather = q<HTMLSelectElement>(this.root, '.ft-weather-pick');
-    const amount = q<HTMLSelectElement>(this.root, '.ft-weather-level');
-    const showSky = (sky: Sky): void => {
-      if (weather.value !== sky.weather) weather.value = sky.weather;
-      if (amount.value !== sky.level) amount.value = sky.level;
-      if (amount.disabled !== (sky.weather === 'off')) amount.disabled = sky.weather === 'off';
-    };
-    showSky(readSky());
-    weather.addEventListener('change', () => setWeather(weather.value as Weather));
-    amount.addEventListener('change', () => setLevel(amount.value as Level));
-    onSky(showSky);
     const preset = q<HTMLSelectElement>(this.root, '.ft-scale-preset');
     const custom = q<HTMLInputElement>(this.root, '.ft-scale-custom');
     const showScale = (scale: number): void => {

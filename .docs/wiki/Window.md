@@ -11,7 +11,7 @@ Vanilla TypeScript and Vite in `frontend/src`. No framework: each view is a clas
 | `frontend/src/state/app-state.ts` | the in-memory state and its topics (`conversations`, `messages`, `skills`, `plugins`, ...) |
 | `frontend/src/engine-client/` | `run(id, params)` for commands, `EventStream` for events, `watchEngine` (`watch.ts`) for whether the engine still answers |
 | `frontend/src/ui/sidebar.ts`, `composer.ts`, `chat-view.ts`, `tool-cards.ts`, `markdown.ts` | the conversation |
-| `frontend/src/ui/working-line.ts`, `three-dots.ts` | the line under a running reply: what Claude is doing, for how long, and the dots' four motions |
+| `frontend/src/ui/working-line.ts`, `three-dots.ts` | the line under a running reply: what Claude is doing, for how long, the dots' motions, and the check mark they settle into |
 | `frontend/src/greetings/` | the new chat's greetings by hour, weekday and weather (`lines.ts`) and how one is chosen (`greeter.ts`). A name in a line is always written `, {name}`, so the line still reads without it |
 | `frontend/src/ui/artifact-panel.ts`, `doc-view.ts`, `files-pane.ts`, `browser-pane.ts`, `side-panel.ts` | the side track and Outputs |
 | `frontend/src/ui/views.ts`, `customize-view.ts`, `projects-view.ts`, `scheduled-view.ts` | pages |
@@ -21,7 +21,7 @@ Vanilla TypeScript and Vite in `frontend/src`. No framework: each view is a clas
 | `frontend/src/ui/engine-note.ts` | the notice at the bottom of every page but the chat while the engine is not answering |
 | `demos.ts` | the demo list the window takes from `demo.list` at load (title, blurb, order), and where the demo chats sit in the sidebar and the Help menu |
 | `frontend/src/ui/icons-ft.ts` | every icon, inline SVG paths drawn in `currentColor` |
-| `frontend/src/weather/` | weather in chats: the choice and its event (`choice.ts`), the `Scene` interface and the four levels (`scene.ts`), settled snow (`drift.ts`), the two scenes (`snow.ts`, `rain.ts`), and the two canvases, the pointer and the frame loop (`layer.ts`); its top-bar button is `frontend/src/ui/weather-button.ts` |
+| `frontend/src/weather/` | weather in chats: the choice and its event (`choice.ts`), Auto (`season.ts`) and Local (`local.ts`, `keeper.ts`), the `Scene` interface, `Basic` and the four levels (`scene.ts`), one file per scene with its helpers beside it, wind and clearing from running work (`mood.ts`, `clearing.ts`), and the two canvases, the pointer and the frame loop (`layer.ts`). The reasons are in `frontend/src/weather/HASHOUT_LOG.md`. The top-bar button and its grid are `frontend/src/ui/weather-button.ts` and `weather-picker.ts`; the engine's half of Local is `backend/app/engine/weather.py` |
 | `frontend/src/styles/` | the family's vendored Studio Dark sheets unchanged, and Format's `ft-*.css` |
 
 ## Zero flash, zero shift
@@ -43,7 +43,7 @@ Add its class in `frontend/src/ui/`, mount it from `app.ts`, add its CSS (displa
 
 ## Adding a kind of weather
 
-Write a class that implements `Scene` (`place`, `tune`, `step`, `leave`, `thin`, `still`, `paintBack`, `paintFront`), add it to `SCENES` in `layer.ts` and to `WEATHERS` in `choice.ts` with an icon and a name for each level in `LEVELS`; the button, the menu, the palette and Settings read those lists. Colours come from the `--ft-` weather tokens in `ft-tokens.css`, with values for light themes. `still` must leave a scene that reads well in one frame, for reduced motion.
+Extend `Basic` in `scene.ts` (`settle`, `still`, `step`, `paintBack`, `paintFront`; arriving, leaving and the level are done for you), add it to `SCENES` in `layer.ts`, to `WEATHERS` in `choice.ts` with an icon and four level names, to `SHOWS` in `clearing.ts` and, if Auto may pick it, to `ODDS` in `season.ts`; the button, the grid, the menu, the palette and Settings read those lists. Give its tile a `data-pick` colour in `ft-weather.css` and a dozen greetings in `greetings/lines.ts`. Colours come from the `--ft-` weather tokens in `ft-tokens.css` through `paint.ink`, with values for light themes. Follow `air` for wind and clearing. `still` must leave a scene that reads well in one frame, for reduced motion. Nothing may flash.
 
 On Android the window reads `window.__FORM_PLATFORM__` before its first script (`frontend/src/ui/android.ts`) and picks the desktop, tablet or phone layout, keeping the full menu row on each; see [[Android]].
 

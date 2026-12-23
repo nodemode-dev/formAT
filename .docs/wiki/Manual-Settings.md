@@ -7,7 +7,7 @@ The full page is `docs/settings.md`. Its list of sections misses Providers and F
 | Section | What you set |
 |---|---|
 | **Account** | What should Claude call you?, How Claude should respond, Send with (Enter or Mod+Enter) |
-| **Appearance** | Theme (26, six light; FORM-DARK is the default), Accent colour, Interface size (75 to 150 percent, or Custom from 50 to 200), Weather in chats (Off, Snow or Rain, and Light, Steady, Heavy or Storm) |
+| **Appearance** | Theme (26, six light; FORM-DARK is the default), Accent colour, Interface size (75 to 150 percent, or Custom from 50 to 200), Weather in chats (Off, Auto, Local or one of eight kinds, and four amounts). Local asks for a town from a list that comes with FormAT; only its coordinates, rounded to about 11 km, go to MET Norway, about once an hour while it is shown |
 | **API keys** | Anthropic (powers chat), OpenAI and ElevenLabs (optional, for dictation). Keys are kept in your system's password store, or in an encrypted file where there is none, and never shown again; Remove falls back to a key in the environment |
 | **Providers** | OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama and LM Studio, plus **Add a provider** for any OpenAI-compatible service. Paste a key and Save; **Test** lists its models; **Use** makes new chats use it; **Remove** (or **Reset** for a preset) forgets it |
 | **FormCite** | Pair with FormCite so Claude can search, cite and (with a write key) add to your library |

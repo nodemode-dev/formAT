@@ -64,6 +64,80 @@
   --ft-rain: #a9c1de;
   --ft-water: #6b8fbb;
   --ft-water-deep: #1c2c44;
+  --ft-carrot: #e08a3c;
+  --ft-twig: #7a5a44;
+  --ft-coal: #26262b;
+  --ft-ice: #cfe3f2;
+  --ft-ice-shade: #7f9fb8;
+  --ft-ice-light: #f2faff;
+  --ft-carrot-deep: #a9541c;
+  --ft-wool: #b84a44;
+  --ft-wool-deep: #7c2a2c;
+  --ft-wool-pine: #2f7a74;
+  --ft-wool-pine-deep: #1a4d4c;
+  --ft-blush: #e3a79c;
+  --ft-print: #7b7e8a;
+  --ft-hare: #cbb59c;
+  --ft-hare-deep: #6d5747;
+  --ft-fox: #cf6f34;
+  --ft-fox-deep: #4c2a1e;
+  --ft-cat: #8b8f9a;
+  --ft-cat-deep: #555966;
+  --ft-cat-eye: #d9d266;
+
+  --ft-leaf-red: #b8452f;
+  --ft-leaf-rust: #cc6b2c;
+  --ft-leaf-gold: #dba437;
+  --ft-leaf-brown: #8a5a36;
+  --ft-leaf-green: #8d9a45;
+  --ft-leaf-vein: #f2d9a0;
+  --ft-leaf-shade: #1c0d07;
+
+  --ft-petal: #f2b6c9;
+  --ft-petal-deep: #dc7f9f;
+  --ft-petal-pale: #fadde6;
+  --ft-bough: #5d463d;
+  --ft-bough-light: #8b6d5e;
+  --ft-bough-stem: #7d7a4c;
+  --ft-petal-edge: #fdf1f42e;
+  --ft-petal-heart: #b9476e;
+  --ft-petal-pollen: #f0cf86;
+  --ft-petal-shade: #3b1f3a;
+  --ft-pond: #56789c;
+  --ft-pond-deep: #17222f;
+  --ft-pond-line: #a9bfd8;
+
+  --ft-hail: #e6edf4;
+  --ft-hail-shade: #8fa2b5;
+
+  --ft-glow: #c4c6ff;
+  --ft-cloud: #212838;
+  --ft-cloud-lit: #586480;
+  --ft-cloud-shade: #0b0e15;
+  --ft-storm-rain: #8ba6c8;
+  --ft-boat: #ece8dc;
+  --ft-boat-shade: #b9b19c;
+
+  --ft-mist: #a9b6c3;
+  --ft-mist-drop: #dfe7ee;
+  --ft-mist-wet: #0b1016;
+  --ft-mist-glint: #ffffff;
+  --ft-mist-dense: 0.52;
+  --ft-mist-bank: 0.16;
+
+  --ft-firefly: #d2ee4c;
+  --ft-firefly-core: #fdffdc;
+  --ft-firefly-body: #6f6138;
+  --ft-grass: #1b2819;
+  --ft-grass-far: #111a12;
+
+  --ft-bow-1: #e0705e;
+  --ft-bow-2: #e5a052;
+  --ft-bow-3: #e2cf62;
+  --ft-bow-4: #6fbe7f;
+  --ft-bow-5: #5f9fd6;
+  --ft-bow-6: #9478cf;
+  --ft-sunbeam: #f2dca4;
 }
 
 body.theme-light {
@@ -74,4 +148,78 @@ body.theme-light {
   --ft-rain: #5b7ea8;
   --ft-water: #7d9fc6;
   --ft-water-deep: #b9cde3;
+  --ft-carrot: #dd7f2c;
+  --ft-twig: #6d4d38;
+  --ft-coal: #33333a;
+  --ft-ice: #c4dcee;
+  --ft-ice-shade: #7d9cb6;
+  --ft-ice-light: #ffffff;
+  --ft-carrot-deep: #a84f12;
+  --ft-wool: #bd4640;
+  --ft-wool-deep: #862c2c;
+  --ft-wool-pine: #2c7f78;
+  --ft-wool-pine-deep: #1b5653;
+  --ft-blush: #eba99d;
+  --ft-print: #8ca0ba;
+  --ft-hare: #c3a98d;
+  --ft-hare-deep: #6a5342;
+  --ft-fox: #cb672b;
+  --ft-fox-deep: #4c2a1e;
+  --ft-cat: #868b97;
+  --ft-cat-deep: #525765;
+  --ft-cat-eye: #dcd24f;
+
+  --ft-leaf-red: #b23f2a;
+  --ft-leaf-rust: #c4601f;
+  --ft-leaf-gold: #cf9420;
+  --ft-leaf-brown: #7d4f2d;
+  --ft-leaf-green: #7e8c38;
+  --ft-leaf-vein: #f7e0ac;
+  --ft-leaf-shade: #3a1d0e;
+
+  --ft-petal: #eda9bd;
+  --ft-petal-deep: #d2799a;
+  --ft-petal-pale: #fae0e8;
+  --ft-bough: #7a5c4e;
+  --ft-bough-light: #a58474;
+  --ft-bough-stem: #8d8a4e;
+  --ft-petal-edge: #cf6f93b0;
+  --ft-petal-heart: #b03c64;
+  --ft-petal-pollen: #d99b3a;
+  --ft-petal-shade: #7a3558;
+  --ft-pond: #8fb3cb;
+  --ft-pond-deep: #c3d8e4;
+  --ft-pond-line: #6f97b3;
+
+  --ft-hail: #ffffff;
+  --ft-hail-shade: #93a7bd;
+
+  --ft-glow: #fff3dc;
+  --ft-cloud: #9ba7bb;
+  --ft-cloud-lit: #dfe4ec;
+  --ft-cloud-shade: #76839b;
+  --ft-storm-rain: #41648e;
+  --ft-boat: #fbf8ef;
+  --ft-boat-shade: #b6ab91;
+
+  --ft-mist: #93a3b3;
+  --ft-mist-drop: #6f8396;
+  --ft-mist-wet: #f6fafd;
+  --ft-mist-glint: #ffffff;
+  --ft-mist-dense: 0.62;
+  --ft-mist-bank: 0.16;
+
+  --ft-firefly: #e0a31a;
+  --ft-firefly-core: #b97a08;
+  --ft-firefly-body: #7d6236;
+  --ft-grass: #b9c3a4;
+  --ft-grass-far: #cfd4c0;
+
+  --ft-bow-1: #d2563f;
+  --ft-bow-2: #d98a2f;
+  --ft-bow-3: #cbb22c;
+  --ft-bow-4: #479d5b;
+  --ft-bow-5: #3f82bd;
+  --ft-bow-6: #7a5bbd;
+  --ft-sunbeam: #ebca78;
 }

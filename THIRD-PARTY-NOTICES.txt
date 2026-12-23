@@ -6,7 +6,7 @@ runtime, the native libraries frozen with it and the Python packages frozen
 into the engine (among them the built-in browser's driver and local dictation
 with its LGPL FFmpeg libraries), the JavaScript packages built into the window,
 the Rust crates compiled into the desktop shell, the system libraries of the
-Linux AppImage, the maps in the demo chats, and what the app downloads only
+Linux AppImage, the demo chats' maps, the town list, and what the app downloads only
 when the person asks for it. NOTICE.md is the human ledger with the reason
 each component is there.
 
@@ -26150,6 +26150,12 @@ data: nasa-3d-resources 11ebb4ee0437
 Licence: public domain (NASA content)
 Source: https://github.com/nasa/NASA-3D-Resources
 Note: The 26 planet and moon maps embedded, downscaled, in the Orrery demo chat (backend/app/demos/solar-system). NASA content is not subject to copyright in the United States and needs no licence text; each map's credit line is in NOTICE.md and in the demo's CREDITS.md.
+
+==============================================================================
+data: natural-earth 5.1.2
+Licence: public domain
+Source: https://github.com/nvkelso/natural-earth-vector
+Note: The list of 7,341 towns for local weather (backend/app/data/towns.tsv), made from Natural Earth's 1:10m populated places. Natural Earth's terms put all its data in the public domain and ask for no credit; NOTICE.md says what was changed.
 
 ==============================================================================
 Shared licence texts
