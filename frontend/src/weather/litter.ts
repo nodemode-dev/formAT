@@ -11,6 +11,7 @@ const PAGE_TOP = 200;
 const PAGE_FOOT = 16;
 const PAGE_SIDE = 40;
 const BAND = 48;
+const AT_ONCE = 4;
 
 export interface Scrap {
   x: number; y: number; vx: number; vy: number;
@@ -240,6 +241,8 @@ export class Heap {
   private stale = true;
   private whole = true;
   private bands = new Uint8Array(1);
+  private now = new Uint8Array(1);
+  private turn = 0;
   private shown = false;
   private readonly loose: Scrap[] = [];
   private readonly page = document.createElement('canvas');
@@ -264,21 +267,22 @@ export class Heap {
     this.goal = goal;
     for (let i = 0; i < n; i++) this.cap[i] = capAt(Math.min(width, i * CELL));
     this.bands = new Uint8Array(Math.ceil((width + PAGE_SIDE * 2) / BAND) + 1);
+    this.now = new Uint8Array(this.bands.length);
     this.restack();
     this.wake(0.5);
   }
 
   wake(time: number): void { this.stir = Math.max(this.stir, time); this.stale = this.whole = true; }
 
-  private mark(s: Scrap): void {
+  private mark(s: Scrap, on = this.bands): void {
     const from = this.x - PAGE_SIDE, r = s.size * 0.62, to = Math.floor((s.x + r - from) / BAND);
-    for (let i = Math.max(0, Math.floor((s.x - r - from) / BAND)); i <= to; i++) this.bands[i] = 1;
+    for (let i = Math.max(0, Math.floor((s.x - r - from) / BAND)); i <= to; i++) on[i] = 1;
     this.stale = true;
   }
 
   private touched(s: Scrap): boolean {
     const from = this.x - PAGE_SIDE, r = s.size * 0.62, to = Math.floor((s.x + r - from) / BAND);
-    for (let i = Math.max(0, Math.floor((s.x - r - from) / BAND)); i <= to; i++) if (this.bands[i]) return true;
+    for (let i = Math.max(0, Math.floor((s.x - r - from) / BAND)); i <= to; i++) if (this.now[i]) return true;
     return false;
   }
 
@@ -606,19 +610,25 @@ export class Heap {
   }
 
   private renew(page: Ctx, sheet: Sheet, x: number, y: number, r: number): void {
-    const { whole, bands } = this, from = this.x - PAGE_SIDE;
+    const { whole, bands, now } = this, from = this.x - PAGE_SIDE;
     for (let i = this.loose.length - 1; i >= 0; i--) {
       const s = this.loose[i];
       if (s.loose) continue;
       s.lit = this.dim(s);
-      this.mark(s);
+      this.mark(s, now);
       this.loose.splice(i, 1);
+    }
+    for (let k = 0, left = AT_ONCE; k < bands.length && left; k++) {
+      const i = (this.turn + k) % bands.length;
+      if (!bands[i]) continue;
+      now[i] = 1;
+      if (!--left) this.turn = i + 1;
     }
     page.save();
     page.setTransform(1, 0, 0, 1, 0, 0);
     if (!whole) {
       page.beginPath();
-      for (let i = 0; i < bands.length; i++) if (bands[i]) { const a = Math.round((from + i * BAND) * r) - x; page.rect(a, 0, Math.round((from + (i + 1) * BAND) * r) - x - a, this.page.height); }
+      for (let i = 0; i < now.length; i++) if (now[i]) { const a = Math.round((from + i * BAND) * r) - x; page.rect(a, 0, Math.round((from + (i + 1) * BAND) * r) - x - a, this.page.height); }
       page.clip();
     }
     page.clearRect(0, 0, this.page.width, this.page.height);
@@ -628,8 +638,12 @@ export class Heap {
       this.press(page, sheet, s, x, y, r);
     }
     page.restore();
-    bands.fill(0);
     this.stale = this.whole = false;
+    for (let i = 0; i < bands.length; i++) {
+      if (whole || now[i]) bands[i] = 0;
+      else if (bands[i]) this.stale = true;
+      now[i] = 0;
+    }
   }
 
   private press(page: Ctx, sheet: Sheet, s: Scrap, x: number, y: number, r: number): void {

@@ -1,5 +1,6 @@
 import { readPref, writePref } from '../ui/dom';
 import type { UiIcon } from '../ui/icons-ft';
+import { onAndroid } from '../ui/platform';
 import { localNow, sayLocal } from './local';
 import { pickFor, zoneHere, type Pick } from './season';
 
@@ -24,11 +25,13 @@ export const WEATHERS: ReadonlyArray<Kind<Weather> & { levels: Record<Level, str
   { id: 'fireflies', label: 'Fireflies', short: 'Fireflies', icon: 'fireflies', desc: 'Gather by a resting pointer', levels: levels('A few', 'A warm night', 'Many', 'Midsummer') },
 ];
 
-export const MODES: ReadonlyArray<Kind<Mode>> = [
+const EVERY: ReadonlyArray<Kind<Mode>> = [
   { id: 'off', label: 'Off', short: 'Off', icon: 'none', desc: 'Nothing falls' },
   { id: 'auto', label: 'Auto, by season', short: 'Auto', icon: 'auto', desc: 'Follows the season and the hour, with a little chance' },
   { id: 'local', label: 'Local, a real place', short: 'Local', icon: 'place', desc: 'Follows the real weather in a town you choose' },
 ];
+
+export const MODES = EVERY.filter((m) => m.id !== 'local' || !onAndroid());
 
 export const FALLING = WEATHERS.filter((w) => w.id !== 'off');
 export const CHOICES: ReadonlyArray<Kind<Choice>> = [...MODES, ...FALLING];

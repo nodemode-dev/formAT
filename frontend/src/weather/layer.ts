@@ -82,7 +82,7 @@ export class WeatherLayer {
     const chip = this.host.querySelector('.ft-greeting-project');
     if (chip) this.seen.observe(chip, { attributes: true, attributeFilter: ['class'] });
     const sizes = new ResizeObserver(() => this.measure());
-    for (const node of [this.host, this.roof, ...Array.from(this.host.children).filter((n) => n !== this.back && n !== this.front)]) sizes.observe(node);
+    for (const node of [this.host, this.roof, ...Array.from(this.host.children).filter((n) => n !== this.back && n !== this.front), ...this.roof.querySelectorAll('.ft-bar-left, .ft-bar-notice, .ft-bar-right')]) sizes.observe(node);
     this.host.addEventListener('pointermove', (e) => this.moved(e), { passive: true });
     this.host.addEventListener('pointerleave', () => { this.pointer.inside = false; });
     this.host.addEventListener('pointercancel', () => { this.pointer.inside = false; });

@@ -39,7 +39,7 @@ import { deleteChat } from './ui/confirm';
 import { AgentConsent, type ConsentRequest } from './ui/agent-consent';
 import { bindWeatherButton } from './ui/weather-button';
 import { WeatherPicker } from './ui/weather-picker';
-import { FALLING, kindOf, readChoice, setChoice, type Choice } from './weather/choice';
+import { CHOICES, FALLING, kindOf, readChoice, setChoice, type Choice } from './weather/choice';
 import { askAgain, keepSky, placeKnown } from './weather/keeper';
 import { WeatherLayer } from './weather/layer';
 import { Mood } from './weather/mood';
@@ -206,7 +206,7 @@ export class App {
       { label: 'Actual size', icon: 'search', hint: this.menus.keyLabel('zoom-reset'), run: () => void zoomReset() },
       { label: 'Customize', icon: 'customize', run: () => this.setView('customize') },
       { label: 'Weather in chats', icon: 'snow', run: () => this.picker.open(q(this.shell, '.ft-weather-toggle')) },
-      ...([['auto', 'weather by season'], ['local', 'local weather'], ...FALLING.map((w) => [w.id, w.label.toLowerCase()])] as Array<[Choice, string]>).map(([id, name]) => ({ label: `${readChoice() === id ? 'Turn off' : 'Turn on'} ${name} in chats`, icon: kindOf(id).icon, run: () => this.pickWeather(readChoice() === id ? 'off' : id) })),
+      ...([['auto', 'weather by season'], ['local', 'local weather'], ...FALLING.map((w) => [w.id, w.label.toLowerCase()])] as Array<[Choice, string]>).filter(([id]) => CHOICES.some((c) => c.id === id)).map(([id, name]) => ({ label: `${readChoice() === id ? 'Turn off' : 'Turn on'} ${name} in chats`, icon: kindOf(id).icon, run: () => this.pickWeather(readChoice() === id ? 'off' : id) })),
     ], (id) => void this.openChat(id));
 
     this.shell.insertBefore(this.sidebar.root, this.shell.firstChild);
