@@ -75,10 +75,22 @@
   --ft-leaf-gold: #dba437;
   --ft-leaf-brown: #8a5a36;
   --ft-leaf-green: #8d9a45;
+  --ft-leaf-vein: #f2d9a0;
+  --ft-leaf-shade: #1c0d07;
 
-  --ft-petal: #f3c1d0;
-  --ft-petal-deep: #dd8ea8;
-  --ft-petal-pale: #fbe6ec;
+  --ft-petal: #f2b6c9;
+  --ft-petal-deep: #dc7f9f;
+  --ft-petal-pale: #fadde6;
+  --ft-bough: #5d463d;
+  --ft-bough-light: #8b6d5e;
+  --ft-bough-stem: #7d7a4c;
+  --ft-petal-edge: #fdf1f42e;
+  --ft-petal-heart: #b9476e;
+  --ft-petal-pollen: #f0cf86;
+  --ft-petal-shade: #3b1f3a;
+  --ft-pond: #56789c;
+  --ft-pond-deep: #17222f;
+  --ft-pond-line: #a9bfd8;
 
   --ft-hail: #e6edf4;
   --ft-hail-shade: #8fa2b5;
@@ -132,10 +144,22 @@ body.theme-light {
   --ft-leaf-gold: #cf9420;
   --ft-leaf-brown: #7d4f2d;
   --ft-leaf-green: #7e8c38;
+  --ft-leaf-vein: #f7e0ac;
+  --ft-leaf-shade: #3a1d0e;
 
   --ft-petal: #eda9bd;
   --ft-petal-deep: #d2799a;
-  --ft-petal-pale: #f7d3de;
+  --ft-petal-pale: #fae0e8;
+  --ft-bough: #7a5c4e;
+  --ft-bough-light: #a58474;
+  --ft-bough-stem: #8d8a4e;
+  --ft-petal-edge: #cf6f93b0;
+  --ft-petal-heart: #b03c64;
+  --ft-petal-pollen: #d99b3a;
+  --ft-petal-shade: #7a3558;
+  --ft-pond: #8fb3cb;
+  --ft-pond-deep: #c3d8e4;
+  --ft-pond-line: #6f97b3;
 
   --ft-hail: #ffffff;
   --ft-hail-shade: #93a7bd;
