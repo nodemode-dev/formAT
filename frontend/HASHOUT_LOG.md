@@ -22,6 +22,9 @@ frontend/
     ├── app.ts                     App: shell, layout toggles, views, keys, engine events
     ├── demos.ts                   the demo list the window takes from demo.list (titles, blurbs, order), their sidebar group and order
     ├── version.ts                 VERSION
+    ├── greetings/
+    │   ├── lines.ts               every greeting: seven parts of the day, seven weekdays, snow and rain
+    │   └── greeter.ts             Greeter: the part of the day, the choice, the name, what was shown lately
     ├── weather/
     │   ├── choice.ts              what falls and how much: the two window preferences, their names, the event
     │   ├── scene.ts               Scene, Stage, Paint and Pointer, and FORCE: what each of the four levels multiplies
@@ -111,6 +114,7 @@ frontend/
 - [The review's open list, fixed in the window, 0.26.3](#open-items-0-26-3)
 - [src/weather: weather in chats](#src-weather)
 - [src/ui/working-line.ts and src/ui/three-dots.ts](#src-ui-working-line)
+- [src/greetings](#src-greetings)
 
 ---
 
@@ -1552,3 +1556,35 @@ In the flow, the line was pushed down by every new line of text and counted as l
 - logged: 0.46.0 · 2026-12-23
 
 Each motion is a function from a dot and a moment to a place, a size and an opacity, sampled into 60 keyframes of transform and opacity, so it runs off the main thread while text streams. Thinking circles in a ring that tilts open and shut, writing is a wave, working is a triangle that turns a third at a time, waiting breathes in the warning colour. A change of motion glides from where the dots are over 340 ms. With reduced motion the dots stand in a row. A reply that leaves the page stops its own dots and timer within a second.
+
+---
+
+## src/greetings {#src-greetings}
+
+### src/greetings/lines.ts · how a line is written
+- refers-to: src/greetings/lines.ts `BY_HOUR`, `BY_DAY`, `BY_WEATHER`
+- kind: warning-context
+- logged: 0.46.0 · 2026-12-23
+
+430 lines: 54 for each of seven parts of the day (378), four for each weekday, twelve each for snow and rain. A name is written only as `, {name}`; `fill` takes that away when no name is set, so a line must still be a sentence without it. Plain ASCII, no line of another product or show, nothing about health or a person's work rate, and short enough for one or two lines at 28 px.
+
+### src/greetings/greeter.ts · choosing
+- refers-to: src/greetings/greeter.ts `choose`, `Greeter`, `fill`
+- kind: explainer
+- logged: 0.46.0 · 2026-12-23
+
+About one greeting in eight is the weekday's, and one in six the weather's while it snows or rains; the rest are the hour's. The last 45 shown are kept in `format.greetings` and skipped; the small weekday and weather sets run out sooner, and then the hour's lines are used instead of repeating. A new one is chosen for each new chat, and when the window comes back in another part of the day; it never changes while it is being looked at. A name over 24 characters is cut to its first word.
+
+### src/ui/chat-view.ts · removed: greeting()
+- refers-to: src/ui/chat-view.ts :: top level
+- kind: removed-code
+- logged: 0.46.0 · 2026-12-23
+
+```ts
+function greeting(): string {
+  const h = new Date().getHours();
+  return h < 5 ? 'Up late?' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+}
+```
+
+It was read once when the window opened, so a window left open since the morning still said Good morning at night.

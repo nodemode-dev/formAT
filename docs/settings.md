@@ -10,7 +10,7 @@ The sections, in order: Account, Appearance, API keys, Tools, Long chats, Memory
 
 | Setting | Does |
 | --- | --- |
-| What should Claude call you? | your name, shown in the sidebar and given to Claude |
+| What should Claude call you? | your name, shown in the sidebar and in a new chat's greeting, and given to Claude |
 | How Claude should respond | your standing preferences, sent with every chat after FormAT's own instructions |
 | Send with | Enter, or Mod+Enter (then Enter makes a new line) |
 

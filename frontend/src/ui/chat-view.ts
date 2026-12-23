@@ -7,6 +7,7 @@ import { citeMark, StreamRenderer } from './markdown';
 import { type Answer, type Approve, ArtifactCard, FileCard, type OpenArtifact, RESULT_TYPES, resultView, TOOL_TYPES, ToolCard, ToolGroup } from './tool-cards';
 import { ThreeDots } from './three-dots';
 import { WorkingLine } from './working-line';
+import { Greeter } from '../greetings/greeter';
 
 interface PartApi {
   set(text: string, done: boolean, cites?: Citation[]): void;
@@ -80,11 +81,6 @@ export interface ChatHooks {
 
 const NOOP: PartApi = { set: () => undefined, value: () => '' };
 
-function greeting(): string {
-  const h = new Date().getHours();
-  return h < 5 ? 'Up late?' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
-}
-
 export class ChatView {
   readonly root: HTMLElement;
   private scroller: HTMLElement;
@@ -102,7 +98,7 @@ export class ChatView {
   constructor(private state: AppState, composer: Composer, private hooks: ChatHooks) {
     this.root = el(`<section class="ft-chat is-empty" aria-label="Conversation">
       <div class="ft-chat-scroll" tabindex="-1">
-        <div class="ft-greeting"><span class="ft-greeting-project" aria-hidden="true">${ui('projects', 14)}<span>New chat in <b></b></span><button type="button" aria-label="Start outside the project" title="Start outside the project">${ui('close', 12)}</button></span><span class="ft-greeting-text">${esc(greeting())}</span></div>
+        <div class="ft-greeting"><span class="ft-greeting-project" aria-hidden="true">${ui('projects', 14)}<span>New chat in <b></b></span><button type="button" aria-label="Start outside the project" title="Start outside the project">${ui('close', 12)}</button></span><span class="ft-greeting-text"></span></div>
         <div class="ft-thread" role="log" aria-live="polite"></div>
         <p class="ft-thread-note" hidden>No reply: add an Anthropic API key in Settings, or install Claude Code and sign in with claude, then retry.</p>
       </div>
@@ -152,6 +148,9 @@ export class ChatView {
       const code = btn.closest('.ft-code')?.querySelector('code')?.textContent ?? '';
       void navigator.clipboard?.writeText(code).then(() => { btn.textContent = 'Copied'; window.setTimeout(() => { btn.textContent = 'Copy'; }, 1500); });
     });
+    const greeter = new Greeter(q(this.root, '.ft-greeting-text'), () => state.account?.displayName ?? '');
+    state.on('active', () => { if (!state.activeId) greeter.next(); });
+    state.on('account', () => greeter.paint());
     state.on('messages', () => this.render());
     state.on('active', () => this.render());
     state.on('running', () => this.render());

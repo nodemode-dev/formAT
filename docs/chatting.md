@@ -1,5 +1,7 @@
 # Chatting
 
+A new chat opens with a greeting that fits the hour, with your name in it when you have given one in Settings, Account. There are more than 400, some kept for a day of the week or for when it snows or rains in your chats, and the last 45 you saw are not shown again soon.
+
 ## The composer
 
 Type and press Enter to send (Shift+Enter for a new line; Settings, Account can switch this to Mod+Enter). While Claude replies, the send button becomes Stop. Messages you send during a reply wait in a queue above the composer; Send now stops the reply and sends.
