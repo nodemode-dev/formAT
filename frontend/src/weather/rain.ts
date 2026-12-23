@@ -1,5 +1,6 @@
-import { Pool } from './pool';
-import { clamp, FORCE, TAU, type Ctx, type Force, type Paint, type Pointer, type Scene, type Stage } from './scene';
+import { Fleet } from './boat';
+import { Pool, type Splash } from './pool';
+import { clamp, FORCE, TAU, type Air, type Ctx, type Force, type Paint, type Pointer, type Scene, type Stage } from './scene';
 
 interface Drop { x: number; y: number; vx: number; vy: number; near: number }
 interface Bead { x: number; y: number; vx: number; vy: number; r: number; life: number }
@@ -9,17 +10,22 @@ const MAX_BEADS = 220;
 const LANDS = 0.5;
 
 export class Rain implements Scene {
-  private stage!: Stage;
-  private drops: Drop[] = [];
+  protected stage!: Stage;
+  protected drops: Drop[] = [];
   private beads: Bead[] = [];
-  private force: Force = FORCE.steady;
-  private readonly pool = new Pool();
+  protected force: Force = FORCE.steady;
+  protected readonly pool = new Pool();
+  private readonly fleet = new Fleet();
   private gust = 0;
-  private clock = Math.random() * 100;
-  private lift = 0;
-  private going = false;
-  private share = 1;
+  protected clock = Math.random() * 100;
+  protected lift = 0;
+  protected going = false;
+  protected share = 1;
   private drip = 0;
+  protected breeze = 0;
+  protected clear = 0;
+  protected readonly more: number = 1;
+  protected readonly heft: number = 1;
 
   get gone(): boolean { return this.going && this.lift <= 0; }
 
@@ -27,19 +33,20 @@ export class Rain implements Scene {
     const first = !this.stage;
     this.stage = stage;
     this.pool.place(stage.width, stage.height, clamp(stage.height - stage.roof.bottom - 5, 3, 26 * this.force.deep));
+    this.fleet.place(stage);
     this.people(first);
   }
 
   private people(scatter: boolean): void {
     const { width, height, empty } = this.stage;
-    const want = Math.round(clamp((width * height) / 2900, 50, 420) * (empty ? 1 : 0.7) * this.force.count * this.share);
+    const want = Math.round(clamp((width * height) / 2900, 50, 420) * (empty ? 1 : 0.7) * this.force.count * this.more * this.share);
     while (this.drops.length > want) this.drops.pop();
     while (this.drops.length < want) this.drops.push(this.drop({} as Drop, scatter || this.drops.length > 0 ? Math.random() * height : -Math.random() * height));
   }
 
   private drop(d: Drop, y: number): Drop {
     d.near = Math.random();
-    d.x = Math.random() * (this.stage.width + 220 + 70 * this.force.wind) - 120;
+    d.x = Math.random() * (this.stage.width + 220 + 70 * this.force.wind + 130 * this.breeze) - 120;
     d.y = y;
     d.vx = 0;
     d.vy = (700 + d.near * 620) * (0.6 + 0.4 * this.force.speed);
@@ -59,20 +66,24 @@ export class Rain implements Scene {
   still(): void {
     this.lift = this.going ? 0 : 1;
     this.pool.fill();
+    this.fleet.pose(this.pool);
     this.beads = [];
     for (const d of this.drops) d.vx = -58 * (0.6 + d.near * 0.5);
   }
 
-  step(dt: number, pointer: Pointer): void {
+  step(dt: number, pointer: Pointer, air: Air): void {
     const { width, height, roof } = this.stage;
     this.clock += dt;
+    this.breeze += (air.wind - this.breeze) * Math.min(1, dt * 1.6);
+    this.clear += (air.clear - this.clear) * Math.min(1, dt * 1.6);
     this.lift = clamp(this.lift + (this.going ? -dt / 0.9 : dt / 0.7), 0, 1);
     if (this.going) this.pool.drain(dt, 3);
     else this.pool.rise(dt, 0.12 * this.force.build);
     const speed = Math.hypot(pointer.vx, pointer.vy), live = pointer.inside && speed > 25;
     this.gust += ((live ? clamp(pointer.vx * 0.32, -330, 330) : 0) - this.gust) * Math.min(1, dt * (live ? 2.2 : 0.9));
-    const wind = (-58 + 26 * Math.sin(this.clock * 0.17)) * Math.sqrt(this.force.wind) * this.force.speed + this.gust, surface = this.pool.surface;
+    const wind = (-58 + 26 * Math.sin(this.clock * 0.17)) * Math.sqrt(this.force.wind) * this.force.speed - (105 + 45 * Math.sin(this.clock * 0.83)) * this.breeze + this.gust, surface = this.pool.surface;
     for (const d of this.drops) {
+      if (d.y < -100) { d.y += d.vy * dt; continue; }
       let aim = wind * (0.6 + d.near * 0.5);
       if (pointer.inside) {
         const dx = d.x - pointer.x, dy = d.y - pointer.y, d2 = dx * dx + dy * dy;
@@ -85,6 +96,9 @@ export class Rain implements Scene {
       if (d.near > LANDS && d.x > roof.left && d.x < roof.right && was <= roof.top && d.y >= roof.top) {
         this.splash(d.x, roof.top, 2 + (Math.random() * 2 | 0), 74, d.vx * 0.14);
         this.again(d);
+      } else if (d.near > LANDS && this.fleet.struck(d.x, was, d.y)) {
+        this.splash(d.x, d.y - d.vy * dt * 0.5, 2, 56, d.vx * 0.1);
+        this.again(d);
       } else if (d.near > LANDS && d.y >= surface) {
         this.pool.poke(d.x, 130 + d.near * 170);
         if (Math.random() < 0.5) this.splash(d.x, surface, 2, 62, d.vx * 0.1);
@@ -92,8 +106,10 @@ export class Rain implements Scene {
       } else if (d.y > height + 30) this.again(d);
     }
     this.run(dt, roof.left + 4, roof.right - 4);
-    this.pool.wade(pointer, (x, y, count, speed, lean) => this.splash(x, y, count, speed, lean));
+    const spray: Splash = (x, y, count, speed, lean) => this.splash(x, y, count, speed, lean);
+    this.pool.wade(pointer, spray);
     this.pool.step(dt);
+    this.fleet.step(dt, pointer, this.pool, wind, this.going, spray);
     this.beads = this.beads.filter((b) => {
       b.vy += 1150 * dt;
       b.x += b.vx * dt;
@@ -107,14 +123,14 @@ export class Rain implements Scene {
 
   private again(d: Drop): void {
     if (this.going) d.y = -100000;
-    else this.drop(d, -30 - Math.random() * 60);
+    else this.drop(d, Math.random() < this.clear * 0.92 ? -2200 - Math.random() * 3800 : -30 - Math.random() * 60);
   }
 
   private run(dt: number, left: number, right: number): void {
     if (this.going) return;
     this.drip -= dt;
     if (this.drip > 0) return;
-    this.drip = 0.22 + Math.random() * 0.5;
+    this.drip = (0.22 + Math.random() * 0.5) * (1 + 3 * this.clear);
     const onLeft = Math.random() < 0.5;
     this.beads.push({ x: onLeft ? left - 5 : right + 5, y: this.stage.roof.top + 12, vx: onLeft ? -14 : 14, vy: 20, r: 1.7, life: 3 });
   }
@@ -128,28 +144,33 @@ export class Rain implements Scene {
 
   frontDue(): boolean { return true; }
 
+  protected ink(paint: Paint): string { return paint.rain; }
+
   paintBack(ctx: Ctx, paint: Paint): void {
-    const calm = this.stage.empty ? 1 : 0.6;
-    ctx.strokeStyle = paint.rain;
+    const calm = (this.stage.empty ? 1 : 0.6) * (1 - 0.3 * this.clear);
+    ctx.strokeStyle = this.ink(paint);
     ctx.lineCap = 'round';
     for (let band = 0; band < 3; band++) {
       ctx.globalAlpha = (0.24 + band * 0.18) * calm * this.lift;
-      ctx.lineWidth = 0.7 + band * 0.4;
+      ctx.lineWidth = (0.7 + band * 0.4) * this.heft;
       ctx.beginPath();
       for (const d of this.drops) {
         if (Math.min(2, Math.floor(d.near * 3)) !== band || d.y < -40) continue;
-        const t = 0.015 + d.near * 0.016;
+        const t = (0.015 + d.near * 0.016) * this.heft;
         ctx.moveTo(d.x, d.y);
         ctx.lineTo(d.x - d.vx * t, d.y - d.vy * t);
       }
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
+    this.fleet.paintAir(ctx, paint, this.lift);
   }
 
   paintFront(ctx: Ctx, paint: Paint): void {
     const { roof } = this.stage;
+    this.fleet.paintHulls(ctx, paint, this.lift);
     this.pool.paint(ctx, paint, this.lift);
+    this.fleet.paintWater(ctx, paint, this.pool, this.lift);
     ctx.strokeStyle = paint.rain;
     ctx.lineWidth = 1.1;
     ctx.globalAlpha = 0.4 * this.lift;
