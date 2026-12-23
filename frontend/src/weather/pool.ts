@@ -47,6 +47,11 @@ export class Pool {
     if (i > 0 && i < this.vel.length - 1) { this.vel[i] -= force; this.vel[i - 1] += force * 0.4; this.vel[i + 1] += force * 0.4; }
   }
 
+  heave(x: number, wide: number, force: number): void {
+    const mid = x / CELL, r = wide / CELL, to = Math.min(this.vel.length - 2, Math.floor(mid + r * 2));
+    for (let i = Math.max(1, Math.ceil(mid - r * 2)); i <= to; i++) this.vel[i] += force * Math.exp(-(((i - mid) / r) ** 2));
+  }
+
   wade(pointer: Pointer, splash: Splash): void {
     if (!pointer.inside) { this.last = null; return; }
     for (const to of pointer.path) {
