@@ -37,6 +37,7 @@ frontend/
     │   └── watch.ts               watchEngine: tells the app when the engine stops answering and when it is back (0.26.3)
     ├── ui/
     │   ├── dom.ts                 el, esc, q, setText, setAttr, prefs
+    │   ├── browser-menu.ts        no browser menu on right-click, except where text is typed (0.48.1; the family's file)
     │   ├── icons-ft.ts            inline currentColor SVG: the mark and the 20 px UI set
     │   ├── menu.ts                popover menus and submenus in the overlay root
     │   ├── commands.ts            the window's command registry: ids, labels, keys, enabled and checked, key event to command
@@ -1351,6 +1352,15 @@ After the first load the window asks the shell `desktop_entry_status` (only in t
 - logged: 0.34.0 · 2026-12-11
 
 `main.ts` calls `bootScale()` before anything else of its own runs, while `#app` is still hidden, so the first painted frame has the saved size. In the desktop app the shell has already set the page zoom and `bootScale` does nothing; in a browser tab it sets CSS `zoom` on the root (`formai.uiScale` in localStorage). `syncScale()` copies the shell's saved value into localStorage so the Settings control shows it.
+
+### src/ui/browser-menu.ts, src/main.ts, src/ui/files-pane.ts, src/ui/attach-view.ts, public/splash.html · no browser menu on right-click
+- refers-to: src/ui/browser-menu.ts `hideBrowserMenu`, `keepsBrowserMenu` (the family's file, the same in every app); src/main.ts `hideBrowserMenu()`; src/ui/files-pane.ts and src/ui/attach-view.ts, the frames' `load` listeners; public/splash.html, the last line of its script
+- kind: decision
+- logged: 0.48.1 · 2026-12-23
+
+The window is a web page, so a right-click opened the browser's own menu (Back, Refresh, Save as, Print), and Refresh there reloads the window. One bubbling listener on `document` cancels it. The menu stays only where text is typed, for Cut, Copy and Paste: `closest("input")` alone would also keep it on sliders, checkboxes and colour swatches, so those types are named and left out. The terminal keeps it because xterm moves its text box under the pointer, so the menu there is Cut, Copy, Paste. Android is skipped: a long press selects text there and no browser menu exists.
+
+A frame is its own page and the parent's listener does nothing in it. The file previews that share the window's origin get the listener at each load; inside a PDF the browser's own viewer runs in a further page that no script reaches, so the viewer's menu stays. Artifact previews and HTML file previews are sandboxed to an origin of their own and the Form apps pane shows another app's page, so the window cannot reach into them; the sandbox is not loosened for this. The small page around an artifact opened as an app has the line in its own script (see the engine log).
 
 ### src/ui/views.ts Appearance, src/ui/app-menu.ts zoom-*, src/app.ts keys · Interface size in Settings, View and the keyboard
 - refers-to: src/ui/views.ts `SECTION_ORDER`, Appearance, `.ft-scale-preset`, `.ft-scale-custom`; src/ui/app-menu.ts `zoom-in`, `zoom-out`, `zoom-reset`, View; src/app.ts `keys`, the palette rows, the shortcuts sheet

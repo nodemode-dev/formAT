@@ -1,4 +1,5 @@
 import hljs from 'highlight.js/lib/common';
+import { hideBrowserMenu } from './browser-menu';
 import { el, esc, q, setAttr, setText } from './dom';
 import { LANG } from './files-pane';
 import { ui } from './icons-ft';
@@ -164,6 +165,7 @@ class Viewer {
       ready = settle(media, ['loadedmetadata', 'error']);
     } else if (f.kind === 'pdf') {
       const frame = el<HTMLIFrameElement>(`<iframe class="ft-viewer-frame" title="${esc(f.name)}" referrerpolicy="no-referrer"></iframe>`);
+      frame.addEventListener('load', () => { const page = frame.contentDocument; if (page) hideBrowserMenu(page); });
       ready = settle(frame, ['load']);
       frame.src = url;
       layer.appendChild(frame);

@@ -1663,6 +1663,13 @@ Snapshots sit beside the workspace in `.format-history/<path>.d/<ns>` so they ne
 
 A page's bridge posts to its parent, so a page alone in a window would never get an answer. `/api/artifacts/{id}/v/0?app=1` (an option on the existing page route, so the route list pinned in test_window_key stays as it is) is a small trusted page that frames the latest version in the same sandbox and answers storage and tool messages with the window key, which the desktop shell injects only into this host's origin; the framed page has an opaque origin and cannot read it. The allow prompt for connector tools is an in-page sheet because native confirm is not dependable across the three webviews. The tracker template used a form, and the artifact sandbox has no allow-forms, so its submit never fired; it now adds on a button click or Enter. Checked headless in Chrome: a tracker opened from the panel's window button, an item added, the window reloaded, the item still there.
 
+### app/routers/files.py · no browser menu on the artifact app host page
+- refers-to: app/routers/files.py `APP_HOST`, the first line of its script
+- kind: decision
+- logged: 0.48.1 · 2026-12-23
+
+The page loads nothing of the window's, so it cannot use the window's `hideBrowserMenu` and has one line instead. It has no text field, so there is no exception. The artifact inside it is sandboxed to an origin of its own and is not covered.
+
 ### app/harness/prompt.py · account memory in project chats
 - refers-to: app/harness/prompt.py `account_memory`, `ACCOUNT_MEMORY_CAP`, `system_prompt`; app/engine/projects.py `SETTING_KEYS`; app/engine/cmd_project.py `project.settings` (accountMemory); frontend src/ui/project-extras.ts `.ft-proj-account`
 - kind: feature
