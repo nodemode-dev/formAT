@@ -37,6 +37,9 @@ import { formatKeys } from './ui/commands';
 import { demoConversation, demoPage, type DemoDef } from './demos';
 import { deleteChat } from './ui/confirm';
 import { AgentConsent, type ConsentRequest } from './ui/agent-consent';
+import { bindWeatherButton } from './ui/weather-button';
+import { readWeather, setWeather, WEATHERS } from './weather/choice';
+import { WeatherLayer } from './weather/layer';
 
 type Layout = 'sidebar' | 'panel' | 'term';
 const PREF: Record<Layout, string> = { sidebar: 'format.sidebar', panel: 'format.panel', term: 'format.terminal' };
@@ -84,6 +87,7 @@ export class App {
           <button type="button" class="ft-crumb" title="Open the project" hidden></button><span class="ft-crumb-sep" aria-hidden="true" hidden>/</span>
           <button type="button" class="ft-title-btn" data-menu-anchor aria-label="Chat options"><span class="ft-title-text">New chat</span><span class="ft-title-demo" hidden>Demo</span>${ui('chevronDown', 14)}</button>
           <span class="ft-topbar-spacer"></span>
+          <button type="button" class="ft-icon-btn ft-weather-toggle" data-menu-anchor data-weather="off" aria-haspopup="menu"><span class="is-snow">${ui('snow')}</span><span class="is-rain">${ui('rain')}</span></button>
           <button type="button" class="ft-icon-btn ft-bg-toggle" aria-label="Background work" aria-expanded="false" title="Background: what is running now">${ui('activity')}<span class="ft-bg-badge" aria-hidden="true"></span></button>
           <button type="button" class="ft-icon-btn ft-term-toggle" aria-label="Toggle terminal" title="Terminal (${modKey}J)">${ui('terminal')}</button>
           <button type="button" class="ft-icon-btn ft-browser-toggle" aria-label="Browser" title="Built-in browser">${ui('globe')}<span class="ft-browser-dot" aria-hidden="true"></span></button>
@@ -196,6 +200,7 @@ export class App {
       { label: 'Zoom out', icon: 'search', hint: this.menus.keyLabel('zoom-out'), run: () => void zoomOut() },
       { label: 'Actual size', icon: 'search', hint: this.menus.keyLabel('zoom-reset'), run: () => void zoomReset() },
       { label: 'Customize', icon: 'customize', run: () => this.setView('customize') },
+      ...WEATHERS.filter((w) => w.id !== 'off').map((w) => ({ label: `${readWeather() === w.id ? 'Turn off' : 'Turn on'} ${w.label.toLowerCase()} in chats`, icon: w.icon, run: () => setWeather(readWeather() === w.id ? 'off' : w.id) })),
     ], (id) => void this.openChat(id));
 
     this.shell.insertBefore(this.sidebar.root, this.shell.firstChild);
@@ -232,6 +237,8 @@ export class App {
     q(this.shell, '.ft-body').appendChild(panel.root);
     q(this.shell, '.ft-main').appendChild(this.dock.root);
     host.appendChild(this.shell);
+    new WeatherLayer(this.chat.root, this.composer.root);
+    bindWeatherButton(q(this.shell, '.ft-weather-toggle'));
     (document.getElementById('overlay-root') as HTMLElement).appendChild(this.palette.root);
 
     q(this.shell, '.ft-panel-toggle').addEventListener('click', () => this.toggle('panel'));

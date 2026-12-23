@@ -55,3 +55,23 @@
   --cv-action-blue: #3b82f6;
   --cv-action-violet: #8b5cf6;
 }
+
+:root {
+  --ft-snow: #ecebe7;
+  --ft-snow-shade: #9b9ca3;
+  --ft-snow-edge: transparent;
+  --ft-flake: #e8e9ee;
+  --ft-rain: #a9c1de;
+  --ft-water: #6b8fbb;
+  --ft-water-deep: #1c2c44;
+}
+
+body.theme-light {
+  --ft-snow: #ffffff;
+  --ft-snow-shade: #a9b8cb;
+  --ft-snow-edge: #c3cddb;
+  --ft-flake: #9aabc2;
+  --ft-rain: #5b7ea8;
+  --ft-water: #7d9fc6;
+  --ft-water-deep: #b9cde3;
+}

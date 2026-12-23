@@ -35,6 +35,9 @@
   font: 500 28px/1.2 var(--ft-reading-face);
   color: var(--text-primary);
   letter-spacing: -0.01em;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .ft-chat.is-empty { grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr); }

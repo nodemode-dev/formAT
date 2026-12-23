@@ -1,5 +1,7 @@
 # Chatting
 
+A new chat opens with a greeting that fits the hour, with your name in it when you have given one in Settings, Account. There are more than 400, some kept for a day of the week or for when it snows or rains in your chats, and the last 45 you saw are not shown again soon.
+
 ## The composer
 
 Type and press Enter to send (Shift+Enter for a new line; Settings, Account can switch this to Mod+Enter). While Claude replies, the send button becomes Stop. Messages you send during a reply wait in a queue above the composer; Send now stops the reply and sends.
@@ -13,7 +15,19 @@ Under the box, left to right:
 - **/** anywhere in a message (at the start or after a space) opens the command menu above the composer: Commands (add files, Research, create a document, spreadsheet or slides, Summarize earlier messages, Manage skills), your Skills, and each plugin's commands under its name. Keep typing to filter by name, description or plugin; Up and Down move, Enter or Tab picks, Escape closes. A skill you pick becomes a pill in the composer (click it, or Backspace at the start of the message, to remove it) and loads for that message; the sent message shows it as a chip.
 
 The reply is followed to the bottom while it streams, approval cards included. Scroll up and it stays where you are; the arrow above the composer, or sending a message, follows again. Your messages sit on the right, Claude's replies on the left. Nothing in a chat is ever wider than its column, on any screen: long commands, paths, links and code lines wrap, and an approval card's buttons wrap under its question.
+
+While Claude works, three moving dots under the reply say what is happening and for how long: Thinking, Writing, Running a command, Reading a file, Searching the web and so on. The dots move differently for each, and turn amber and slow when Claude waits for your approval or your answer. They give way to Copy and Retry when the reply is done.
 - The context meter shows how full the conversation is (hidden on screens under 480 px wide, together with the effort label; the effort is still in the model menu).
+
+## Weather
+
+Let it snow or rain behind your chats. It is off until you turn it on with the snowflake in the top bar, View, Weather in Chats, the palette, or Settings, Appearance. In windows 900 px wide or less the top bar has no room for the snowflake; the other three are always there.
+
+- **Snow** settles on the message box and along the bottom of the chat. Move the pointer through the flakes and they are swept along with it. Sweep it through settled snow to dig, and along it to roll a snowball that picks up snow as it goes. A snowball that gets too big breaks into lumps, and so does a big one that falls off the message box; the lumps settle again.
+- **Rain** splashes on the message box, parts around the pointer and collects in a pool at the bottom, which you can stir.
+- **How much** goes from Light to Storm: flurries, steady snow, heavy snow and a blizzard, or drizzle, steady rain, heavy rain and a downpour.
+
+In an open chat only a thin layer of snow lies on the message box, snowballs stay small, and what falls is dimmer, so the text stays easy to read. Nothing you click or select is ever blocked by the weather. It rests while the window is hidden or another page is open, draws less when the computer is slow, and stands still when your system asks for reduced motion. The choice belongs to this window, like the theme.
 
 ## Attachments
 

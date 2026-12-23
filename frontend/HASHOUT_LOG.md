@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs and removed code for the window. Source files stay comment-free (vendored family sheets keep their upstream headers); everything else they would have said lives here, indexed. Read this first, then edit code surgically.
 
-Current build version: v0.45.0
+Current build version: v0.46.0
 Last updated: 2026-12-12 · v0.42.0: the API key loops take only rows with data-p (the FormCite row broke the start), the artifact panel's storage bridge, the Form apps pane (src/ui/apps-pane.ts), the CodeMirror editor in the files pane (src/ui/code-editor.ts), voice mode (src/ui/voice-mode.ts), .mcpb in Customize's upload (see the engine log's entries for 0.42.0); 2026-12-12 · v0.41.0: Settings, Providers and Settings, FormCite (src/ui/providers-pane.ts, formcite-pane.ts), provider submenus in the model menu, Memory in this chat and New Incognito Chat, the project page's Settings and Library cards (src/ui/project-extras.ts); 2026-12-12 · v0.37.0: chat tabs (src/ui/chat-tabs.ts, the tabs row, Window's tab commands; see the entry logged 0.37.0); 2026-12-12 · v0.36.0: no window change (Claude Code's artifact tools arrive under the API route's names, so the existing card, panel and Artifacts page show them; see the engine log's entry for 0.36.0); 2026-12-11 · v0.35.0: no window change (the agent tabs' MCP entries and Grok Build's user file; see the engine log's entries for 0.35.0); 2026-12-11 · v0.34.0: Agents in the terminal dock with one-click Install and Claude Code first, the applications-menu notice and switch, Interface size (Settings, View, keys), the family's 26 themes with FORM-DARK and FormAT gold for new installs and readable text on the accent, "by nodemode.ai" in the side panel header, open terminals following a theme change (see the entries logged 0.34.0); 2026-11-30 · v0.33.1: no window change (the Windows freeze line's missing space; see the engine log's entry for 0.33.1); 2026-11-30 · v0.33.0: bar menus and their submenus open under the bar with a cap of three quarters of the window, a menu cut off by its cap shows the more-below hint, and the popover menus keep under the bar with the same cap and hint (src/ui/menu-fit.ts, menubar.ts, menu.ts, src/styles/ft-overlays.css; FORM-MENU-OVERLAP-FIX 1.2.0), and the window's unreleased entries after 0.32.0 ship; 2026-11-20 · v0.32.0: the Browser pane sends the window's key with each frame request (src/ui/browser-pane.ts); 2026-11-20 · v0.31.0: every FormVis token name resolves (src/styles/ft-tokens.css, seven names with FormVis Studio Dark's values; no value of FormAT's changed); 2026-11-20 · v0.30.1: no window change (the macOS engine list installs keyring; see the engine log's entry for 0.30.1); 2026-11-20 · v0.30.0: no window change (the shell's job object and wait, the Windows engine without a console, the connect command; see the engine log's entries after v0.29.0); 2026-11-19 · v0.29.0: no window change (the engine's start and stop and the shell's failure dialog; see the engine log's entries after v0.28.0); 2026-11-19 · v0.28.0: every command of the window waits for its key before it is sent (src/engine-client/window-key.ts, api.ts), and Settings, Outside agents names Antigravity; 2026-11-19 · v0.27.0: the window sends its key with every write and takes a one-time ticket for the events and terminal sockets (src/engine-client/window-key.ts), and Settings, Outside agents says when the saved choice was reset to Ask; 2026-11-15 · v0.26.3: the review's open list fixed in the window (a stopped engine is noticed within seconds and said on every view, deleting a project, a scheduled task or an artifact asks first, the composer's bottom row wraps in narrow containers, Projects page errors appear on that page, Settings names where keys are kept, View, Menus in Window on macOS applies at once, the demo list comes from `demo.list`, Outputs shows each file's caption and names Download all); v0.26.2: no window change (the desktop updater's address; see the engine log's entry for 0.26.2); v0.26.1: no window change (documents only: each Orrery map's credit line and source page, the community files, the release addresses; see the engine log's entry for 0.26.1); v0.26.0: a menu bar from one command registry (File, Edit, View, Go, Window, Help; in the macOS menu bar through the shell's injected API), settings as a window with a rail and a wire, the family look and the name FormAT, demo chats in their own sidebar group that open with their page beside them and at their start, the family splash and the `app_ready` call, and the review's window fixes (the reload loop at boot, focus after load, a failed send keeps its text, the terminal's toggle key and adopted shells, delete asks first, narrow windows); 2026-10-26 · v0.25.0: the window smoke and the splash mark's jump (v0.25.1 to v0.25.4: no window change beyond the icon and the README); 2026-10-25 · v0.24.5: markdown-it 15.0.3 and Vite 8.3.5; 2026-10-22 · v0.24.1: no window change (checks only, releases by formcompiler, version string); v0.24.0: the app icon redrawn as a smiling chat bubble with a sparkle (every Tauri size, the macOS .icns with its margin and shadow, favicon and splash), assets/icon_src to regenerate it, and the compact build's bloom kept; v0.23.0: attachment tiles with real previews (image, SVG, video frame and length, audio length, first lines of text) in the composer and on sent messages, and a full-screen viewer for every kind; v0.22.0: a run of the API's text blocks renders as one Markdown flow (a cited answer no longer breaks into a paragraph per claim), source chips after cited claims (web, document page, search result) live while streaming, punctuation kept before the chips, the caret only on the reply's last text, redacted thinking shown as nothing, KaTeX's operator and AMS faces preloaded; v0.21.1: a whole-app audit (no overflow, scrollbars or errors in 102 states) and five fixes: opening a chat moves the composer at the click, view tabs no longer reset each other, Skills Discover's empty line waits, a plugin connector chip holds still, Customize's message line keeps its height; v0.21.0: Discover for skills and connectors, Skill with Claude, a confirm for command plugins, private marketplace tokens, .plugin uploads; v0.20.0: Create a plugin (editor) and Create with Claude, /plugin:skill in the / menu; v0.19.0: Plugins with Your plugins and Discover, marketplaces with Check for updates and Sync automatically, a plugin page with Skills, Commands, Connectors and Agents tabs; v0.18.0: connector sign-in in the add form, on rows and pages, and the + menu's connector switches per chat; v0.17.0: Customize's list beside the open item on wide windows, Enabled switches, Delete and Remove in "..." menus with a confirm, skills grouped by where they came from; v0.16.0: a connector's page with status, Disconnect, the "..." menu and tool permissions; v0.15.0: the / menu, Customize with tabs, search, Add and a skill file browser; v0.14.1: zero horizontal overflow in the chat and the app at 360 to 1920 px, the streaming caret off its own line; v0.14.0: Allow for this chat on approval cards and in the permission menu, Always allow named for its kind of step; v0.13.0: files dropped anywhere on the chat, /skill in the composer, Allow all, a pinned follow of the reply, user messages on the right, edits as diffs, a quieter thinking row
 
 ---
@@ -22,6 +22,16 @@ frontend/
     ├── app.ts                     App: shell, layout toggles, views, keys, engine events
     ├── demos.ts                   the demo list the window takes from demo.list (titles, blurbs, order), their sidebar group and order
     ├── version.ts                 VERSION
+    ├── greetings/
+    │   ├── lines.ts               every greeting: seven parts of the day, seven weekdays, snow and rain
+    │   └── greeter.ts             Greeter: the part of the day, the choice, the name, what was shown lately
+    ├── weather/
+    │   ├── choice.ts              what falls and how much: the two window preferences, their names, the event
+    │   ├── scene.ts               Scene, Stage, Paint and Pointer, and FORCE: what each of the four levels multiplies
+    │   ├── drift.ts               Drift: settled snow as a row of heights that grow, slump, are carved and painted
+    │   ├── snow.ts                Snow: flakes, sweeping, snowballs, lumps, loose snow
+    │   ├── rain.ts                Rain: drops, splashes, run-off, the pool's waves
+    │   └── layer.ts               WeatherLayer: two canvases on the chat, sizes, pointer, frame loop, colours
     ├── state/app-state.ts         conversations, active chat, messages, models, settings, view; topics
     ├── engine-client/
     │   ├── api.ts                 health, run(command, params), EngineError, the "not answering" line
@@ -46,6 +56,8 @@ frontend/
     │   ├── terminal-dock.ts       xterm tabs attached to engine PTYs
     │   ├── palette.ts             command palette
     │   ├── tool-cards.ts          tool steps and groups, questions, file and artifact cards
+    │   ├── working-line.ts        the line under a running reply: what Claude is doing and for how long
+    │   ├── three-dots.ts          ThreeDots: the four motions of the dots (think, write, work, wait)
     │   ├── artifact-panel.ts      the artifact beside the chat: two frames, versions, code, links
     │   ├── files-pane.ts          the chat folder's files and their previews, comments on a block
     │   ├── attach-view.ts         attachment tiles (image, video, audio, text previews) and the full-screen viewer
@@ -56,6 +68,7 @@ frontend/
     │   ├── scheduled-view.ts      the Scheduled page: tasks, the form, one task with its runs
     │   ├── background-panel.ts    Background: the top-bar badge's popover of running and waiting work
     │   ├── views.ts               Artifacts gallery and Settings pages
+    │   ├── weather-button.ts      the top bar's snowflake or rain cloud and its menu
     │   └── boot-frame.ts          the engine-down fallback
     └── styles/
         ├── tokens.css ... light-mode.css   family sheets, vendored unchanged from formvis v1.66.1
@@ -65,7 +78,9 @@ frontend/
         ├── ft-chat.css            chat, composer, side panel, terminal dock
         ├── ft-overlays.css        menus and the palette
         ├── ft-menubar.css         the menu bar in the title row and its popups
-        └── ft-prefs.css           the settings window
+        ├── ft-prefs.css           the settings window
+        ├── ft-weather.css         the two weather canvases, their layers, the top bar button
+        └── ft-working.css         the running line and its dots
 ```
 
 ---
@@ -97,6 +112,9 @@ frontend/
 - [src/demos.ts and demo chats in the window](#src-demos)
 - [Review fixes in the window, 0.26.0](#review-0-26-0)
 - [The review's open list, fixed in the window, 0.26.3](#open-items-0-26-3)
+- [src/weather: weather in chats](#src-weather)
+- [src/ui/working-line.ts and src/ui/three-dots.ts](#src-ui-working-line)
+- [src/greetings](#src-greetings)
 
 ---
 
@@ -1432,3 +1450,141 @@ Settings has the family's gear, FormDeck's path in its own 24 box, last in the t
 - logged: 0.45.0 · 2026-12-21
 
 localStorage belongs to an origin, port included, so when 8490 was taken FormAT opened with the default theme and widths. The shell keeps a copy of the main window's entries in window-store.json (FormPath's file) and puts them back before any page script. The window key is never in localStorage, so no secret is copied. The page used to ask the shell which frame it has, so on Linux the caption buttons came a moment after the window; the shell now says it in the init script.
+
+---
+
+## src/weather: weather in chats {#src-weather}
+
+### src/weather/choice.ts · a window preference, not an engine setting
+- refers-to: src/weather/choice.ts `readSky`, `setWeather`, `setLevel`, `onSky`
+- kind: rationale
+- logged: 0.46.0 · 2026-12-23
+
+What falls and how much are `format.weather` and `format.weatherLevel` in localStorage, beside the theme and the interface size, because they are how one window looks, not something Claude or an agent acts on. A paired phone keeps its own choice, no engine command or agent tool was added, and the desktop shell already carries the window's entries to another port. Off is the default. Other windows of the same origin follow through the `storage` event.
+
+### src/weather/layer.ts · two canvases, and nothing at all while it is off
+- refers-to: src/weather/layer.ts `open`, `shut`, `tick`, `wake`; src/styles/ft-weather.css
+- kind: rationale
+- logged: 0.46.0 · 2026-12-23
+
+What falls is painted behind the conversation (`--z-under`, inside `.ft-chat` made a stacking context while weather is on) so text is never covered by it; settled snow, snowballs and splashes are painted in front (`--z-local-2`). Neither canvas takes the pointer: `pointermove` is read on `.ft-chat` as it bubbles, so every click, selection and menu works through the snow. Turning weather off lets the scene leave (flakes fall out, drifts melt), then removes both canvases, sets their size to 0 and asks for no more frames. The loop also stops while the document is hidden or the chat has no size (another page is open). Measured on the built window: 0 frames asked for while off or on the Projects page, layout shift 0 under 4x CPU and a slowed network through load and every switch.
+
+### src/weather/layer.ts · cost
+- refers-to: src/weather/layer.ts `MIN_FRAME`, `pace`, `fit`; src/weather/snow.ts `frontDue`
+- kind: rationale
+- logged: 0.46.0 · 2026-12-23
+
+Screens over 90 Hz draw every second frame. Settled snow repaints about 7 times a second while nothing touches it and every frame while something does. When about 60 frames in a row come late, `lean` drops the canvases to one pixel per CSS pixel and `thin` takes away almost half of what falls, once, for the rest of the session.
+
+### src/weather/layer.ts · positions
+- refers-to: src/weather/layer.ts `measure`, `moved`
+- kind: warning-context
+- logged: 0.46.0 · 2026-12-23
+
+Rectangles are read only in `measure` (size observers on the chat, the composer and the chat's rows, the chat's class, the project chip), never per frame or per pointer move. `origin.k` is client width over rectangle width, which keeps the pointer and the message box right when Interface size zooms the page. The message box is `.ft-composer`, so a queue or the editing bar above the box carries the snow instead of being buried by it.
+
+### src/weather/drift.ts · how snow lies
+- refers-to: src/weather/drift.ts `place`, `grow`, `settle`, `paint`
+- kind: explainer
+- logged: 0.46.0 · 2026-12-23
+
+A drift is one height every 3 px. `cap` is the shape it grows toward (random bumps, rounded at the ends of the message box, low in an open chat). `settle` moves snow from any step steeper than the angle of repose to the lower side and smooths sharp bends, but `slack` and `bow` leave the cap's own steep, round ends alone; without them the ends slumped into points. Shade is three bands of stipple that come up to the surface where snow falls away to the right, as if lit from the upper left.
+
+### src/weather/snow.ts · sweeping, snowballs and when they break
+- refers-to: src/weather/snow.ts `touch`, `scoop`, `roll`, `shatter`, `tumble`, `limit`
+- kind: explainer
+- logged: 0.46.0 · 2026-12-23
+
+The pointer's path is walked in 4 px steps so a fast sweep misses nothing. Moving through snow carves it; moving along it starts a ball on the leading side, which the pointer then pushes. A rolling ball carves its own arc out of the drift and gains a quarter of what it takes. Past `limit` (38 px radius on a new chat, 13 px in an open one, give or take 12 percent a ball) it breaks into lumps that fly, land and go back into the drift; a big ball that lands hard breaks too, and one that is too big for the chat being opened breaks at once. At most five balls exist; one left alone for 30 seconds slowly melts into the drift. This is what keeps snow from piling past its place.
+
+### src/weather/snow.ts · an open chat
+- refers-to: src/weather/snow.ts `place`; src/weather/scene.ts `Stage.empty`, `Stage.chip`
+- kind: rationale
+- logged: 0.46.0 · 2026-12-23
+
+On a new chat the drift may bury the greeting, which is the fun of it, but it stays under 52 px when the project chip is shown, because the chip has a button. In an open chat it is capped at 13 px, less than the thread's bottom padding, banks form only in the margins beside the message box, and what falls is dimmed to 62 percent.
+
+### src/weather/rain.ts · the pool
+- refers-to: src/weather/rain.ts `ripple`, `wade`, `run`
+- kind: explainer
+- logged: 0.46.0 · 2026-12-23
+
+The pool is a row of springs 4 px apart, stepped at most 12.5 ms at a time so it stays stable at any frame rate. Drops and the pointer push it down. Near drops land on the message box, far ones pass behind it; splashes that would fall over the message box's text are dropped.
+
+### src/weather/layer.ts · reduced motion
+- refers-to: src/weather/layer.ts `pose`; `Scene.still`
+- kind: rationale
+- logged: 0.46.0 · 2026-12-23
+
+With `prefers-reduced-motion` a scene is posed (settled snow, hanging flakes, or a full pool and still drops), painted once and again only when the size, theme or choice changes. The person chose weather on purpose, so they get the picture without the movement.
+
+### src/styles/ft-weather.css · the button under 900 px
+- refers-to: src/styles/ft-weather.css
+- kind: rationale
+- logged: 0.46.0 · 2026-12-23
+
+The top bar is already full at 360 px and overflows from 761 to about 820 px with the sidebar open, before this button. It is hidden to 900 px so it adds nothing to that; View, the palette and Settings still switch the weather.
+
+---
+
+## src/ui/working-line.ts and src/ui/three-dots.ts {#src-ui-working-line}
+
+### src/ui/working-line.ts · what it says
+- refers-to: src/ui/working-line.ts `activity`, `doing`; src/ui/chat-view.ts `working`, `finishView`
+- kind: explainer
+- logged: 0.46.0 · 2026-12-23
+
+The label comes from the message the window already holds: any tool waiting or asking (a sub-agent's too, which is why every status is read and not only the reply's own blocks), then tools with no result yet, then the last block. `tool-cards.ts` names steps in the past ("Ran a command"); a line about now needs the present, so it has its own words. The time runs from the message's `created`, so it is right after a reload or on a paired device.
+
+### src/ui/working-line.ts · no layout shift
+- refers-to: src/ui/working-line.ts `place`; src/styles/ft-working.css
+- kind: rationale
+- logged: 0.46.0 · 2026-12-23
+
+In the flow, the line was pushed down by every new line of text and counted as layout shift (0.004 for a short reply). It is out of the flow instead: the running reply keeps a bottom padding of the same height, and a size observer on the blocks moves the line by `transform` in the same frame. The Copy and Retry row has that height too, so nothing moves when the reply ends. Label and time are one text, because a separate time moved whenever the label's width changed. Layout shift for a whole reply with thinking, an approval, a command and text: 0, at normal speed and under 4x CPU.
+
+### src/ui/three-dots.ts · the animation's own timeline
+- refers-to: src/ui/three-dots.ts `run`
+- kind: warning-context
+- logged: 0.46.0 · 2026-12-23
+
+`el()` builds nodes in a template, whose document has a timeline that never runs. `Element.animate` ties an animation to the timeline of the node's document at that moment, so the first motion of every reply stood still for good. Every animation is made on `document.timeline` instead. Do not go back to `Element.animate` here.
+
+### src/ui/three-dots.ts · the motions
+- refers-to: src/ui/three-dots.ts `FIGURES`, `play`, `stop`
+- kind: explainer
+- logged: 0.46.0 · 2026-12-23
+
+Each motion is a function from a dot and a moment to a place, a size and an opacity, sampled into 60 keyframes of transform and opacity, so it runs off the main thread while text streams. Thinking circles in a ring that tilts open and shut, writing is a wave, working is a triangle that turns a third at a time, waiting breathes in the warning colour. A change of motion glides from where the dots are over 340 ms. With reduced motion the dots stand in a row. A reply that leaves the page stops its own dots and timer within a second.
+
+---
+
+## src/greetings {#src-greetings}
+
+### src/greetings/lines.ts · how a line is written
+- refers-to: src/greetings/lines.ts `BY_HOUR`, `BY_DAY`, `BY_WEATHER`
+- kind: warning-context
+- logged: 0.46.0 · 2026-12-23
+
+430 lines: 54 for each of seven parts of the day (378), four for each weekday, twelve each for snow and rain. A name is written only as `, {name}`; `fill` takes that away when no name is set, so a line must still be a sentence without it. Plain ASCII, no line of another product or show, nothing about health or a person's work rate, and short enough for one or two lines at 28 px.
+
+### src/greetings/greeter.ts · choosing
+- refers-to: src/greetings/greeter.ts `choose`, `Greeter`, `fill`
+- kind: explainer
+- logged: 0.46.0 · 2026-12-23
+
+About one greeting in eight is the weekday's, and one in six the weather's while it snows or rains; the rest are the hour's. The last 45 shown are kept in `format.greetings` and skipped; the small weekday and weather sets run out sooner, and then the hour's lines are used instead of repeating. A new one is chosen for each new chat, and when the window comes back in another part of the day; it never changes while it is being looked at. A name over 24 characters is cut to its first word.
+
+### src/ui/chat-view.ts · removed: greeting()
+- refers-to: src/ui/chat-view.ts :: top level
+- kind: removed-code
+- logged: 0.46.0 · 2026-12-23
+
+```ts
+function greeting(): string {
+  const h = new Date().getHours();
+  return h < 5 ? 'Up late?' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+}
+```
+
+It was read once when the window opened, so a window left open since the morning still said Good morning at night.

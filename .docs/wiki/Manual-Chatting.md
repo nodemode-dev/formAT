@@ -6,6 +6,8 @@ The full page is `docs/chatting.md`; approvals are in `docs/tools-and-approvals.
 
 Type and press Enter to send; Shift+Enter makes a new line (Settings, Account, Send with can switch this to Mod+Enter). While Claude replies, the send button becomes Stop. Messages you send during a reply wait in a queue; Send now stops the reply and sends.
 
+Three moving dots under a running reply say what Claude is doing (Thinking, Writing, Running a command...) and for how long; they turn amber when it waits for you.
+
 Under the box:
 
 | Control | What it does |
@@ -46,6 +48,7 @@ Pick, paste, or drag files onto the chat. Images and PDFs go to Claude as such, 
 - **Create**: a Document, Spreadsheet or Slides beside the chat; see [[Manual-Artifacts-and-Projects]].
 - **New Incognito Chat** (Shift+Mod+N): not in the sidebar, no memory, never searched, deleted when its tab closes.
 - **Voice mode**: reads each reply aloud and then listens for your answer.
+- **Weather**: the snowflake in the top bar, or **View, Weather in Chats**. Snow settles and rolls into snowballs that break when they get too big; rain pools and parts around the pointer. Four levels, off by default.
 
 ## Step by step: let Claude change files safely
 

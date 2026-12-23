@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.46.0 · 2026-12-23
+
+- New: snow and rain behind your chats. Turn them on with the snowflake in the top bar, in View, Weather in Chats, or in Settings, Appearance. They are off until you do.
+- New: snow settles on the message box and along the bottom of the chat. Sweep the pointer through it to dig, and along it to roll a snowball. A snowball that gets too big breaks into lumps that settle again. The pointer pushes falling flakes along as it moves.
+- New: rain splashes on the message box, parts around the pointer and collects in a pool you can stir.
+- New: four levels for each, Light, Steady, Heavy and Storm, from flurries to a blizzard and from drizzle to a downpour.
+- New: while Claude works, three moving dots under the reply say what is happening and for how long: Thinking, Writing, Running a command and so on. They turn amber when Claude waits for you.
+- New: 430 greetings for a new chat, picked at random to fit the hour, the weekday or the weather, with your name when you have set one.
+- New: the weather draws nothing while it is off, while the window is hidden or while another page is open. It draws less on a slow computer, and stands still when your system asks for reduced motion.
+- Fixed: the greeting on a new chat follows the time of day. A window left open since the morning still said Good morning at night.
+- Not checked for this version: Windows, macOS, Android and the packaged app.
+
 ## 0.45.0 · 2026-12-21
 
 - New: `format run mcp` starts the MCP server, the same words in every Form app, and `format-engine run mcp` in the installed app does too; `mcp` and `--mcp` mean the same. It answers and lists its tools when FormAT is closed, and starts the engine when a tool needs it. `--check` prints the app, its version and the number of tools.

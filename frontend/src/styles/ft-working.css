@@ -1,0 +1,9 @@
+.ft-msg.is-assistant.is-streaming { position: relative; padding-bottom: var(--ctl-sm); }
+.ft-working { position: absolute; top: 0; left: -3px; right: 0; display: flex; align-items: center; gap: var(--space-2); min-width: 0; height: var(--ctl-sm); color: var(--text-secondary); font: var(--fs-13) var(--font-ui); }
+.ft-working[hidden] { display: none; }
+.ft-working-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ft-dots { position: relative; flex: none; width: 28px; height: 20px; }
+.ft-dots i { position: absolute; left: 11px; top: 7px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-color); }
+.ft-dots[data-figure="wait"] i { background: var(--warn); }
+.ft-compact-dots { display: none; }
+.ft-msg.is-compaction.is-streaming .ft-compact-dots { display: inline-flex; }
