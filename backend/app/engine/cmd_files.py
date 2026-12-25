@@ -1,5 +1,6 @@
 import mimetypes
 import os
+from pathlib import Path
 from urllib.parse import quote
 
 from app.engine import store, tools, uploads
@@ -33,8 +34,12 @@ def list_(conversationId: str) -> dict:
     root = tools.workspace(conversationId)
     out: list[dict] = []
     truncated = False
+
+    def copies(rel: Path) -> bool:
+        return rel == Path(uploads.COPIES) or uploads.is_copy(rel)
+
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = sorted(d for d in dirnames if d not in tools.SKIP_DIRS and not d.startswith("."))
+        dirnames[:] = sorted((d for d in dirnames if d not in tools.SKIP_DIRS and not d.startswith(".")), key=lambda d: (copies(Path(dirpath, d).relative_to(root)), d))
         for name in sorted(filenames):
             if len(out) >= LIST_CAP:
                 truncated = True

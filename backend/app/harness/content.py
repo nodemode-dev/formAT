@@ -30,7 +30,7 @@ def _in_chat_folder(meta: dict, chat_folder: str | None, tree: Path | None = Non
     if not chat_folder or not Path(chat_folder).is_dir():
         return None
     base = Path(chat_folder).resolve()
-    rel = Path("attachments") / meta["id"] / ("unzipped" if tree else meta["name"])
+    rel = Path(uploads.COPIES) / meta["id"] / ("unzipped" if tree else meta["name"])
     target = base / rel
     try:
         # A chat's tools can plant a link here; never write through one.

@@ -1,5 +1,6 @@
 import json
 import mimetypes
+import re
 import shutil
 import uuid
 import zipfile
@@ -12,12 +13,17 @@ TEXT_EXT = {".txt", ".md", ".csv", ".tsv", ".json", ".yaml", ".yml", ".toml", ".
             ".cfg", ".env.example", ".gitignore", ".svg", ".lua", ".r", ".dart", ".scala", ".vue", ".svelte", ".log"}
 IMAGE_MIME = {"image/png", "image/jpeg", "image/gif", "image/webp"}
 MAX_ZIP_FILES = 4000
+COPIES = "attachments"
 
 
 def root() -> Path:
     p = config.workspace_dir() / "uploads"
     p.mkdir(parents=True, exist_ok=True)
     return p
+
+
+def is_copy(rel: Path) -> bool:
+    return len(rel.parts) > 1 and rel.parts[0] == COPIES and re.fullmatch(r"[0-9a-f]{16}", rel.parts[1]) is not None
 
 
 def kind_of(name: str, mime: str) -> str:
