@@ -196,7 +196,7 @@ def _run(conversation_id: str, mid: str, model: dict, settings: dict, cancel: th
         message = update(mid, blocks, meta)
         if not compact_next:
             RUNS.pop(conversation_id, None)
-        events.publish("message.completed", message=message)
+        events.publish("message.completed", message={"conversation_id": conversation_id} | message)
         if compact_next:
             try:
                 _compact(conversation_id, model, settings, provider, cancel)

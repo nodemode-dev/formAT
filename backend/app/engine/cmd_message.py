@@ -53,7 +53,10 @@ def _siblings(conversation_id: str, parent_id: str | None) -> list[str]:
 
 def update(mid: str, content: list[dict], meta: dict) -> dict:
     store.run("UPDATE messages SET content = ?, meta = ? WHERE id = ?", (json.dumps(content), json.dumps(meta), mid))
-    return _parse(store.row("SELECT * FROM messages WHERE id = ?", (mid,)) or {})
+    row = store.row("SELECT * FROM messages WHERE id = ?", (mid,))
+    if row is None:
+        return {"id": mid, "role": "assistant", "created": store.now(), "content": content, "meta": meta}
+    return _parse(row)
 
 
 def messages_of(conversation_id: str) -> list[dict]:
