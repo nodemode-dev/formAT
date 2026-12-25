@@ -72,7 +72,8 @@ def _unzip(path: Path, dest: Path) -> dict:
                 with zf.open(info) as src, open(target, "wb") as out:
                     shutil.copyfileobj(src, out)
         return {"unzipped": str(dest), "entries": len(infos)}
-    except (zipfile.BadZipFile, OSError):
+    except Exception:
+        shutil.rmtree(dest, ignore_errors=True)
         return {"unzipped": None, "entries": 0, "error": "not a readable zip"}
 
 

@@ -179,7 +179,7 @@ def add_upload(upload_id: str, overwrite: bool = False, rename: str | None = Non
         raise SkillError(f"no uploaded file {upload_id}", 404)
     if meta["kind"] == "zip":
         base = Path(meta.get("unzipped") or "")
-        if not base.is_dir():
+        if not meta.get("unzipped") or not base.is_dir():
             raise SkillError("the zip could not be opened")
         found = sorted((p.parent for p in base.rglob("SKILL.md") if "__MACOSX" not in p.parts), key=lambda p: len(p.parts))
         if not found:

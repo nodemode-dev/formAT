@@ -341,7 +341,7 @@ def plugin_add(uploadId: str | None = None, path: str | None = None) -> dict:
     meta = uploads.get(str(uploadId))
     if meta is None:
         raise CommandError(f"No uploaded file {uploadId}", 404)
-    if meta["kind"] != "zip" or not Path(meta.get("unzipped") or "").is_dir():
+    if meta["kind"] != "zip" or not meta.get("unzipped") or not Path(meta["unzipped"]).is_dir():
         raise CommandError("Add a plugin as a .zip or .plugin of its folder")
     return install(Path(meta["unzipped"]))
 
