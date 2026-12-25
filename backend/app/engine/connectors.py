@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import ipaddress
 import json
 import re
@@ -228,9 +229,17 @@ def _describe(exc: BaseException) -> str:
     return f"{type(exc).__name__}: {text}" if type(exc).__name__ not in text else text
 
 
-def tool_name(conn: str, tool: str) -> str:
-    safe = re.sub(r"[^a-zA-Z0-9_-]", "_", tool)
-    return f"mcp__{conn}__{safe}"[:64]
+def _flat(tool: str) -> str:
+    return re.sub(r"[^a-zA-Z0-9_-]", "_", tool)
+
+
+def tool_name(conn: str, tool: str, listed: str | None = None) -> str:
+    safe = _flat(tool)
+    full = f"mcp__{conn}__{safe}"
+    clash = safe != tool and any(t["name"] != tool and _flat(t["name"]) == safe for t in json.loads(listed or "[]"))
+    if not clash and len(full) <= 64:
+        return full
+    return f"{full[:55]}_{hashlib.sha1(f'{conn}__{tool}'.encode()).hexdigest()[:8]}"
 
 
 def active() -> list[dict]:
@@ -263,7 +272,7 @@ def request_parts(chat_off_ids: list | None = None) -> tuple[list[dict], list[di
             for t in json.loads(r["tools"] or "[]"):
                 if t["name"] in off:
                     continue
-                local.append({"name": tool_name(r["name"], t["name"]), "description": f"[{r['name']} connector] {t.get('description') or t['name']}"[:1024],
+                local.append({"name": tool_name(r["name"], t["name"], r["tools"]),"description": f"[{r['name']} connector] {t.get('description') or t['name']}"[:1024],
                               "input_schema": t.get("input_schema") or {"type": "object", "properties": {}}})
     return servers, toolsets, local
 
@@ -289,7 +298,7 @@ def resolve_call(name: str, chat_off_ids: list | None = None) -> tuple[dict, str
         if route(r) != "local" or r["id"] in (chat_off_ids or ()):
             continue
         for t in json.loads(r["tools"] or "[]"):
-            if tool_name(r["name"], t["name"]) == name:
+            if tool_name(r["name"], t["name"], r["tools"]) == name:
                 if perm_of(r, t["name"]) == "block":
                     return None
                 return r, t["name"]
@@ -299,7 +308,7 @@ def resolve_call(name: str, chat_off_ids: list | None = None) -> tuple[dict, str
 def permission_for(name: str) -> str | None:
     for r in active():
         for t in json.loads(r["tools"] or "[]"):
-            if tool_name(r["name"], t["name"]) == name:
+            if tool_name(r["name"], t["name"], r["tools"]) == name:
                 return perm_of(r, t["name"])
     return None
 
@@ -307,8 +316,8 @@ def permission_for(name: str) -> str | None:
 def allow_by_name(name: str) -> bool:
     for r in active():
         for t in json.loads(r["tools"] or "[]"):
-            if tool_name(r["name"], t["name"]) == name:
-                update(r["id"], tool_permissions={t["name"]: "allow"})
+            if tool_name(r["name"], t["name"], r["tools"]) == name:
+                update(r["id"],tool_permissions={t["name"]: "allow"})
                 return True
     return False
 
