@@ -1,5 +1,6 @@
 import base64
 import logging
+import os
 import shutil
 from pathlib import Path
 
@@ -36,20 +37,21 @@ def _in_chat_folder(meta: dict, chat_folder: str | None, tree: Path | None = Non
         if target.resolve() != target:
             return None
         if not (target.is_dir() if tree else target.is_file()):
-            target.parent.mkdir(parents=True, exist_ok=True)
+            part = Path(meta["path"]).with_name(f"copying-{base.name}")
             try:
                 if tree:
-                    shutil.copytree(tree, target)
+                    shutil.rmtree(part, ignore_errors=True)
+                    shutil.copytree(tree, part)
                 else:
-                    shutil.copyfile(meta["path"], target)
-            except FileExistsError:
-                raise
-            except OSError:
+                    shutil.copyfile(meta["path"], part)
+                for folder in (target.parent.parent, target.parent):
+                    folder.mkdir(exist_ok=True)
+                os.replace(part, target)
+            finally:
                 if tree:
-                    shutil.rmtree(target, ignore_errors=True)
+                    shutil.rmtree(part, ignore_errors=True)
                 else:
-                    target.unlink(missing_ok=True)
-                raise
+                    part.unlink(missing_ok=True)
     except OSError as exc:
         log.warning("could not put %s in the chat folder: %s", meta["name"], exc)
         return None
