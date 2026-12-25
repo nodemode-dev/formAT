@@ -4,17 +4,18 @@
 
 - Fixed: choosing Always allow when Claude adds a plugin or saves a skill no longer ends the reply.
 - Fixed: a page opened as an app in its own window can save data and use connector tools.
-- Fixed: Claude can open an attached Office, audio or video file, and read the files of an attached zip.
-- Fixed: a zip unpacks only inside its own folder, and one that cannot be unpacked no longer makes the upload fail.
-- Fixed: connector tools with long or look-alike names stay apart. A permission saved for a tool with a very long name is asked for again.
-- Fixed: Retry is shown only under the newest reply.
-- Fixed: writing one section of a document keeps its heading and replaces the section in place.
-- Fixed: an Excel export keeps codes with a leading zero or a plus sign, and very long numbers, as written.
+- Fixed: Claude can open an attached Office, audio or video file, and the files of an attached zip, when its file tools are on. FormAT puts a copy in the chat's folder, under `attachments`. With the file tools off nothing is copied, and Claude is told that its tools cannot reach the file.
+- Fixed: a zip unpacks only inside its own folder. One with a password, in a format FormAT cannot unpack, or damaged no longer makes the upload fail: it is attached and marked as one that could not be opened.
+- Fixed: connector tools with long or look-alike names stay apart. What you chose for them in the window (Always allow, Needs approval, Blocked) stays as it was.
+- Fixed: Retry is shown only under the newest reply. A chat that waits for an API key now tells you to choose Edit on your message and send it again.
+- Fixed: writing one section of a document replaces it in place and keeps its heading, unless Claude renames it.
+- Fixed: an Excel export keeps codes with a leading zero or a plus sign, and whole numbers of more than 15 digits, as written.
 - Fixed: searching chats for % or _ finds those characters.
 - Fixed: deleting a chat while its reply runs no longer crashes the reply.
 - Fixed: a chat opened in its own window keeps your interface size.
 - Changed: the packaged app no longer trusts the addresses used during development.
-- Changed: local connector programs are closed when FormAT stops, and a redirected plugin download must stay on a public https address.
+- Changed: local connector programs are closed when FormAT stops, and each address a plugin download is redirected to is checked like the first one.
+- Changed: the `toolAllow` and `toolDeny` settings need the new name of a connector tool whose name was cut at 64 characters or was the same as another's.
 - Not checked for this version: Windows, macOS, Android, the packaged app and the desktop windows.
 
 ## 0.48.1 · 2026-12-23
