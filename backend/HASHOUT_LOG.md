@@ -294,7 +294,7 @@ What the person types becomes a Messages request here and nowhere else. Sources:
 - kind: explainer
 - logged: v0.3.0 · 2026-10-11
 
-Images and PDFs go as base64 `image` and `document` blocks when the model accepts them; text and code files are fenced with their name (200k characters); zips are unpacked into the workspace, listed, and their text files inlined to a 400k character budget (60k each), skipping `.git`, `node_modules`, build and venv folders; other media are referenced by their workspace path. Attachments are rebuilt from the workspace on every turn, so the database stores file ids, not bytes.
+Images and PDFs go as base64 `image` and `document` blocks when the model accepts them; text and code files are fenced with their name (200k characters); zips are unpacked into the workspace, listed, and their text files inlined to a 400k character budget (60k each), skipping `.git`, `node_modules`, build and venv folders; other media were referenced by their workspace path until 0.48.2, which copies them into the chat folder (see the entry logged 0.48.2). Attachments are rebuilt from the workspace on every turn, so the database stores file ids, not bytes.
 
 ### app/core/secrets.py · precedence
 - refers-to: app/core/secrets.py :: api_key, source
@@ -1678,11 +1678,41 @@ The page loads nothing of the window's, so it cannot use the window's `hideBrows
 An artifact preview has an opaque origin and a Form app in the pane is on another port, so the window's page cannot add a listener to either. Tauri's `initialization_script_for_all_frames` runs the rule in every frame of the main window, the chat windows and the artifact windows, with nothing written into the framed page and no sandbox loosened. It does nothing in the window's own page, which has `hideBrowserMenu`. A frame that may run no script (the preview of an HTML file) and the web view's own PDF viewer keep the browser's menu.
 
 ### app/harness/content.py · attachments copied into the chat folder
-- refers-to: app/harness/content.py `_in_chat_folder`, `_zip_blocks`
+- refers-to: app/harness/content.py `_in_chat_folder`, `_zip_blocks`; app/harness/request.py `build` (`reachable`)
 - kind: decision
 - logged: 0.48.2 · 2026-12-25
 
-The chat tools work only inside the chat folder, so a file that is not sent inline, and the unpacked files of a zip, are copied to `attachments/<upload id>/`. A target that resolves elsewhere is refused, because a tool could have planted a link there.
+The chat tools work only inside the chat folder, so a file that is not sent inline, and the unpacked files of a zip, are copied to `attachments/<upload id>/`. `build` passes the folder on only when `read` or `bash` is among the tools of the request: without them the copy would be of no use, and the note would name a path nothing can open. A target that resolves elsewhere is refused, because a tool could have planted a link there. A copy that is already there is kept, because Claude may have edited it.
+
+The copy is written beside the original, in the upload's folder, under a name made from the chat's id, and moved into place with `os.replace`. A target that exists is therefore always complete, also after a power cut, and a part left by one is replaced the next time that chat needs the file. The request is built again after every round of tools, so a chat can be deleted between two rounds: the chat folder must exist, and only the two folders below it are made, one at a time and never with their parents, so a deleted chat's folder is not made again.
+
+### app/engine/uploads.py · copies are not the chat's own files
+- refers-to: app/engine/uploads.py `COPIES`, `is_copy`; app/engine/projects.py `library`; app/engine/cmd_files.py `list_`
+- kind: decision
+- logged: 0.48.2 · 2026-12-25
+
+The project library takes the first 200 paths of a chat's folder and `files.list` stops at 2,000, so the copies of one large zip hid everything Claude had written. The library leaves the copies out before it cuts, because it lists what the chats made. `files.list` keeps them, because the person can preview them, and walks them last. Only `attachments/<16 hex digits>/` counts as a copy: a folder of Claude's own named `attachments` is listed as before. A copy that Claude edited in place is in `files.list` but not in the library.
+
+### app/engine/uploads.py · a zip that cannot be unpacked
+- refers-to: app/engine/uploads.py `_unzip`; app/engine/skills.py `add_upload`; app/engine/plugins.py `plugin_add`
+- kind: decision
+- logged: 0.48.2 · 2026-12-25
+
+`zipfile` raises RuntimeError for a password, NotImplementedError for a method it does not have, and the errors of zlib and lzma for damaged data, so a list of types was never complete: every error now marks the zip as not readable and removes what was unpacked. `unzipped` is then None, and `Path("")` is the current folder, which is a folder; that is why the skill and plugin commands test the value before they make a path of it.
+
+### app/engine/documents.py · which heading a section keeps
+- refers-to: app/engine/documents.py `merge`
+- kind: decision
+- logged: 0.48.2 · 2026-12-25
+
+`split_doc` cuts only at `## `, so a section that begins with any other level is no longer found by the next call, which then appends a second copy. The old heading line stays unless the new text begins with a heading of the same level, which is a rename. A first line that repeats the section's name at another level is dropped in favour of the old line.
+
+### app/engine/connectors.py · names over 64 characters
+- refers-to: app/engine/connectors.py `tool_name`, `_flat`, `allow_by_name`
+- kind: decision
+- logged: 0.48.2 · 2026-12-25
+
+A name was cut at 64 characters, so two long ones could be the same and a call reached the first of them. A longer name, or one that matches another of the same connector once its punctuation is replaced, now ends in eight hex digits of a hash of the full name; every other name is unchanged. Permissions chosen in the window are kept under the server's own tool name and stay valid. Only a cut name written into `toolAllow` or `toolDeny` with `settings.set` no longer matches and has to be given again.
 
 ### app/core/config.py · origins of a packaged engine
 - refers-to: app/core/config.py `cors_origins`

@@ -48,7 +48,7 @@ In an open chat everything is smaller, thinner and dimmer, and what has settled 
 
 ## Attachments
 
-Pick, paste, or drag files from your desktop and drop them anywhere on the chat: a card says "Drop files to add them to the chat" while they are over it. Images and PDFs go to Claude as such; text and code as text; a .zip as its list of files with the readable ones included. Files of 1 MB or more are uploaded once through Anthropic's Files API and referred to after that.
+Pick, paste, or drag files from your desktop and drop them anywhere on the chat: a card says "Drop files to add them to the chat" while they are over it. Images and PDFs go to Claude as such; text and code as text; a .zip as its list of files with the readable ones included. Files of 1 MB or more are uploaded once through Anthropic's Files API and referred to after that. When Claude can use its file tools in the chat, Office, audio and video files and the files of a .zip are also copied into the chat's folder, under `attachments`, so Claude can open them there. A .zip with a password, or one that is damaged, is attached but cannot be opened.
 
 Each file shows as a square tile, in the composer as soon as you add it and above your message once it is sent: a picture for images (SVG too), the first frame and length for a video, a waveform and length for audio, the first lines for text and code, and the name and type for PDFs, zips and other files. Click a tile (or press Enter on it) to open it full screen: images fit the window and a click shows them at full size, video and audio play with their controls, Markdown is rendered, code is coloured, a PDF opens in its own viewer, and long text files show their first 2 MB. The arrow keys move between the message's files, the download button saves the original, and Esc closes the view.
 
@@ -67,7 +67,7 @@ Automatic (the default) uses the first of Scribe v2, local Whisper and OpenAI th
 
 ## Editing, branches, retry
 
-Hover a message you sent and choose Edit to change it; Claude answers again and the old version stays as a branch, with a pager (1 of 2) to move between versions. Retry asks again for the last reply. Copy copies a reply as Markdown.
+Hover a message you sent and choose Edit to change it; Claude answers again and the old version stays as a branch, with a pager (1 of 2) to move between versions. Retry, under the newest reply, replaces it with a new one. Copy copies a reply as Markdown.
 
 ## Long chats
 

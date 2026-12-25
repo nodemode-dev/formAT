@@ -273,6 +273,13 @@ KaTeX 0.19.0 was ten days old on 2026-10-11; 0.18.9 (published 2026-09-23) is pi
 
 The action row shows when the reply is not streaming: `if (actions.hidden !== streaming) actions.hidden = streaming`. The first version compared with `===` and the row never appeared after a reply; the chat check caught it before commit.
 
+### src/ui/chat-view.ts · where Retry is offered
+- refers-to: src/ui/chat-view.ts :: render (`.ft-act-retry`), the `.ft-thread-note` text; src/styles/ft-chat.css `.ft-act-retry[hidden]`
+- kind: decision
+- logged: 0.48.2 · 2026-12-25
+
+`chat.retry` takes no message id and always replaces the last reply of the path, so the button is shown only under the newest message, when that is a reply. A chat that ends on the person's own message has no Retry; its note, shown while there is no way to answer, therefore names Edit, which every message of the person has and which sends the same text again.
+
 ### src/ui/composer.ts · uploads and the queue
 - refers-to: src/ui/composer.ts :: addFiles, upload, renderFiles, submit, renderQueue
 - kind: explainer
