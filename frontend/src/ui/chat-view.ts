@@ -547,6 +547,10 @@ export class ChatView {
     const empty = msgs.length === 0;
     this.root.classList.toggle('is-empty', empty);
     const last = msgs[msgs.length - 1];
+    for (const [id, v] of this.assistants) {
+      const retry = q(v.actions, '.ft-act-retry');
+      if (retry.hidden === (id === last?.id)) retry.hidden = id !== last?.id;
+    }
     const showNote = !!last && last.role === 'user' && !this.state.route();
     if (this.note.hidden === showNote) this.note.hidden = !showNote;
     this.follow();

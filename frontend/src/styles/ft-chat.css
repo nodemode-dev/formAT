@@ -451,7 +451,7 @@
 
 .ft-msg-status { font-size: var(--fs-12); color: var(--text-muted); }
 .ft-msg-status.is-error { padding: var(--space-2) var(--space-3); border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent); border-radius: var(--radius-md); background: color-mix(in srgb, var(--danger) 10%, transparent); color: var(--danger-text); }
-.ft-msg-status[hidden], .ft-msg-actions[hidden] { display: none; }
+.ft-msg-status[hidden], .ft-msg-actions[hidden], .ft-act-retry[hidden] { display: none; }
 .ft-msg-actions { display: flex; align-items: center; gap: 2px; color: var(--text-muted); }
 .ft-msg-actions .ft-icon-btn { width: var(--ctl-sm); height: var(--ctl-sm); }
 .ft-msg-model { margin-left: var(--space-2); font: var(--fs-11) var(--font-mono); color: var(--text-muted); }
