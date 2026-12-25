@@ -45,8 +45,8 @@ def create(title: str | None = None, projectId: str | None = None, incognito: bo
 def list_(query: str | None = None, limit: int | None = None) -> dict:
     sql, args = "SELECT * FROM conversations WHERE incognito = 0", ()
     if query:
-        like = f"%{query}%"
-        sql += " AND (title LIKE ? OR id IN (SELECT conversation_id FROM messages WHERE content LIKE ?))"
+        like = "%" + query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        sql += " AND (title LIKE ? ESCAPE '\\' OR id IN (SELECT conversation_id FROM messages WHERE content LIKE ? ESCAPE '\\'))"
         args = (like, like)
     sql += " ORDER BY pinned DESC, updated DESC LIMIT ?"
     items = store.rows(sql, args + (max(1, min(int(limit or 200), 1000)),))
