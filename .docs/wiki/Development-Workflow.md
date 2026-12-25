@@ -8,7 +8,7 @@ How changes are made in FormAT. The branch model and tag format are in `.docs/BR
 - **Surgical edits.** Single-region hand edits; no sed, patch, git apply or scripted edits of repository files.
 - **Zero flash.** Layout shift 0 under 4x CPU and a slow network; no visible scrollbars; z-index only through `--z-*` tokens; inline `currentColor` SVG icons, no icon libraries.
 - **Versions** are `vX.Y.Z` with dots.
-- **Commits** are Conventional Commits with one author and committer, `nodemode-ai <mackin@nodemode.ai>`, and no attribution trailers.
+- **Commits** are Conventional Commits with no attribution trailers. nodemode-ai's own work has one author and committer, `nodemode-ai <mackin@nodemode.ai>`; a contributor, and any chat or agent working for one, commits under the contributor's own name and GitHub email, and nobody else's commits are re-authored, re-signed, squashed or rebased.
 - **Text rules.** No emoji, no em dash in Markdown (CI checks every tracked Markdown file).
 - **Commands.** A new command goes into the engine's registry; after any command change run `./format agents sync`, and `--check` must exit 0.
 

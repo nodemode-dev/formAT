@@ -24,4 +24,4 @@ Format has been built on `main` so far, one release at a time, with each release
 
 ## Authorship
 
-Every commit has one author and committer, `nodemode-ai <mackin@nodemode.ai>`, and no `Co-Authored-By` or `Claude-Session` trailers.
+Commits of nodemode-ai's own work have one author and committer, `nodemode-ai <mackin@nodemode.ai>`. A contributor, and any chat or agent working for one, commits under the contributor's own name and GitHub email, and nobody else's commits are re-authored, re-signed, squashed or rebased. No commit has a `Co-Authored-By` or `Claude-Session` trailer.
