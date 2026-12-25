@@ -26,7 +26,7 @@ def _fence(name: str, text: str) -> str:
 
 
 def _in_chat_folder(meta: dict, chat_folder: str | None, tree: Path | None = None) -> str | None:
-    if not chat_folder:
+    if not chat_folder or not Path(chat_folder).is_dir():
         return None
     base = Path(chat_folder).resolve()
     rel = Path("attachments") / meta["id"] / ("unzipped" if tree else meta["name"])
