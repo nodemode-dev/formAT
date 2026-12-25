@@ -303,7 +303,10 @@ def _call_tool(conversation_id: str, mid: str, call: dict, live: list[dict], can
         if answer == "always" and not (name.startswith("mcp__") and connectors.allow_by_name(name)):
             allowed = list(current().get("toolAllow") or [])
             if name not in allowed:
-                set_setting("toolAllow", allowed + [name])
+                try:
+                    set_setting("toolAllow", allowed + [name])
+                except Exception:
+                    log.warning("could not save the always allow choice for %s", name, exc_info=True)
         elif answer != "allow":
             return result(f"The person declined this {name} call. Do not retry it the same way; say what you would have done instead.", True, "denied")
     _set_status(conversation_id, mid, meta, tid, "running")
