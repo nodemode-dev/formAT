@@ -138,8 +138,9 @@ def build(history: list[dict], model: dict, settings: dict, account: dict, accep
           project: dict | None = None) -> dict:
     effort = _effort(model, settings.get("effort", "medium"))
     max_tokens = _max_tokens(model, effort)
-    messages = api_messages(history, model, accepts, provider, chat_folder)
-    knowledge = project_blocks(project, model, accepts, provider, chat_folder)
+    reachable = chat_folder if any(t.get("name") in ("read", "bash") for t in tools or []) else None
+    messages = api_messages(history, model, accepts, provider, reachable)
+    knowledge = project_blocks(project, model, accepts, provider, reachable)
     first = next((m for m in messages if m["role"] == "user" and not any(b.get("type") == "tool_result" for b in m["content"])), None)
     if knowledge and first is not None:
         first["content"] = knowledge + first["content"]

@@ -87,7 +87,7 @@ def _zip_blocks(meta: dict, chat_folder: str | None = None) -> list[dict]:
     budget = ZIP_TEXT_LIMIT
     for p in files:
         if budget <= 0:
-            parts.append("[More files are in the workspace folder; the inline budget is used up.]")
+            parts.append(f"[More files are in {rel}; the inline budget is used up.]" if rel else "[The other files are not shown; the inline budget is used up.]")
             break
         if uploads.kind_of(p.name, "") != "text":
             continue
