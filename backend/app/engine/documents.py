@@ -64,8 +64,10 @@ def merge(kind: str, old: str, section: str, content: str) -> str:
             if heading(p).lower() == want:
                 body = content.strip("\n")
                 title = p.split("\n", 1)[0]
-                if title.startswith("#") and not re.match(r"##?\s", body):
-                    body = f"{title}\n\n{body}"
+                if title.startswith("#") and not body.startswith(title.split(" ", 1)[0] + " "):
+                    first, _, rest = body.partition("\n")
+                    same = first.lstrip().startswith("#") and heading(first).lower() == want
+                    body = f"{title}\n{rest}".rstrip("\n") if same else f"{title}\n\n{body}"
                 parts[i] = body
                 return "\n\n".join(parts) + "\n"
         return "\n\n".join(parts + [content.strip("\n")]) + "\n"
