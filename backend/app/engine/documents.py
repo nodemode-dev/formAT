@@ -59,10 +59,14 @@ def _check(kind: str, content: str) -> None:
 def merge(kind: str, old: str, section: str, content: str) -> str:
     if kind == "doc":
         parts = split_doc(old)
-        want = section.strip().lower()
+        want = heading(section).lower()
         for i, p in enumerate(parts):
             if heading(p).lower() == want:
-                parts[i] = content.strip("\n")
+                body = content.strip("\n")
+                title = p.split("\n", 1)[0]
+                if title.startswith("#") and not re.match(r"##?\s", body):
+                    body = f"{title}\n\n{body}"
+                parts[i] = body
                 return "\n\n".join(parts) + "\n"
         return "\n\n".join(parts + [content.strip("\n")]) + "\n"
     if kind == "deck":
@@ -70,7 +74,7 @@ def merge(kind: str, old: str, section: str, content: str) -> str:
         try:
             n = int(section)
         except ValueError:
-            n = next((i + 1 for i, p in enumerate(parts) if heading(p).lower() == section.strip().lower()), len(parts) + 1)
+            n = next((i + 1 for i, p in enumerate(parts) if heading(p).lower() == heading(section).lower()), len(parts) + 1)
         if 1 <= n <= len(parts):
             parts[n - 1] = content.strip("\n")
         else:
