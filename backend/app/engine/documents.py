@@ -266,10 +266,8 @@ def _xlsx(text: str) -> bytes:
     for i, r in enumerate(rows(text)):
         vals = []
         for v in r:
-            try:
-                vals.append(float(v) if re.fullmatch(r"-?\d+(\.\d+)?", v.strip()) else v)
-            except ValueError:
-                vals.append(v)
+            m = re.fullmatch(r"-?(0|[1-9]\d{0,14})(\.\d+)?", v.strip())
+            vals.append(v if not m else float(v) if m.group(2) else int(v))
         ws.append(vals)
         if i == 0:
             for cell in ws[1]:
