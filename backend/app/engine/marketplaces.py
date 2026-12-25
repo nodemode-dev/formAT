@@ -79,14 +79,10 @@ def _github(url: str) -> bool:
     return bool(SHORT.match(url)) or url.startswith(("https://github.com/", "git@github.com:"))
 
 
-def _archive(src: dict, dest: Path) -> Path:
-    import hashlib
+def _public_https(url: str) -> None:
     import ipaddress
-    import zipfile
     from urllib.parse import urlparse
 
-    import httpx
-    url = str(src.get("url") or "")
     u = urlparse(url)
     host = (u.hostname or "").lower()
     if u.scheme != "https" or host in ("localhost", "metadata.google.internal") or host.endswith(".localhost"):
@@ -97,8 +93,17 @@ def _archive(src: dict, dest: Path) -> Path:
             raise CommandError("An archive plugin source must be an https URL on a public host")
     except ValueError:
         pass
+
+
+def _archive(src: dict, dest: Path) -> Path:
+    import hashlib
+    import zipfile
+
+    import httpx
+    url = str(src.get("url") or "")
+    _public_https(url)
     try:
-        with httpx.Client(timeout=60, follow_redirects=True, max_redirects=5) as http, http.stream("GET", url) as res:
+        with httpx.Client(timeout=60, follow_redirects=True, max_redirects=5, event_hooks={"request": [lambda req: _public_https(str(req.url))]}) as http, http.stream("GET", url) as res:
             if res.status_code != 200:
                 raise CommandError(f"The archive download answered HTTP {res.status_code}")
             data = bytearray()
