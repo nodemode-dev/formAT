@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.48.2 · 2026-12-25
+
+- Fixed: choosing Always allow when Claude adds a plugin or saves a skill no longer ends the reply.
+- Fixed: a page opened as an app in its own window can save data and use connector tools.
+- Fixed: Claude can open an attached Office, audio or video file, and read the files of an attached zip.
+- Fixed: a zip unpacks only inside its own folder, and one that cannot be unpacked no longer makes the upload fail.
+- Fixed: connector tools with long or look-alike names stay apart. A permission saved for a tool with a very long name is asked for again.
+- Fixed: Retry is shown only under the newest reply.
+- Fixed: writing one section of a document keeps its heading and replaces the section in place.
+- Fixed: an Excel export keeps codes with a leading zero or a plus sign, and very long numbers, as written.
+- Fixed: searching chats for % or _ finds those characters.
+- Fixed: deleting a chat while its reply runs no longer crashes the reply.
+- Fixed: a chat opened in its own window keeps your interface size.
+- Changed: the packaged app no longer trusts the addresses used during development.
+- Changed: local connector programs are closed when FormAT stops, and a redirected plugin download must stay on a public https address.
+- Not checked for this version: Windows, macOS, Android, the packaged app and the desktop windows.
+
 ## 0.48.1 · 2026-12-23
 
 - Fixed: right-clicking the window no longer opens the browser's menu (Back, Refresh, Save as, Print). The desktop app does the same for the pages Claude makes and the Form apps shown beside the chat. Text fields and the terminal keep Cut, Copy and Paste. PDF files and the preview of an HTML file still show the browser's menu.
