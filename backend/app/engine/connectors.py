@@ -361,6 +361,20 @@ class _Manager:
         if entry and self._loop:
             asyncio.run_coroutine_threadsafe(self._close(entry[1]), self._loop)
 
+    def close_all(self) -> None:
+        with self._lock:
+            loop, self._loop = self._loop, None
+        if loop is None:
+            return
+        for cid in list(self._sessions):
+            entry = self._sessions.pop(cid, None)
+            if entry:
+                try:
+                    asyncio.run_coroutine_threadsafe(self._close(entry[1]), loop).result(5)
+                except Exception:
+                    pass
+        loop.call_soon_threadsafe(loop.stop)
+
     async def _close(self, stack: AsyncExitStack) -> None:
         try:
             await stack.aclose()
