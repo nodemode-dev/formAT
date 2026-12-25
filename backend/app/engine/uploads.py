@@ -60,13 +60,13 @@ def _unzip(path: Path, dest: Path) -> dict:
             base = dest.resolve()
             for info in infos:
                 target = (dest / info.filename).resolve()
-                if not str(target).startswith(str(base)):
+                if base not in target.parents:
                     continue
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with zf.open(info) as src, open(target, "wb") as out:
                     shutil.copyfileobj(src, out)
         return {"unzipped": str(dest), "entries": len(infos)}
-    except zipfile.BadZipFile:
+    except (zipfile.BadZipFile, OSError):
         return {"unzipped": None, "entries": 0, "error": "not a readable zip"}
 
 
