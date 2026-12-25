@@ -1,5 +1,6 @@
 import base64
 import logging
+import shutil
 from pathlib import Path
 
 from app.engine import uploads
@@ -22,6 +23,29 @@ def _read_text(path: Path, limit: int) -> tuple[str, bool]:
 def _fence(name: str, text: str) -> str:
     ticks = "````" if "```" in text else "```"
     return f"{ticks}{name}\n{text}\n{ticks}"
+
+
+def _in_chat_folder(meta: dict, chat_folder: str | None) -> str | None:
+    if not chat_folder:
+        return None
+    base = Path(chat_folder).resolve()
+    rel = Path("attachments") / meta["id"] / meta["name"]
+    target = base / rel
+    try:
+        # A chat's tools can plant a link here; never write through one.
+        if target.resolve() != target:
+            return None
+        if not target.is_file():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                shutil.copyfile(meta["path"], target)
+            except OSError:
+                target.unlink(missing_ok=True)
+                raise
+    except OSError as exc:
+        log.warning("could not put %s in the chat folder: %s", meta["name"], exc)
+        return None
+    return rel.as_posix()
 
 
 def comment_blocks(comments: list | None) -> list[dict]:
@@ -79,7 +103,7 @@ def remote_id(meta: dict, provider) -> str | None:
     return rid
 
 
-def blocks_for(file_id: str, model: dict, accepts, provider=None) -> list[dict]:
+def blocks_for(file_id: str, model: dict, accepts, provider=None, chat_folder: str | None = None) -> list[dict]:
     meta = uploads.get(file_id)
     if meta is None:
         return [{"type": "text", "text": f"[Attachment {file_id} is no longer available]"}]
@@ -101,4 +125,6 @@ def blocks_for(file_id: str, model: dict, accepts, provider=None) -> list[dict]:
         return [{"type": "text", "text": f"Attached file {name}:\n\n" + _fence(name, text) + ("\n[truncated]" if cut else "")}]
     if kind == "zip":
         return _zip_blocks(meta)
-    return [{"type": "text", "text": f"[Attached {kind} file {name} ({meta['size']} bytes), saved in the workspace at {path}. Its contents are not sent inline.]"}]
+    rel = _in_chat_folder(meta, chat_folder)
+    where = f"saved in this chat's folder at {rel}. Its contents are not sent inline." if rel else "not sent inline and not available to your tools."
+    return [{"type": "text", "text": f"[Attached {kind} file {name} ({meta['size']} bytes), {where}]"}]
