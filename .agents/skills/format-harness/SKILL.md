@@ -53,7 +53,7 @@ These come from the owner and hold for every change. The reasons matter, because
 - **Near-zero comments.** Rationale goes in `frontend/HASHOUT_LOG.md` or `backend/HASHOUT_LOG.md`, in the same change. Read the log for a side before editing it.
 - **Tests only as the family plan names them.** `backend/tests` holds the suite FAMILY_TEST_PLAN names (it observes Format and changes none of its shapes) and CI runs it; add no other test files. Other verification is by running the app (scratch scripts outside the repo, the mock API).
 - **Engine first.** A feature is a command; the window, CLI and MCP only dispatch it.
-- **Versions `v*.*.*`, Conventional Commits** as `nodemode-ai` with no session trailers (see `release-keeper`).
+- **Versions `v*.*.*`, Conventional Commits** with no session trailers (see `release-keeper`). nodemode-ai's own work is committed as `nodemode-ai`; working for a contributor, commit under the contributor's own name and GitHub email, and never re-author, re-sign, squash or rebase anyone else's commits.
 
 ## Using Format from here
 

@@ -23,7 +23,7 @@ main ────●──────────●─────────
 ## Workflow
 
 1. `git switch main && git pull`, then `git switch -c fix/<short-name>`.
-2. Commit with Conventional Commits (`feat(engine)`, `feat(window)`, `fix(...)`, `docs`, `chore(release)`), one author and committer, `nodemode-ai <mackin@nodemode.ai>`, no trailers, no emoji.
+2. Commit with Conventional Commits (`feat(engine)`, `feat(window)`, `fix(...)`, `docs`, `chore(release)`), no trailers, no emoji. nodemode-ai's own work has one author and committer, `nodemode-ai <mackin@nodemode.ai>`; a contributor, and any chat or agent working for one, commits under the contributor's own name and GitHub email, and nobody else's commits are re-authored, re-signed, squashed or rebased.
 3. Push and open a pull request into main.
 4. Merge with a **merge commit**. Do not squash or rebase.
 5. Delete the branch.
