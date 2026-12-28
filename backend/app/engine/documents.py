@@ -59,10 +59,16 @@ def _check(kind: str, content: str) -> None:
 def merge(kind: str, old: str, section: str, content: str) -> str:
     if kind == "doc":
         parts = split_doc(old)
-        want = section.strip().lower()
+        want = heading(section).lower()
         for i, p in enumerate(parts):
             if heading(p).lower() == want:
-                parts[i] = content.strip("\n")
+                body = content.strip("\n")
+                title = p.split("\n", 1)[0]
+                if title.startswith("#") and not body.startswith(title.split(" ", 1)[0] + " "):
+                    first, _, rest = body.partition("\n")
+                    same = first.lstrip().startswith("#") and heading(first).lower() == want
+                    body = f"{title}\n{rest}".rstrip("\n") if same else f"{title}\n\n{body}"
+                parts[i] = body
                 return "\n\n".join(parts) + "\n"
         return "\n\n".join(parts + [content.strip("\n")]) + "\n"
     if kind == "deck":
@@ -70,7 +76,7 @@ def merge(kind: str, old: str, section: str, content: str) -> str:
         try:
             n = int(section)
         except ValueError:
-            n = next((i + 1 for i, p in enumerate(parts) if heading(p).lower() == section.strip().lower()), len(parts) + 1)
+            n = next((i + 1 for i, p in enumerate(parts) if heading(p).lower() == heading(section).lower()), len(parts) + 1)
         if 1 <= n <= len(parts):
             parts[n - 1] = content.strip("\n")
         else:
@@ -262,10 +268,8 @@ def _xlsx(text: str) -> bytes:
     for i, r in enumerate(rows(text)):
         vals = []
         for v in r:
-            try:
-                vals.append(float(v) if re.fullmatch(r"-?\d+(\.\d+)?", v.strip()) else v)
-            except ValueError:
-                vals.append(v)
+            m = re.fullmatch(r"-?(0|[1-9]\d{0,14})(\.\d+)?", v.strip())
+            vals.append(v if not m else float(v) if m.group(2) else int(v))
         ws.append(vals)
         if i == 0:
             for cell in ws[1]:

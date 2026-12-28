@@ -70,7 +70,7 @@ def library(pid: str) -> dict:
         for a in artifacts.list_(c["id"]):
             made.append({"kind": "artifact", "id": a["id"], "title": a["title"], "artifactKind": a["kind"], "chatId": c["id"], "chatTitle": c["title"], "updated": a["updated"]})
         root = tools.workspace(c["id"])
-        for f in sorted(root.rglob("*"))[:200] if root.is_dir() else []:
+        for f in sorted(p for p in root.rglob("*") if not uploads.is_copy(p.relative_to(root)))[:200] if root.is_dir() else []:
             if f.is_file() and not any(part.startswith(".") for part in f.relative_to(root).parts):
                 made.append({"kind": "file", "path": str(f.relative_to(root)), "title": f.name, "size": f.stat().st_size, "chatId": c["id"], "chatTitle": c["title"], "updated": f.stat().st_mtime})
     made.sort(key=lambda m: -m["updated"])

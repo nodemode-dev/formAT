@@ -73,7 +73,7 @@ def _assistant_block(b: dict) -> dict | None:
     return {k: v for k, v in b.items() if v is not None and not (k == "citations" and not v)}
 
 
-def api_messages(history: list[dict], model: dict, accepts, provider=None) -> list[dict]:
+def api_messages(history: list[dict], model: dict, accepts, provider=None, chat_folder: str | None = None) -> list[dict]:
     out: list[dict] = []
 
     def push(role: str, blocks: list[dict]) -> None:
@@ -109,7 +109,7 @@ def api_messages(history: list[dict], model: dict, accepts, provider=None) -> li
             continue
         blocks: list[dict] = []
         for fid in (m.get("meta") or {}).get("attachments", []):
-            blocks.extend(content.blocks_for(fid, model, accepts, provider))
+            blocks.extend(content.blocks_for(fid, model, accepts, provider, chat_folder))
         blocks.extend(content.comment_blocks((m.get("meta") or {}).get("comments")))
         blocks.extend(skills.invocation_blocks("\n".join(b.get("text") or "" for b in m["content"] if b.get("type") == "text"), names))
         for b in m["content"]:
@@ -120,7 +120,7 @@ def api_messages(history: list[dict], model: dict, accepts, provider=None) -> li
     return out
 
 
-def project_blocks(project: dict | None, model: dict, accepts, provider=None) -> list[dict]:
+def project_blocks(project: dict | None, model: dict, accepts, provider=None, chat_folder: str | None = None) -> list[dict]:
     if not project or not project.get("files"):
         return []
     from app.engine import knowledge, uploads
@@ -130,7 +130,7 @@ def project_blocks(project: dict | None, model: dict, accepts, provider=None) ->
         names = [(uploads.get(f) or {}).get("name") or f for f in project["files"] if f not in whole]
         blocks.append({"type": "text", "text": f"The project's {len(names)} text files are too many to attach; search them with project_search. They are: " + ", ".join(names[:200])})
     for fid in whole:
-        blocks.extend(content.blocks_for(fid, model, accepts, provider))
+        blocks.extend(content.blocks_for(fid, model, accepts, provider, chat_folder))
     return blocks
 
 
@@ -138,8 +138,9 @@ def build(history: list[dict], model: dict, settings: dict, account: dict, accep
           project: dict | None = None) -> dict:
     effort = _effort(model, settings.get("effort", "medium"))
     max_tokens = _max_tokens(model, effort)
-    messages = api_messages(history, model, accepts, provider)
-    knowledge = project_blocks(project, model, accepts, provider)
+    reachable = chat_folder if any(t.get("name") in ("read", "bash") for t in tools or []) else None
+    messages = api_messages(history, model, accepts, provider, reachable)
+    knowledge = project_blocks(project, model, accepts, provider, reachable)
     first = next((m for m in messages if m["role"] == "user" and not any(b.get("type") == "tool_result" for b in m["content"])), None)
     if knowledge and first is not None:
         first["content"] = knowledge + first["content"]

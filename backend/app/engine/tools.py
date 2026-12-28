@@ -85,10 +85,10 @@ def search_chats(conversation_id: str, query: str, limit: int = 5) -> str:
     here = store.row("SELECT project_id FROM conversations WHERE id = ?", (conversation_id,)) or {}
     scope = "c.project_id = ?" if here.get("project_id") else "c.project_id IS NULL"
     args: list = [here["project_id"]] if here.get("project_id") else []
-    like = " AND ".join("m.content LIKE ?" for _ in words)
+    like = " AND ".join("m.content LIKE ? ESCAPE '\\'" for _ in words)
     rows = store.rows(f"SELECT c.id, c.title, c.updated, m.content FROM messages m JOIN conversations c ON c.id = m.conversation_id "
                       f"WHERE c.incognito = 0 AND c.memory_off = 0 AND c.demo IS NULL AND c.id != ? AND {scope} AND {like} ORDER BY c.updated DESC LIMIT 200",
-                      tuple([conversation_id, *args, *(f"%{w}%" for w in words)]))
+                      tuple([conversation_id, *args, *("%" + w.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%" for w in words)]))
     found: dict[str, dict] = {}
     for r in rows:
         hit = found.setdefault(r["id"], {"title": r["title"], "updated": r["updated"], "lines": []})

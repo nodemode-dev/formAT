@@ -291,7 +291,7 @@ fn main() {
         .manage(Backend(Mutex::new(None)))
         .invoke_handler(tauri::generate_handler![reveal::app_ready, desktop_entry_status, desktop_entry_set, ui_scale::ui_scale_get, ui_scale::ui_scale_set, titlebar::titlebar_get, titlebar::titlebar_set, window_store::window_store_set, windows::open_chat_window, windows::open_app_window])
         .on_page_load(|webview, _payload| {
-            if webview.label() == "main" {
+            if webview.label() != "splash" {
                 ui_scale::apply(webview);
             }
         })

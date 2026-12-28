@@ -39,7 +39,7 @@ Pick, paste, or drag files onto the chat. Images and PDFs go to Claude as such, 
 
 ## Working in a chat
 
-- **Edit, branches, retry**: edit a sent message to branch the chat; retry a reply.
+- **Edit, branches, retry**: edit a sent message to branch the chat; retry the newest reply.
 - **Tabs**: every chat you open gets a tab. **Window, New Chat Tab** (Mod+T), **Close Chat Tab** (Mod+W), Ctrl+Tab and Ctrl+Shift+Tab to move, Mod+1 to Mod+9 to jump.
 - **Find in Page** (Mod+F): Enter and Shift+Enter step through matches.
 - **Search chats**: the palette (Mod+K) searches chats too.

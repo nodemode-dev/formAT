@@ -196,7 +196,7 @@ def _run(conversation_id: str, mid: str, model: dict, settings: dict, cancel: th
         message = update(mid, blocks, meta)
         if not compact_next:
             RUNS.pop(conversation_id, None)
-        events.publish("message.completed", message=message)
+        events.publish("message.completed", message={"conversation_id": conversation_id} | message)
         if compact_next:
             try:
                 _compact(conversation_id, model, settings, provider, cancel)
@@ -303,7 +303,10 @@ def _call_tool(conversation_id: str, mid: str, call: dict, live: list[dict], can
         if answer == "always" and not (name.startswith("mcp__") and connectors.allow_by_name(name)):
             allowed = list(current().get("toolAllow") or [])
             if name not in allowed:
-                set_setting("toolAllow", allowed + [name])
+                try:
+                    set_setting("toolAllow", allowed + [name])
+                except Exception:
+                    log.warning("could not save the always allow choice for %s", name, exc_info=True)
         elif answer != "allow":
             return result(f"The person declined this {name} call. Do not retry it the same way; say what you would have done instead.", True, "denied")
     _set_status(conversation_id, mid, meta, tid, "running")

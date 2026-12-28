@@ -569,4 +569,4 @@ def run(conversation_id: str, mid: str, model: dict, settings: dict, cancel: thr
         chat._close_open_calls(blocks, meta)
         message = update(mid, blocks, meta)
         chat.RUNS.pop(conversation_id, None)
-        events.publish("message.completed", message=message)
+        events.publish("message.completed", message={"conversation_id": conversation_id} | message)

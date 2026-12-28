@@ -1,5 +1,7 @@
 import base64
 import logging
+import os
+import shutil
 from pathlib import Path
 
 from app.engine import uploads
@@ -24,6 +26,38 @@ def _fence(name: str, text: str) -> str:
     return f"{ticks}{name}\n{text}\n{ticks}"
 
 
+def _in_chat_folder(meta: dict, chat_folder: str | None, tree: Path | None = None) -> str | None:
+    if not chat_folder or not Path(chat_folder).is_dir():
+        return None
+    base = Path(chat_folder).resolve()
+    rel = Path(uploads.COPIES) / meta["id"] / ("unzipped" if tree else meta["name"])
+    target = base / rel
+    try:
+        # A chat's tools can plant a link here; never write through one.
+        if target.resolve() != target:
+            return None
+        if not (target.is_dir() if tree else target.is_file()):
+            part = Path(meta["path"]).with_name(f"copying-{base.name}")
+            try:
+                if tree:
+                    shutil.rmtree(part, ignore_errors=True)
+                    shutil.copytree(tree, part)
+                else:
+                    shutil.copyfile(meta["path"], part)
+                for folder in (target.parent.parent, target.parent):
+                    folder.mkdir(exist_ok=True)
+                os.replace(part, target)
+            finally:
+                if tree:
+                    shutil.rmtree(part, ignore_errors=True)
+                else:
+                    part.unlink(missing_ok=True)
+    except OSError as exc:
+        log.warning("could not put %s in the chat folder: %s", meta["name"], exc)
+        return None
+    return rel.as_posix()
+
+
 def comment_blocks(comments: list | None) -> list[dict]:
     if not comments:
         return []
@@ -40,18 +74,20 @@ def comment_blocks(comments: list | None) -> list[dict]:
     return [{"type": "text", "text": "\n\n".join(parts)}]
 
 
-def _zip_blocks(meta: dict) -> list[dict]:
+def _zip_blocks(meta: dict, chat_folder: str | None = None) -> list[dict]:
     dest = meta.get("unzipped")
     if not dest:
         return [{"type": "text", "text": f"[Attached zip {meta['name']} could not be opened: {meta.get('error', 'unknown error')}]"}]
     root = Path(dest)
     files = sorted(p for p in root.rglob("*") if p.is_file() and not (set(p.relative_to(root).parts) & SKIP_DIRS))
     tree = "\n".join(str(p.relative_to(root)) for p in files[:1500])
-    parts = [f"Attached zip {meta['name']}: {meta.get('entries', len(files))} files, unpacked in the workspace at {dest}.\n\nFile list:\n{tree}"]
+    rel = _in_chat_folder(meta, chat_folder, root)
+    where = f"unpacked in this chat's folder at {rel}" if rel else "unpacked, but not available to your tools"
+    parts = [f"Attached zip {meta['name']}: {meta.get('entries', len(files))} files, {where}.\n\nFile list:\n{tree}"]
     budget = ZIP_TEXT_LIMIT
     for p in files:
         if budget <= 0:
-            parts.append("[More files are in the workspace folder; the inline budget is used up.]")
+            parts.append(f"[More files are in {rel}; the inline budget is used up.]" if rel else "[The other files are not shown; the inline budget is used up.]")
             break
         if uploads.kind_of(p.name, "") != "text":
             continue
@@ -79,7 +115,7 @@ def remote_id(meta: dict, provider) -> str | None:
     return rid
 
 
-def blocks_for(file_id: str, model: dict, accepts, provider=None) -> list[dict]:
+def blocks_for(file_id: str, model: dict, accepts, provider=None, chat_folder: str | None = None) -> list[dict]:
     meta = uploads.get(file_id)
     if meta is None:
         return [{"type": "text", "text": f"[Attachment {file_id} is no longer available]"}]
@@ -100,5 +136,7 @@ def blocks_for(file_id: str, model: dict, accepts, provider=None) -> list[dict]:
         text, cut = _read_text(path, TEXT_LIMIT)
         return [{"type": "text", "text": f"Attached file {name}:\n\n" + _fence(name, text) + ("\n[truncated]" if cut else "")}]
     if kind == "zip":
-        return _zip_blocks(meta)
-    return [{"type": "text", "text": f"[Attached {kind} file {name} ({meta['size']} bytes), saved in the workspace at {path}. Its contents are not sent inline.]"}]
+        return _zip_blocks(meta, chat_folder)
+    rel = _in_chat_folder(meta, chat_folder)
+    where = f"saved in this chat's folder at {rel}. Its contents are not sent inline." if rel else "not sent inline and not available to your tools."
+    return [{"type": "text", "text": f"[Attached {kind} file {name} ({meta['size']} bytes), {where}]"}]

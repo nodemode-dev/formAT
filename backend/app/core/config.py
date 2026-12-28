@@ -72,6 +72,9 @@ def dist_dir() -> Path | None:
 
 
 def cors_origins() -> list[str]:
+    import sys
+    if getattr(sys, "frozen", False):
+        return []
     return [f"http://localhost:{FRONTEND_PORT}", f"http://127.0.0.1:{FRONTEND_PORT}",
             f"http://localhost:{FRONTEND_PORT + 1}", f"http://127.0.0.1:{FRONTEND_PORT + 1}",
             "tauri://localhost", "http://tauri.localhost"]
