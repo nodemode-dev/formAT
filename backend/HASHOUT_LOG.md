@@ -719,6 +719,22 @@ The owner's first macOS build stopped twice. Run from `setup/`, `desktop_build` 
 
 formcompiler builds the Windows release with `call .\format.bat desktop build %FORMCOMPILER_CONFIG_ARG%`, where the argument is `--config <file>` carrying the updater settings (createUpdaterArtifacts, pubkey, endpoints). `format.bat` used to call `setup\desktop_build.bat` with no arguments, so the Windows installer was built without updater artifacts and left out of `latest.json`. The `desktop` branch is now a label: anything but `build` runs `desktop_dev.bat`; `build` calls `desktop_build.bat %2` to `%9` (after the launcher's one `shift`, `%1` is `build`), and that script hands `%*` to `tauri.cmd build`. Eight slots cover `--config <file> --target <triple>` with room to spare. A label rather than a parenthesised block, because cmd expands `%2` inside a block when it parses it, and a `)` in a forwarded path would close the block. `goto :eof` keeps the build's errorlevel, so a failed build still fails the caller.
 
+### requirements_desktop.txt, setup/check_engine_libraries.py · dictation's engine without Intel's libraries
+- refers-to: backend/requirements_desktop.txt; setup/check_engine_libraries.py (file); setup/freeze_backend, setup/freeze_backend.bat
+- kind: rationale
+- logged: v0.48.2 · 2026-12-29
+
+ctranslate2's own wheels for x86_64 hold Intel's Math Kernel Library, and on Windows and Intel Macs Intel's OpenMP library, under Intel's own licences. formai-binaries builds the same source with oneDNN. The last line of `requirements_desktop.txt` is that release's own list: one line per system with the wheel's address, its SHA-256 and a marker for Python 3.12. pip refuses a file that does not match, and a published release there is never replaced. It stands in the desktop file only, so `./format install-voice` on someone's own computer still takes PyPI's wheel. A new engine means a new tag in that address.
+
+The freeze refuses an engine that holds a file named after Intel's libraries or their words, which catches a build with another Python, where the list's markers do not apply. `--collect-all ctranslate2` packs the wheel's licence texts too. Tried on Linux with pip and a stand-in for the release: it replaces PyPI's wheel, stays when the voice requirements are installed again, and stops when the checksum is wrong or the release is missing.
+
+### setup/vendor_av_dlls.py · FFmpeg's DLLs beside PyAV on Windows
+- refers-to: setup/vendor_av_dlls.py (file); setup/build_lgpl_av.bat (file); setup/freeze_backend.bat :: OPTIONAL
+- kind: rationale
+- logged: v0.48.2 · 2026-12-29
+
+Since Python 3.8 Windows does not look on PATH for the DLLs an extension module needs, so `import av`, and with it `import faster_whisper`, failed in `freeze_backend.bat`. Both lines that start with that import were passed over without a word: the check for GPL parts, and `--collect-all faster_whisper`. The 0.48.1 installer holds PyAV and FFmpeg but nothing of faster-whisper's data, so the voice detection model `transcribe(vad_filter=True)` loads is not there. FormCut's `vendor_av_dlls.py` puts the DLLs beside PyAV in the venv, and the freeze collects them from there. Seen in the published installer, not run on Windows.
+
 ### setup/build_lgpl_av.bat and setup/build_lgpl_ffmpeg_msys2 · the Windows FFmpeg build
 - refers-to: setup/build_lgpl_av.bat (file); setup/build_lgpl_ffmpeg_msys2 (file); NOTICE.md :: FFmpeg source paragraph
 - kind: rationale

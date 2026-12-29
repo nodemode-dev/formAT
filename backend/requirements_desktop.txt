@@ -1,3 +1,4 @@
 pyinstaller==6.22.3
 -r requirements_browser.txt
 -r requirements_voice.txt
+-r https://github.com/nodemode-dev/formai-binaries/releases/download/ctranslate2-4.9.2-1/requirements-ctranslate2.txt

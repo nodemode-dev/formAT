@@ -13,6 +13,8 @@ python -c "import playwright" >nul 2>nul && set "OPTIONAL=!OPTIONAL! --collect-a
 if "%LGPL_FFMPEG_PREFIX%"=="" set "LGPL_FFMPEG_PREFIX=%ROOT%\backend\.lgpl-ffmpeg"
 set "PATH=%LGPL_FFMPEG_PREFIX%\bin;%PATH%"
 python -c "import faster_whisper" >nul 2>nul && ( python "%ROOT%\setup\check_lgpl_av.py" "%LGPL_FFMPEG_PREFIX%" || ( echo [format] voice needs PyAV built against an LGPL FFmpeg, run setup\build_lgpl_av.bat & exit /b 1 ) )
+python "%ROOT%\setup\check_engine_libraries.py" || ( echo [format] dictation needs the engine without Intel's libraries, run .\format.bat install-desktop with Python 3.12 & exit /b 1 )
+python -c "import av" >nul 2>nul && set "OPTIONAL=!OPTIONAL! --collect-binaries av"
 python -c "import faster_whisper" >nul 2>nul && set "OPTIONAL=!OPTIONAL! --collect-all faster_whisper --collect-all ctranslate2 --collect-all onnxruntime --collect-all tokenizers"
 python -c "import winpty" >nul 2>nul && set "OPTIONAL=!OPTIONAL! --collect-all winpty"
 if not "%FORMAT_ENGINE_WINDOWED%"=="0" set "OPTIONAL=!OPTIONAL! --noconsole"

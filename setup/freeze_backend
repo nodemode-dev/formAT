@@ -11,6 +11,7 @@ optional=()
 ft_has playwright && optional+=(--collect-all playwright)
 if ft_has faster_whisper; then
   "$py" "$FORMAT_ROOT/setup/check_lgpl_av.py" "${LGPL_FFMPEG_PREFIX:-$FORMAT_ROOT/backend/.lgpl-ffmpeg}" || ft_die "voice needs PyAV built against an LGPL FFmpeg; run setup/build_lgpl_av"
+  "$py" "$FORMAT_ROOT/setup/check_engine_libraries.py" || ft_die "dictation needs the engine without Intel's libraries; run ./format install-desktop with Python 3.12"
   optional+=(--collect-all faster_whisper --collect-all ctranslate2 --collect-all onnxruntime --collect-all tokenizers)
 fi
 ft_has ptyprocess && optional+=(--collect-submodules ptyprocess)
