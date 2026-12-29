@@ -6,7 +6,7 @@ set "PY=%~1"
 if "%PY%"=="" set "PY=%ROOT%\backend\venv\Scripts\python.exe"
 set "FFMPEG_VERSION=8.0.3"
 set "FFMPEG_SHA256=6136812ea6d4e68bdba27e33c2a94382711cdf4f8602ffef056ff792bd6f9818"
-set "AV_VERSION=18.1.0"
+set "AV_VERSION=18.1.1"
 if "%LGPL_FFMPEG_PREFIX%"=="" set "LGPL_FFMPEG_PREFIX=%ROOT%\backend\.lgpl-ffmpeg"
 set "LGPL_FFMPEG_WORK=%ROOT%\backend\build\lgpl-ffmpeg"
 if "%MSYS2_ROOT%"=="" set "MSYS2_ROOT=C:\msys64"
@@ -36,5 +36,6 @@ set "LIB=%LGPL_FFMPEG_PREFIX%\lib;%LGPL_FFMPEG_PREFIX%\bin;%LIB%"
 set "PATH=%LGPL_FFMPEG_PREFIX%\bin;%PATH%"
 echo [lgpl-av] building PyAV %AV_VERSION% from source against it
 "%PY%" -m pip install --no-binary av --no-deps --force-reinstall --no-cache-dir "av==%AV_VERSION%" || exit /b 1
+"%PY%" "%HERE%vendor_av_dlls.py" "%LGPL_FFMPEG_PREFIX%" || exit /b 1
 "%PY%" "%HERE%check_lgpl_av.py" "%LGPL_FFMPEG_PREFIX%" || exit /b 1
 exit /b 0

@@ -177,7 +177,7 @@ def save_download(url: str, reveal: bool = True) -> dict:
 
     import httpx
 
-    from app.core import config
+    from app.core import config, window_key
     parts = urlsplit(url)
     if parts.scheme or parts.netloc or not parts.path.startswith("/api/"):
         raise CommandError("files.save_download: give a path on this engine that starts with /api/")
@@ -185,7 +185,7 @@ def save_download(url: str, reveal: bool = True) -> dict:
     folder = downloads_dir()
     folder.mkdir(parents=True, exist_ok=True)
     try:
-        with httpx.stream("GET", target_url, timeout=300) as r:
+        with httpx.stream("GET", target_url, headers={window_key.HEADER: window_key.KEY}, timeout=300) as r:
             if r.status_code != 200:
                 raise CommandError(f"files.save_download: the engine answered {r.status_code} for {parts.path}", r.status_code)
             name = _filename(r.headers.get("content-disposition", ""), os.path.basename(parts.path) or "download")

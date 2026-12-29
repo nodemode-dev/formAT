@@ -13,7 +13,11 @@
 - Fixed: searching chats for % or _ finds those characters.
 - Fixed: deleting a chat while its reply runs no longer crashes the reply.
 - Fixed: a chat opened in its own window keeps your interface size.
+- Fixed: dictation on this computer works in the Windows app. A file it needs was missing from the installer.
 - Changed: the packaged app no longer trusts the addresses used during development.
+- Changed: on Android the engine answers only FormAT's own window, and agents that have the agent key.
+- Changed: dictation decodes audio with PyAV 18.1.1. 18.1.0 was withdrawn by its authors over a memory fault.
+- Changed: the engine behind dictation no longer holds Intel's Math Kernel Library, which is under a licence of Intel's own. In a test on Linux it wrote the same words, took 15 to 25 percent longer and needed a third less memory.
 - Changed: local connector programs are closed when FormAT stops, and each address a plugin download is redirected to is checked like the first one.
 - Changed: the `toolAllow` and `toolDeny` settings need the new name of a connector tool whose name was cut at 64 characters or was the same as another's.
 - Not checked for this version: Windows, macOS, Android, the packaged app and the desktop windows.
