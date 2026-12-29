@@ -39,3 +39,15 @@ A download of an engine address is fetched by the app with the window key, stage
 kind: fix · logged: v0.44.1 · 2026-12-16
 
 In the first suite release run, 37 Android builds fetched the same Chaquopy runtime zip from Maven Central at once, and Maven Central answered 429 Too Many Requests, so FormAT's APK was not built. `target()` now tries Maven Central and then Google's mirror of it, which serves the identical file, and refuses either copy unless its SHA-256 matches the one pinned for Chaquopy's Python 3.13.16-0.
+
+## 7. The engine answers its own window only · v0.48.2 (backend/format_android.py `OwnWindowOnly`, MainActivity.kt `open`, backend/app/engine/cmd_files.py `save_download`)
+
+kind: change, Android only · logged: v0.48.2 · 2026-12-29
+
+Every app on a device can reach 127.0.0.1. Whatever is under `/api/` needs the window key, or the agent key an outside agent holds. The check wraps the whole app in the start file, so a route added later has it, and the desktop engine is untouched. `/api/connectors/oauth/callback` stays open: the browser opens it after a sign-in and it checks its own state.
+
+Pictures and downloads cannot carry a header. The shell sets the key as a cookie (HttpOnly, SameSite=Strict) before it loads the page, and the check takes it for GET and HEAD only; a change still needs the header. `files.save_download` fetches from its own engine and sends the key now.
+
+Known limit: an HTML file from a chat, shown in its sealed frame, has no origin and gets no cookie, so it cannot load the chat's pictures on Android.
+
+Run: the engine started through `format_android.start` on Linux, asked with and without the key, and the built window in Chrome with the cookie. No APK was built and no device was tried.

@@ -1,3 +1,4 @@
+import json
 import logging
 import os
 import socket
@@ -6,7 +7,34 @@ import time
 from pathlib import Path
 
 START_LIMIT = 90.0
+COOKIE = "format-window"
+OPEN = ("/api/connectors/oauth/callback",)
 _HELD: dict = {}
+
+
+class OwnWindowOnly:
+    """Every app on the device can reach 127.0.0.1, so what is under /api/ answers only the app's own window here:
+    the window key comes in its header, or for a read in the cookie the shell sets before the page loads."""
+
+    def __init__(self, app, window_key) -> None:
+        from starlette.requests import cookie_parser
+
+        self.app, self.window_key, self.cookies = app, window_key, cookie_parser
+
+    def admits(self, scope) -> bool:
+        path = "/" + str(scope.get("path", "")).lstrip("/")
+        if not path.startswith("/api/") or path in OPEN or self.window_key.is_window(scope) or self.window_key.is_agent(scope):
+            return True
+        cookies = self.cookies(self.window_key.header_of(scope, "cookie") or "")
+        return scope.get("method") in ("GET", "HEAD") and self.window_key.valid(cookies.get(COOKIE))
+
+    async def __call__(self, scope, receive, send) -> None:
+        if scope["type"] != "http" or self.admits(scope):
+            await self.app(scope, receive, send)
+            return
+        body = json.dumps({"detail": self.window_key.REFUSED}).encode("utf-8")
+        await send({"type": "http.response.start", "status": 403, "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode())]})
+        await send({"type": "http.response.body", "body": body})
 
 
 def _free_port() -> int:
@@ -61,7 +89,7 @@ def start(home: str, dist: str, notices: str, secrets_key) -> str:
 
     secrets.use_android_key(bytes(secrets_key))
 
-    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, loop="asyncio", http="h11", ws="wsproto",
+    server = uvicorn.Server(uvicorn.Config(OwnWindowOnly(app, window_key), host="127.0.0.1", port=port, loop="asyncio", http="h11", ws="wsproto",
                                            lifespan="on", log_level="info", access_log=False))
     failure: list[BaseException] = []
 
