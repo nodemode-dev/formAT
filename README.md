@@ -104,6 +104,21 @@
 - **Providers:** Claude through your Anthropic key, or OpenCode, OpenCode Go, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio and your own OpenAI-compatible service, set in Settings, Providers.
 - **Tested:** engine tests (the local guard, commands, approvals, chat tree, artifacts, the devices gate, MCP, migrations, versions, release profiles) and a window smoke that loads the built window with no error and no layout shift.
 
+<!-- formbench:start -->
+## FormBench
+
+<p>
+  <a href="https://formai.tools/benchmarks/format/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://formai.tools/benchmarks/format/score-dark.svg">
+      <img src="https://formai.tools/benchmarks/format/score.svg" alt="FormAT's current FormBench scores: Parity and Beyond" width="720">
+    </picture>
+  </a>
+</p>
+
+How FormAT compares with what it replaces and with its open rivals, check by check: [formai.tools/benchmarks/format](https://formai.tools/benchmarks/format/). The picture always shows the newest scores.
+<!-- formbench:end -->
+
 ## Download
 
 | Platform | Download | Release |
