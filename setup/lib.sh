@@ -28,8 +28,9 @@ ft_os() {
   esac
 }
 ft_python() {
-  local c
-  for c in python3.14 python3.13 python3.12 python3; do
+  local c tries="python3.14 python3.13 python3.12 python3"
+  if [ "$(uname -m)" = x86_64 ]; then tries="python3.12 $tries"; fi
+  for c in $tries; do
     if command -v "$c" >/dev/null 2>&1 && "$c" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 12) else 1)' 2>/dev/null; then
       echo "$c"
       return 0

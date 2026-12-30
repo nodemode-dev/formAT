@@ -19,7 +19,7 @@ work="$(cygpath -u "$LGPL_FFMPEG_WORK")"
 mkdir -p "$work"
 cd "$work"
 f="ffmpeg-$FFMPEG_VERSION.tar.xz"
-[ -f "$f" ] || curl -fL --retry 3 -o "$f" "https://ffmpeg.org/releases/$f"
+[ -f "$f" ] || curl -fL --retry 8 -o "$f" "https://ffmpeg.org/releases/$f"
 sum="$(sha256sum "$f" | cut -d' ' -f1)"
 [ "$sum" = "$FFMPEG_SHA256" ] || { rm -f "$f"; say "checksum mismatch for $f"; exit 1; }
 rm -rf src
