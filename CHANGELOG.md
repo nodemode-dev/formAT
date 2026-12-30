@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.48.3 · 2026-12-29
+
+- Fixed: the desktop app builds on an Intel Mac that has a newer Python beside 3.12. On Intel and AMD processors the install scripts take Python 3.12 when it is there, the one dictation's engine is made for.
+
 ## 0.48.2 · 2026-12-25
 
 - Fixed: choosing Always allow when Claude adds a plugin or saves a skill no longer ends the reply.
