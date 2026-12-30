@@ -14,7 +14,7 @@ jobs="$(getconf _NPROCESSORS_ONLN 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null |
 if [ ! -f "$prefix/lib/pkgconfig/libavcodec.pc" ]; then
   mkdir -p "$work"
   tarball="$work/ffmpeg-$FFMPEG_VERSION.tar.xz"
-  [ -f "$tarball" ] || curl -fL --retry 3 -o "$tarball" "https://ffmpeg.org/releases/ffmpeg-$FFMPEG_VERSION.tar.xz"
+  [ -f "$tarball" ] || curl -fL --retry 8 -o "$tarball" "https://ffmpeg.org/releases/ffmpeg-$FFMPEG_VERSION.tar.xz"
   sum="$( (sha256sum "$tarball" 2>/dev/null || shasum -a 256 "$tarball") | cut -d' ' -f1)"
   [ "$sum" = "$FFMPEG_SHA256" ] || { say "checksum mismatch for $tarball"; exit 1; }
   rm -rf "$work/src" && mkdir -p "$work/src"
