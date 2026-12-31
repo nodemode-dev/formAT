@@ -301,6 +301,7 @@ Checked against Codex 0.180.0's `codex app-server` with a stand-in for the Respo
 - `approvalsReviewer: "user"` is always sent. Codex's own default is a reviewer that is a model, which would answer in the person's place.
 - A command that asks to leave the sandbox without a reason looks like any other command. So when commands run without asking (Allow all, or bash always allowed) the approval policy is `never`, and Codex itself refuses to leave the sandbox. Ask uses `untrusted` and shows every command as a card. Plan uses `untrusted` and FormAT refuses what changes anything.
 - The permission profile `format` extends Codex's workspace one and holds even when the person's settings say `danger-full-access`. Codex drops a read rule nested inside a denied folder, so `hidden` denies the siblings on the way down to the uploads and skills instead of the whole home folder. Symlinks are left out, because Codex stops on a deny rule that is one, and a name with `*?[]{}` becomes a pattern with `?`, so it is still covered.
+- Without a connection Codex tries again without end and says so only in `error` messages with `willRetry`. After `GIVE_UP` seconds of nothing else, at its next such message (about 90 seconds in all), the reply ends with a sentence. Any step in between starts the count again.
 - Codex summarizes long chats itself, so `chat.compact` refuses for this route.
 
 ### app/engine/antigravity_chat.py · answering through Antigravity
@@ -313,6 +314,7 @@ Checked against Antigravity 1.6.6's `agy acp` with a stand-in for the Gemini API
 - `authenticate` is never sent: it would start a sign-in nobody can see. Signed out arrives as error -32000 and becomes a sentence that says where to sign in.
 - The instructions go in `_meta.antigravity.systemPrompt.append`, the only form that took effect.
 - Antigravity ends its turn when a step is refused. `ask_once` sends the refusal back as the next message, at most 12 times, so Deny and Plan end in an answer as on the other routes.
+- Without a connection it gives up after about two minutes with a line of text and an ordinary end, so `ask_once` recognises that line and marks the reply as failed.
 - `--sandbox` gives commands no network. On Linux it also keeps them from writing in the chat's folder, whatever its documentation says. A command with BypassSandbox always shows a card.
 - Two things never reach FormAT as a question: writes to the system's temporary folder, and web searches. `webTools` therefore has no effect here, which Settings says.
 

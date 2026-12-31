@@ -299,6 +299,8 @@ def ask_once(rpc: Rpc, turn: Turn, given: list[dict]) -> bool:
     last = next((b for b in reversed(reply.blocks) if b.get("type") == "text"), {}).get("text") or ""
     if last.lstrip().startswith("\u26a0 agent executor error"):
         raise providers.ProviderError(last.split("error:", 1)[-1].strip()[:600])
+    if last.lstrip().startswith("\u26a0 There was a network issue"):
+        raise providers.ProviderError("Antigravity cannot reach its server; check the network, then use Retry")
     return True
 
 

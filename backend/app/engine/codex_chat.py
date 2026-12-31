@@ -17,6 +17,7 @@ VIA = "codex"
 PROFILE = "format"
 PATTERN = re.compile(r"[*?\[\]{}]")
 SIGN_IN = "Codex is not signed in: open Terminal, Codex, sign in there once, then send again"
+GIVE_UP = 60
 CLIENT = {"clientInfo": {"name": "format", "title": "FormAT", "version": config.VERSION}, "capabilities": {"experimentalApi": True}}
 
 
@@ -141,6 +142,8 @@ class Turn:
         self.asking: list[threading.Thread] = []
         self.answers: list[str] = []
         self.error: dict | None = None
+        self.waiting: float | None = None
+        self.lost = False
         self.tasks = 0
 
     def heard(self, message: dict) -> None:
@@ -173,8 +176,13 @@ class Turn:
             r.meta["usage"] = usage_of(usage.get("last") or {})
             if usage.get("modelContextWindow"):
                 r.meta["contextWindow"] = usage["modelContextWindow"]
-        elif method == "error" and not params.get("willRetry"):
+        elif method == "error":
             self.error = params.get("error") or {}
+            if params.get("willRetry"):
+                self.waiting = self.waiting or time.monotonic()
+                self.lost = time.monotonic() - self.waiting > GIVE_UP
+        if method.startswith("item/"):
+            self.waiting = None
 
     def plan(self, steps: list[dict]) -> None:
         names = {"inProgress": "in_progress"}
@@ -320,7 +328,7 @@ class Turn:
             rpc.refuse(request_id, f"FormAT does not offer {method}")
 
     def ended(self, message: dict) -> bool:
-        return message.get("method") == "turn/completed" and (message.get("params") or {}).get("threadId") == self.thread
+        return self.lost or message.get("method") == "turn/completed" and (message.get("params") or {}).get("threadId") == self.thread
 
 
 def failure(error: dict) -> str:
@@ -378,6 +386,8 @@ def run(conversation_id: str, mid: str, model: dict, settings: dict, cancel: thr
                 except providers.ProviderError:
                     pass
                 break
+            if turn.lost:
+                raise providers.ProviderError("Codex cannot reach its server; check the network, then use Retry")
             state = ended["params"].get("turn") or {}
             if state.get("status") == "failed":
                 raise providers.ProviderError(failure(state.get("error") or turn.error or {}))
