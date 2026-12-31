@@ -46,7 +46,7 @@ import { Mood } from './weather/mood';
 
 type Layout = 'sidebar' | 'panel' | 'term';
 const PREF: Record<Layout, string> = { sidebar: 'format.sidebar', panel: 'format.panel', term: 'format.terminal' };
-const SETTINGS: Record<'account' | 'appearance' | 'keys' | 'providers' | 'about', SettingsSection> = { account: 'Account', appearance: 'Appearance', keys: 'API keys', providers: 'Providers', about: 'About' };
+const SETTINGS: Record<'account' | 'appearance' | 'agent' | 'keys' | 'providers' | 'about', SettingsSection> = { account: 'Account', appearance: 'Appearance', agent: 'Agent', keys: 'API keys', providers: 'Providers', about: 'About' };
 
 export class App {
   readonly state = new AppState();
@@ -126,6 +126,7 @@ export class App {
       isRunning: () => !!this.state.activeId && this.state.running.has(this.state.activeId),
       openCustomize: () => this.setView('customize'),
       openKeys: () => this.openSettings('keys'),
+      openAgent: () => this.openSettings('agent'),
       checkModels: (fresh) => this.loadModels(fresh).catch(() => undefined),
     });
     this.chat = new ChatView(this.state, this.composer, {
@@ -178,11 +179,22 @@ export class App {
     this.state.on('active', () => this.updateContext());
     this.state.on('settings', () => this.updateContext());
     this.prefs = new PrefsWindow('Settings');
-    this.settingsView = new SettingsView(this.state, this.prefs, this.memoryPanel.root, () => void this.loadModels().catch(() => undefined));
+    this.settingsView = new SettingsView(this.state, this.prefs, this.memoryPanel.root, () => void this.loadModels().catch(() => undefined), {
+      terminal: (engine, install) => { this.prefs.close(); this.agentTab(engine === 'claude-code' ? 'claude' : engine, install); },
+      research: () => this.composer.researchOn,
+      setResearch: (on) => this.composer.setResearch(on, false),
+      checkModels: (fresh) => this.loadModels(fresh).catch(() => undefined),
+      checkKeys: async () => {
+        this.state.keys = await run<Record<string, KeyStatus>>('keys.status');
+        this.state.emit('keys');
+        this.state.emit('settings');
+      },
+    });
     const panel = new SidePanel(() => this.toggle('panel', false), (p) => this.openFiles(p));
     this.panel = panel;
     this.state.on('active', () => this.refreshOutputs());
-    this.dock = new TerminalDock(() => this.toggle('term', false), (e) => this.menus.commands.forEvent(e)?.id === 'toggle-terminal', () => this.openSettings('providers'));
+    this.dock = new TerminalDock(() => this.toggle('term', false), (e) => this.menus.commands.forEvent(e)?.id === 'toggle-terminal', () => this.openSettings('providers'),
+      () => { const engine = this.state.settings.chatEngine; return engine === 'codex' || engine === 'antigravity' ? engine : 'claude'; });
     this.palette = new Palette(this.state, () => [
       { label: 'New chat', icon: 'plus', hint: this.menus.keyLabel('new-chat'), run: () => this.newChat() },
       { label: 'Toggle sidebar', icon: 'sidebar', hint: this.menus.keyLabel('toggle-sidebar'), run: () => this.toggle('sidebar') },
@@ -194,6 +206,7 @@ export class App {
       { label: 'Background work', icon: 'activity', run: () => this.background.toggle(q(this.shell, '.ft-bg-toggle')) },
       { label: 'Files in this chat', icon: 'folder', run: () => this.toggleFiles() },
       { label: 'Browser', icon: 'globe', run: () => this.toggleBrowser() },
+      { label: 'Choose who answers: Claude Code, Codex or Antigravity', icon: 'terminal', run: () => this.openSettings('agent') },
       { label: 'API keys', icon: 'key', run: () => this.openSettings('keys') },
       { label: 'Keyboard shortcuts', icon: 'customize', hint: this.menus.keyLabel('shortcuts'), run: () => this.shortcuts() },
       { label: 'Summarize earlier messages', icon: 'compress', run: () => this.compactNow() },
@@ -409,7 +422,7 @@ export class App {
     const last = [...this.state.messages].reverse().find((m) => m.role === 'assistant' && m.meta?.usage);
     const u = (last?.meta?.usage ?? {}) as Record<string, number | null>;
     const used = ['input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens', 'output_tokens'].reduce((a, k) => a + (Number(u[k]) || 0), 0);
-    const windowSize = this.state.models.find((m) => m.id === (last?.meta?.model ?? this.state.settings.model))?.contextWindow ?? 0;
+    const windowSize = last?.meta?.contextWindow ?? this.state.models.find((m) => m.id === (last?.meta?.model ?? this.state.settings.model))?.contextWindow ?? 0;
     if (!used || !windowSize) { this.composer.setContext('', '', false); return; }
     const pct = Math.max(1, Math.round((100 * used) / windowSize));
     this.composer.setContext(`${pct}% context`, `${used.toLocaleString()} of ${windowSize.toLocaleString()} tokens used by the last turn`, pct >= 80);
@@ -431,6 +444,7 @@ export class App {
   openSettings(section?: keyof typeof SETTINGS): void {
     closeMenus();
     this.prefs.show(section ? SETTINGS[section] : undefined);
+    this.settingsView.shown();
   }
 
   private pickWeather(choice: Choice): void {

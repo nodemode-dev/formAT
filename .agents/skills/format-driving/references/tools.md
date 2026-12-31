@@ -705,7 +705,7 @@ Whether the built-in browser is installed and open, and its current page (url, t
 
 ### get_claude_code_status
 
-Whether the Claude Code CLI is installed (its path and version) and which engine answers chats now: api (the Anthropic API key) or claude-code (the person's own Claude Code sign-in). programs says the same for each agent program FormAT looks for: claude, codex, cursor, antigravity and grok (finding is runs, broken or missing; said is the sentence to show). sandbox says whether Claude Code's own sandbox is on for its commands here (sandboxed, the host names they may reach from setting claudeCodeDomains, and note, the sentence to show). Use when chats run without an API key, to see whether Claude Code is installed and whether it or the API key answers.
+Whether the Claude Code CLI is installed (its path and version) and which engine answers chats now: api (the Anthropic API key), or claude-code, codex or antigravity (that program, with the person's own sign-in there). programs says the same for each agent program FormAT looks for: claude, codex, cursor, antigravity and grok (finding is runs, broken or missing; said is the sentence to show). sandbox says whether Claude Code's own sandbox is on for its commands here (sandboxed, the host names they may reach from setting claudeCodeDomains, and note, the sentence to show). Use when chats run without an API key, to see whether Claude Code is installed and whether it or the API key answers.
 
 - read-only · command `claudecode.status` · params: none
 
@@ -762,6 +762,12 @@ Whether Format is reachable from other devices on this network (a phone or anoth
 Stops the network listener; paired devices and shared links stop working until it starts again. Paired devices stay paired. Use when the person wants Format reachable from this computer only.
 
 - changes state · command `devices.stop` · params: none
+
+### get_chat_engines
+
+The agent programs that can answer chats: Claude Code, Codex and Antigravity. For each: installed, version, install (the command that installs it), said (the sentence to show when it is missing or broken), signedIn (true, false, or null when the program does not say), how many models it offers, error, and sandbox (what its commands can reach). chatEngine is the choice in settings, and route who answers now: api, claude-code, codex or antigravity, or null when nobody can. Use to see whether Claude Code, Codex and Antigravity are installed and signed in, how many models each offers, and which of them answers chats now.
+
+- read-only · command `engine.status` · params: `fresh?` boolean
 
 ### list_formcite_collections
 
@@ -843,7 +849,7 @@ Pulls the marketplace's latest catalog and reinstalls each plugin installed from
 
 ### list_models
 
-The models that can be used now, newest first, with the effort levels each supports, from whoever answers the chats: the Anthropic models endpoint (source anthropic) or the installed Claude Code (source claude-code), then those of the other providers. Kept 10 minutes; fresh true asks again. When the source does not answer, the last list it gave comes back with the reason in error, and only without one a built-in list marked source fallback. checkedAt is when the list was read. Use before set_setting model, to pick a model id and its effort levels.
+The models that can be used now, newest first, with the effort levels each supports, from whoever answers the chats: the Anthropic models endpoint (source anthropic) or the installed agent program that answers (source claude-code, codex or antigravity), then those of the other providers. Models of Codex and Antigravity are named codex/[model] and antigravity/[model], with effortNotes (what each level does) and defaultEffort when the program says so. Kept 10 minutes; fresh true asks again. When the source does not answer, the last list it gave comes back with the reason in error, and only without one a built-in list marked source fallback. checkedAt is when the list was read. Use before set_setting model, to pick a model id and its effort levels.
 
 - read-only · command `models.list` · params: `fresh?` boolean
 
@@ -939,7 +945,7 @@ Makes this provider the one new chats use: the chat model becomes its chosen mod
 
 ### get_sandbox_status
 
-Whether Claude's bash commands run sandboxed on this computer (bubblewrap on Linux, sandbox-exec on macOS), whether the sandbox is on (setting sandbox) and whether it allows the network (setting sandboxNetwork). claudeCode says the same for chats answered through Claude Code, which use Claude Code's own sandbox (sandboxed, domains, note). Use when a command Claude ran in Format failed on files outside its folder or on the network, to see whether the sandbox caused it.
+Whether Claude's bash commands run sandboxed on this computer (bubblewrap on Linux, sandbox-exec on macOS), whether the sandbox is on (setting sandbox) and whether it allows the network (setting sandboxNetwork). claudeCode says the same for chats answered through Claude Code, which use Claude Code's own sandbox (sandboxed, domains, note); codex and antigravity say it for chats answered through those programs. Use when a command Claude ran in Format failed on files outside its folder or on the network, to see whether the sandbox caused it.
 
 - read-only · command `sandbox.status` · params: none
 
@@ -951,7 +957,7 @@ The chat settings: model, effort, thinking, permission mode, autoCompact and com
 
 ### set_setting
 
-Sets one chat setting: model takes a model id from models.list, effort one of low, medium, high, xhigh, max, permissionMode ask, auto or plan, thinking (show Claude's thinking) true or false, autoCompact (summarize long chats) true or false, compactAt the share of the context window that triggers it, 0.05 to 0.95, webTools (web search and fetch) and workspaceTools (bash and files in the chat's folder) true or false, toolAllow and toolDeny lists of bash, write, edit, browser, add_plugin, save_skill, agentModel the sub-agents' model id (empty for the chat's model), agentLimit the most sub-agents in one reply, 0 to 10, artifactNetwork (let artifact pages load images and data from the internet) true or false, memory (Claude keeps notes across chats with the memory tool; on unless turned off, and off per chat with conversation.memory) true or false, chatSearch (Claude can search past chats with search_chats) true or false, outsideAgents (coding agents using Format over MCP) ask, allowed or blocked, sandbox (Claude's bash runs sandboxed: only the chat's folder writable, the home folder hidden) true or false, sandboxNetwork (let sandboxed commands reach the network) true or false, browserTools (Claude can use the built-in browser) true or false, chatEngine (who answers: auto uses the API key when set and otherwise the person's Claude Code sign-in, api, or claude-code) auto, api or claude-code, claudeCodeDomains (the only host names Claude Code's sandboxed commands may reach, such as example.com or *.example.com; empty for no network) a list. Use when the person asks for another model, effort, permission mode or tool setting; it applies to all chats.
+Sets one chat setting: model takes a model id from models.list, effort one of the levels models.list gives for the model (none, minimal, low, medium, high, xhigh, max, ultra, persistent; a level the model does not have becomes the nearest one below), permissionMode ask, auto or plan, thinking (show Claude's thinking) true or false, autoCompact (summarize long chats) true or false, compactAt the share of the context window that triggers it, 0.05 to 0.95, webTools (web search and fetch) and workspaceTools (bash and files in the chat's folder) true or false, toolAllow and toolDeny lists of bash, write, edit, browser, add_plugin, save_skill, agentModel the sub-agents' model id (empty for the chat's model), agentLimit the most sub-agents in one reply, 0 to 10, artifactNetwork (let artifact pages load images and data from the internet) true or false, memory (Claude keeps notes across chats with the memory tool; on unless turned off, and off per chat with conversation.memory) true or false, chatSearch (Claude can search past chats with search_chats) true or false, outsideAgents (coding agents using Format over MCP) ask, allowed or blocked, sandbox (Claude's bash runs sandboxed: only the chat's folder writable, the home folder hidden) true or false, sandboxNetwork (let sandboxed commands reach the network) true or false, browserTools (Claude can use the built-in browser) true or false, chatEngine (who answers: auto uses the API key when set and otherwise the person's Claude Code sign-in, api, claude-code, codex, or antigravity, each through the installed program and the person's own sign-in there; every engine keeps its own model and effort, and choosing a model of another engine chooses that engine) auto, api, claude-code, codex or antigravity, claudeCodeDomains (the only host names the sandboxed commands of Claude Code and Codex may reach, such as example.com or *.example.com; empty for no network) a list. Use when the person asks for another model, effort, permission mode or tool setting; it applies to all chats.
 
 - changes state · command `settings.set` · params: `key` string, `value` any
 

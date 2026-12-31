@@ -19,6 +19,7 @@ GUIDE: dict[str, tuple[str, str]] = {
     "devices.list": ("list_paired_devices", "Use to see which phones and computers are paired and when each was last seen."),
     "devices.revoke": ("unpair_device", "Only FormAT's window runs this; tell the person to choose Unpair beside the device in Settings, Other devices."),
     "claudecode.status": ("get_claude_code_status", "Use when chats run without an API key, to see whether Claude Code is installed and whether it or the API key answers."),
+    "engine.status": ("get_chat_engines", "Use to see whether Claude Code, Codex and Antigravity are installed and signed in, how many models each offers, and which of them answers chats now."),
     "browser.status": ("get_browser_status", "Use to see whether Format's built-in browser is installed and open, and which page it shows."),
     "browser.open": ("open_in_browser", "Use to open a page in Format's built-in browser, which the person watches in its Browser pane; returns the page as text with numbered elements."),
     "browser.act": ("act_in_browser", "Use to click, type, scroll or go back in Format's built-in browser, with a ref from the latest snapshot."),

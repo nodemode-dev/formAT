@@ -21,7 +21,15 @@ Three surfaces follow sprint contracts shared by every Form app, so their shapes
 - Entries and labels: Claude Code, Codex, OpenCode, Grok Build, Cursor, Antigravity, Ollama, then Providers. Grok Bot never appears.
 - The shared finder `backend/app/engine/agent_lookup.py` is the family's file and is never edited; FormAT changes its table with `register` in `claude_code.py`.
 - Desktop: `frontend/src/ui/terminal-dock.ts :: agentsMenu` lists what is installed, the rest under Not found with the install line.
+- The dock's bar has a button for each program that can answer chats: Claude Code, Codex, Antigravity (`QUICK`, `quick`). A missing one is dimmed and installs on click; below 520 px and on Android they are hidden.
 - Android: Providers and the Termux agents that Termux reports (`frontend/src/ui/android.ts`, `android/.../Termux.kt`, the family's shared file, copied unchanged except its package line).
+
+## Who answers a chat
+
+- The `chatEngine` setting: auto, api, claude-code, codex, antigravity. Model ids say who runs them: `codex/[model]`, `antigravity/[model]`; a plain id is Claude's. `cmd_settings.py` keeps model and effort in step with the engine and remembers both per engine.
+- Runners: `claude_code.py`, `codex_chat.py`, `antigravity_chat.py`; the last two share `agent_reply.py`. All three must end in the same message shape and the same approvals, so a change to one is checked on the others.
+- Never send Codex an approval mode without `approvalsReviewer: "user"`, and never send Antigravity `authenticate`; the reasons are in `backend/HASHOUT_LOG.md`.
+- Status: `engine.status` (`get_chat_engines`). Window: `frontend/src/ui/engine-pane.ts`, and Answer through in the model menu.
 
 ## Menus and titlebar (contract C4)
 

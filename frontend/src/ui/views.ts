@@ -9,6 +9,7 @@ import { openMenu } from './menu';
 import type { PrefsWindow } from './prefs-window';
 import { DEFAULT_ACCENT, THEMES, readChoice, setAccent, setTheme } from './themes';
 import { UI_SCALE_EVENT, UI_SCALE_PRESETS, readScale, setScale } from './ui-scale';
+import { EnginePane, type EngineHooks } from './engine-pane';
 import { ProvidersPane } from './providers-pane';
 import { FormCitePane } from './formcite-pane';
 import { WeatherSettings } from './weather-settings';
@@ -114,17 +115,21 @@ interface PairedDevice { id: string; name: string; created: number; seen: number
 interface PairRequest { id: string; name: string; check: string; created: number }
 interface DevicesStatus { on: boolean; port: number; urls: string[]; pairUrl: string | null; qr: string | null; pairExpiresIn?: number | null; fingerprint?: string | null; devices?: PairedDevice[]; pending?: PairRequest[] }
 
-export type SettingsSection = 'Account' | 'Appearance' | 'API keys' | 'Providers' | 'FormCite' | 'Tools' | 'Long chats' | 'Memory' | 'Voice' | 'Other devices' | 'Outside agents' | 'About';
+export type SettingsSection = 'Account' | 'Appearance' | 'Agent' | 'API keys' | 'Providers' | 'FormCite' | 'Tools' | 'Long chats' | 'Memory' | 'Voice' | 'Other devices' | 'Outside agents' | 'About';
 
-const SECTION_ORDER: SettingsSection[] = ['Account', 'Appearance', 'API keys', 'Providers', 'FormCite', 'Tools', 'Long chats', 'Memory', 'Voice', 'Other devices', 'Outside agents', 'About'];
+const SECTION_ORDER: SettingsSection[] = ['Account', 'Appearance', 'Agent', 'API keys', 'Providers', 'FormCite', 'Tools', 'Long chats', 'Memory', 'Voice', 'Other devices', 'Outside agents', 'About'];
 
 export class SettingsView {
   private root: HTMLElement;
   private codeTimer = 0;
   readonly weather = new WeatherSettings();
 
-  constructor(private state: AppState, prefs: PrefsWindow, memory: HTMLElement, onProviders: () => void = () => undefined) {
+  private engines: EnginePane;
+
+  constructor(private state: AppState, prefs: PrefsWindow, memory: HTMLElement, onProviders: () => void, engineHooks: EngineHooks) {
     this.root = prefs.pages;
+    this.engines = new EnginePane(state, engineHooks);
+    prefs.add('Agent', 'terminal', this.engines.root);
     prefs.add('Account', 'user', `
       <section class="ft-prefs-group">
         <h3 class="ft-prefs-label">Profile</h3>
@@ -178,8 +183,10 @@ export class SettingsView {
           <label class="ft-field ft-check"><input type="checkbox" data-t="sandboxNetwork" data-off="1"><span>Sandboxed commands can use the network</span></label>
         </div>
         <small class="ft-set-note ft-sandbox-note">checking the sandbox</small>
-        <label class="ft-field ft-prefs-wide"><span>Addresses Claude Code's commands can reach</span><input class="ft-input ft-cc-domains" spellcheck="false" autocomplete="off" placeholder="none, for example pypi.org, *.github.com"><small class="ft-cc-domains-msg" aria-live="polite">Host names separated by commas; its commands reach nothing else.</small></label>
+        <label class="ft-field ft-prefs-wide"><span>Addresses Claude Code's and Codex's commands can reach</span><input class="ft-input ft-cc-domains" spellcheck="false" autocomplete="off" placeholder="none, for example pypi.org, *.github.com"><small class="ft-cc-domains-msg" aria-live="polite">Host names separated by commas; their commands reach nothing else.</small></label>
         <small class="ft-set-note ft-cc-sandbox-note">checking Claude Code's sandbox</small>
+        <small class="ft-set-note ft-cx-sandbox-note">checking Codex's sandbox</small>
+        <small class="ft-set-note ft-ag-sandbox-note">checking Antigravity's sandbox</small>
       </section>
       <section class="ft-prefs-group">
         <h3 class="ft-prefs-label">Always allowed</h3>
@@ -333,7 +340,7 @@ export class SettingsView {
     hosts.addEventListener('change', () => {
       const value = hosts.value.split(/[\s,]+/).filter(Boolean);
       void run('settings.set', { key: 'claudeCodeDomains', value })
-        .then(() => setText(q(this.root, '.ft-cc-domains-msg'), 'Saved; it applies from the next Claude Code reply.'))
+        .then(() => setText(q(this.root, '.ft-cc-domains-msg'), 'Saved; it applies from the next reply.'))
         .catch((err) => setText(q(this.root, '.ft-cc-domains-msg'), err instanceof Error ? err.message : String(err)));
     });
     q(this.root, '.ft-allowed-list').addEventListener('click', (e) => {
@@ -480,6 +487,10 @@ export class SettingsView {
     if (mod.disabled !== (want === '0')) mod.disabled = want === '0';
   }
 
+  shown(): void {
+    this.engines.shown();
+  }
+
   private fillTools(): void {
     this.fillAgents();
     const s = this.state.settings;
@@ -491,7 +502,9 @@ export class SettingsView {
     const hosts = q<HTMLInputElement>(this.root, '.ft-cc-domains');
     const hostText = (s.claudeCodeDomains ?? []).join(', ');
     if (document.activeElement !== hosts && hosts.value !== hostText) hosts.value = hostText;
-    void run<{ note: string; available: boolean; claudeCode?: { note: string } }>('sandbox.status').then((sb) => {
+    void run<{ note: string; available: boolean; claudeCode?: { note: string }; codex?: { note: string }; antigravity?: { note: string } }>('sandbox.status').then((sb) => {
+      if (sb.codex) setText(q(this.root, '.ft-cx-sandbox-note'), sb.codex.note);
+      if (sb.antigravity) setText(q(this.root, '.ft-ag-sandbox-note'), sb.antigravity.note);
       setText(q(this.root, '.ft-sandbox-note'), sb.note);
       if (sb.claudeCode) setText(q(this.root, '.ft-cc-sandbox-note'), sb.claudeCode.note);
       const box = q<HTMLInputElement>(this.root, '[data-t="sandbox"]');

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.49.0 · 2026-12-30
+
+- New: chats can be answered through Codex or Antigravity as well as Claude Code. Each uses its own sign-in, runs in the chat's own folder and in its own sandbox, and shows the same step cards, approvals, questions, artifacts, connectors, skills and Research.
+- New: Settings has an Agent section. Choose Claude Code, Codex, Antigravity, your Anthropic key or Automatic, see which programs are installed and signed in, and set the model, effort, thinking, web search and Research there.
+- New: with Codex or Antigravity the model menu lists that program's own models, with the effort levels each model has. FormAT remembers the model and effort you last used with each.
+- New: the terminal dock has a button each for Claude Code, Codex and Antigravity. A program that is not installed is dimmed, and its button installs it.
+- New: `engine.status` (`get_chat_engines` for agents) says which of the three is installed, signed in and answering.
+- Changed: Answer through is always in the model menu, also before Claude Code is found.
+- Changed: approval cards name the program that asks. For Codex and Antigravity they also say why, when the program gives a reason.
+- Changed: the terminal dock opens on the program that answers your chats.
+- Changed: the addresses in Settings, Tools that Claude Code's commands can reach now hold for Codex's commands too.
+- Not checked for this version: Codex and Antigravity with a signed-in account (both were run with stand-ins for their model services), Windows, macOS, Android and the packaged app.
+
 ## 0.48.3 · 2026-12-29
 
 - Fixed: the desktop app builds on an Intel Mac that has a newer Python beside 3.12. On Intel and AMD processors the install scripts take Python 3.12 when it is there, the one dictation's engine is made for.

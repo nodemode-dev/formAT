@@ -1,6 +1,8 @@
 from app.harness import content, prompt
 
 EFFORT_ORDER = ["low", "medium", "high", "xhigh", "max"]
+ABOVE_MAX = ("ultra", "persistent")
+AGENT_ROUTES = ("claude-code", "codex", "antigravity")
 KEEP_BLOCKS = {"text", "thinking", "redacted_thinking", "image", "document", "tool_use", "tool_result", "compaction"}
 COMPACT_BETA = "compact-2026-09-04"
 COMPACT_MAX_TOKENS = 16000
@@ -41,6 +43,8 @@ def _effort(model: dict, wanted: str) -> str | None:
         return None
     if wanted in levels:
         return wanted
+    if wanted in ABOVE_MAX:
+        return levels[-1]
     below = [e for e in EFFORT_ORDER[: EFFORT_ORDER.index(wanted) + 1] if e in levels] if wanted in EFFORT_ORDER else []
     return below[-1] if below else levels[0]
 
@@ -93,7 +97,7 @@ def api_messages(history: list[dict], model: dict, accepts, provider=None, chat_
         if m["role"] == "assistant":
             segment: list[dict] = []
             results: list[dict] = []
-            for b in m["content"] if (m.get("meta") or {}).get("via") != "claude-code" else [x for x in m["content"] if x.get("type") == "text"]:
+            for b in m["content"] if (m.get("meta") or {}).get("via") not in AGENT_ROUTES else [x for x in m["content"] if x.get("type") == "text"]:
                 if b.get("type") == "tool_result":
                     results.append({k: b[k] for k in ("type", "tool_use_id", "content", "is_error") if k in b})
                     continue

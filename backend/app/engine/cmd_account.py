@@ -69,7 +69,8 @@ def _status() -> dict:
     from app.engine import claude_code
     cc = claude_code.info()
     keys = {name: {"set": secrets.has(name), "source": secrets.source(name), "hint": secrets.hint(name)} for name in secrets.PROVIDERS}
-    return keys | {"claude-code": {"set": cc["installed"], "source": cc["path"], "hint": cc["version"]}}
+    agents = {kind: claude_code.located(kind) for kind in claude_code.ENGINES}
+    return keys | {"claude-code": {"set": cc["installed"], "source": cc["path"], "hint": cc["version"]}} | {kind: {"set": f.state == "runs", "source": f.path, "hint": f.version} for kind, f in agents.items()}
 
 
 @command("keys.status", "API keys", mutates=False,

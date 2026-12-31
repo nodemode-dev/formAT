@@ -7,6 +7,7 @@ The full pages are `docs/terminal-and-scheduled.md` and `docs/agents-and-mcp.md`
 **View, Terminal** (Mod+J, or the terminal button in the top bar) opens a dock of real login shells on your computer. Add tabs, **Restart** a tab for a fresh shell in the same folder, or **Hide** the dock. Inside it the shell keeps its own Ctrl keys, except Mod+J, which hides the dock again. The shells keep running while the dock is hidden and when the window reloads.
 
 - The **Claude** tab is read-only: Claude's commands run there live as it works.
+- **Claude Code**, **Codex** and **Antigravity** in the dock's bar each open that program in a new tab, or install it when it is missing (then the button is dimmed). The dock opens on the one that answers your chats.
 - **Agents** in the dock (and **View, Agent Programs**) lists Claude Code, Codex, OpenCode, Grok Build, Cursor, Antigravity and Ollama, the ones found first and the rest under **Not found** with their install line. Choose one to open it in a new tab in its own folder; **Install** runs the maker's install command in a new tab, with the command shown. The menu also offers the providers that are ready.
 - On Android the dock lists your providers and the agents Termux has; see [[Manual-Android]].
 

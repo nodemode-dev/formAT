@@ -3,7 +3,7 @@ import { Terminal } from '@xterm/xterm';
 import '@xterm/xterm/css/xterm.css';
 import { run } from '../engine-client/api';
 import { socketTicket } from '../engine-client/window-key';
-import { el, esc, modKey, q, setText } from './dom';
+import { el, esc, modKey, q, setAttr, setText } from './dom';
 import { ui } from './icons-ft';
 import { openMenu, type MenuItem } from './menu';
 import { notify } from './save';
@@ -11,6 +11,8 @@ import { hasAndroidBridge, termuxAllow, termuxProbe, termuxRun, termuxState } fr
 
 export const AGENT_PROGRAMS = [['claude', 'Claude Code'], ['codex', 'Codex'], ['opencode', 'OpenCode'], ['grok', 'Grok Build'], ['cursor', 'Cursor'], ['antigravity', 'Antigravity'], ['ollama', 'Ollama']] as const;
 export type ProgramKind = (typeof AGENT_PROGRAMS)[number][0];
+const QUICK = ['claude', 'codex', 'antigravity'] as const;
+const titleOf = (kind: ProgramKind): string => AGENT_PROGRAMS.find(([k]) => k === kind)?.[1] ?? kind;
 
 interface ProgramRow { installed: boolean; finding: string; version?: string | null; said: string; install?: string }
 interface ProviderRow { id: string; name: string; configured: boolean; active: boolean }
@@ -41,11 +43,12 @@ export class TerminalDock {
   private programs: Record<string, ProgramRow> | null = null;
   private installing: ProgramKind | null = null;
 
-  constructor(onClose: () => void, private appKey: (e: KeyboardEvent) => boolean = () => false, private openProviders: () => void = () => undefined) {
+  constructor(onClose: () => void, private appKey: (e: KeyboardEvent) => boolean = () => false, private openProviders: () => void = () => undefined, private lead: () => ProgramKind = () => 'claude') {
     this.root = el(`<section class="ft-dock" aria-label="Terminal">
       <div class="ft-dock-head">
         <div class="ft-dock-tabs" role="tablist"></div>
         <span class="ft-dock-spacer"></span>
+        <div class="ft-dock-quick" role="group" aria-label="Open an agent">${QUICK.map((kind) => `<button type="button" class="ft-text-btn ft-dock-prog" data-kind="${kind}" title="Open ${titleOf(kind)} in a tab">${titleOf(kind)}</button>`).join('')}</div>
         <button type="button" class="ft-text-btn ft-dock-agents" aria-haspopup="menu" title="Open or install Claude Code, Codex, OpenCode, Grok Build, Cursor, Antigravity or Ollama in a tab, or chat through a provider">${ui('terminal', 16)}<span>Agents</span></button>
         <button type="button" class="ft-icon-btn ft-dock-new" aria-label="New terminal" title="New terminal">${ui('plus', 16)}</button>
         <button type="button" class="ft-text-btn ft-dock-restart" aria-label="Restart terminal" title="Restart this terminal's shell">${ui('retry', 16)}<span>Restart</span></button>
@@ -55,6 +58,12 @@ export class TerminalDock {
     </section>`);
     this.tabsEl = q(this.root, '.ft-dock-tabs');
     this.stage = q(this.root, '.ft-dock-stage');
+    const quick = q(this.root, '.ft-dock-quick');
+    quick.hidden = hasAndroidBridge();
+    quick.addEventListener('click', (e) => {
+      const kind = (e.target as HTMLElement).closest<HTMLElement>('[data-kind]')?.dataset.kind as ProgramKind | undefined;
+      if (kind) void this.quick(kind);
+    });
     q(this.root, '.ft-dock-new').addEventListener('click', () => void this.open());
     q(this.root, '.ft-dock-agents').addEventListener('click', (e) => void this.agentsMenu(e.currentTarget as HTMLElement));
     q(this.root, '.ft-dock-close').addEventListener('click', onClose);
@@ -79,7 +88,8 @@ export class TerminalDock {
       if (![...this.tabs.values()].some((t) => !t.agent)) await this.open();
     } else if (![...this.tabs.values()].some((t) => !t.agent)) {
       const found = await this.status().catch(() => null);
-      if (!found?.claude?.installed || !(await this.program('claude', true))) await this.open();
+      const kind = this.lead();
+      if (!found?.[kind]?.installed || !(await this.program(kind, true))) await this.open();
     } else this.fitActive();
     this.focus();
   }
@@ -88,8 +98,26 @@ export class TerminalDock {
     if (!this.programs || fresh) {
       const got = await run<{ programs: Record<string, ProgramRow> }>('claudecode.status');
       this.programs = got.programs;
+      this.paintQuick();
     }
     return this.programs;
+  }
+
+  private paintQuick(): void {
+    this.root.querySelectorAll<HTMLElement>('.ft-dock-prog').forEach((b) => {
+      const kind = b.dataset.kind as ProgramKind, row = this.programs?.[kind];
+      const missing = !!this.programs && !row?.installed;
+      b.classList.toggle('is-missing', missing);
+      setAttr(b, 'title', missing ? `${titleOf(kind)} is not installed: installs it in a tab` : `Open ${titleOf(kind)} in a tab${row?.version ? ` (${row.version})` : ''}`);
+    });
+  }
+
+  private async quick(kind: ProgramKind): Promise<void> {
+    const found = await this.status().catch(() => null);
+    if (!found) { notify('FormAT could not check which agent programs are installed.'); return; }
+    if (found[kind]?.installed) await this.program(kind);
+    else await this.install(kind);
+    this.focus();
   }
 
   private size(): { cols: number; rows: number } {

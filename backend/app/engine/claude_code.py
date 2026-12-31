@@ -12,7 +12,7 @@ from app import providers
 from app.engine import agent_lookup, claude_code_sandbox, events, projects, skills, tools, uploads
 from app.engine.cmd_account import account
 from app.engine.cmd_message import messages_of, update
-from app.engine.cmd_settings import current
+from app.engine.cmd_settings import ENGINES, current, engine_of
 from app.engine.cmd_settings import set_ as set_setting
 from app.engine.commands import command
 from app.harness import content, prompt
@@ -127,6 +127,14 @@ def route(settings: dict) -> str:
     choice = settings.get("chatEngine", "auto")
     if providers.provider_of(str(settings.get("model") or "")) != "anthropic":
         return "api"
+    engine = engine_of(str(settings.get("model") or ""))
+    if engine:
+        found = located(engine)
+        if found.state == "runs":
+            return engine
+        raise providers.ProviderError(agent_lookup.sentence(found, agent_lookup.install(engine), f"set {OVERRIDES[engine][0]} to its path"), 400)
+    if choice in ENGINES:
+        choice = "auto"
     if choice == "api" or (choice == "auto" and providers.get("anthropic").configured()):
         return "api"
     if info()["installed"]:
@@ -145,7 +153,7 @@ def decision_for(short: str, settings: dict, conversation_id: str | None = None)
 
 
 @command("claudecode.status", "Claude Code", mutates=False,
-         description="Whether the Claude Code CLI is installed (its path and version) and which engine answers chats now: api (the Anthropic API key) or claude-code (the person's own Claude Code sign-in). programs says the same for each agent program FormAT looks for: claude, codex, cursor, antigravity and grok (finding is runs, broken or missing; said is the sentence to show). sandbox says whether Claude Code's own sandbox is on for its commands here (sandboxed, the host names they may reach from setting claudeCodeDomains, and note, the sentence to show).")
+         description="Whether the Claude Code CLI is installed (its path and version) and which engine answers chats now: api (the Anthropic API key), or claude-code, codex or antigravity (that program, with the person's own sign-in there). programs says the same for each agent program FormAT looks for: claude, codex, cursor, antigravity and grok (finding is runs, broken or missing; said is the sentence to show). sandbox says whether Claude Code's own sandbox is on for its commands here (sandboxed, the host names they may reach from setting claudeCodeDomains, and note, the sentence to show).")
 def status() -> dict:
     found = info(fresh=True)
     try:

@@ -34,7 +34,7 @@ Problems: `docs/troubleshooting.md`.
 ## Your first chat, step by step
 
 1. Start FormAT (the desktop app, or `./format` from source and open the link it prints).
-2. Open **File, Settings, API Keys** and paste your Anthropic key. No key? With Claude Code installed and signed in, FormAT answers through it.
+2. Open **File, Settings, API Keys** and paste your Anthropic key. No key? With Claude Code installed and signed in, FormAT answers through it; choose Codex or Antigravity instead in **Settings, Agent**.
 3. Type in the composer and press Enter. Shift+Enter makes a new line.
 4. Pick the model and effort in the composer's model menu.
 5. When Claude asks to run a command or change a file, an approval card appears: **Allow once**, **Allow for this chat**, an always-allow choice, **Allow all**, or **Deny**.

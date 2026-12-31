@@ -4,10 +4,10 @@ import threading
 import time
 
 from app import providers
-from app.engine import claude_code, connectors, events, projects, terminal, tools
+from app.engine import antigravity_chat, claude_code, codex_chat, connectors, events, projects, terminal, tools
 from app.engine.cmd_account import account
 from app.engine.cmd_message import insert, messages_of, update
-from app.engine.cmd_settings import current, find_model
+from app.engine.cmd_settings import ENGINES, current, engine_of, find_model
 from app.engine.cmd_settings import set_ as set_setting
 from app.harness import request as harness
 
@@ -60,7 +60,8 @@ def start(conversation_id: str) -> dict:
         meta = {"model": model["id"], "status": "streaming"} | ({"research": True} if research else {}) | ({"via": via} if via != "api" else {})
         placeholder = insert(conversation_id, "assistant", [], meta)
         events.publish("message.added", message=placeholder)
-        threading.Thread(target=claude_code.run if via == "claude-code" else _run, args=(conversation_id, placeholder["id"], model, settings, cancel), name=f"chat-{conversation_id[:8]}", daemon=True).start()
+        runner = {"claude-code": claude_code.run, "codex": codex_chat.run, "antigravity": antigravity_chat.run}.get(via, _run)
+        threading.Thread(target=runner, args=(conversation_id, placeholder["id"], model, settings, cancel), name=f"chat-{conversation_id[:8]}", daemon=True).start()
     except BaseException as exc:
         with _lock:
             if RUNS.get(conversation_id) is cancel:
@@ -514,6 +515,8 @@ def start_compaction(conversation_id: str) -> dict:
         settings = current()
         model = find_model(settings["model"])
         provider = providers.get("anthropic")
+        if engine_of(model["id"]):
+            raise RuntimeError(f"{ENGINES[engine_of(model['id'])]} summarizes long chats by itself")
         if not provider.can_compact(model.get("raw") or {"id": model["id"]}):
             raise RuntimeError(f"{model['id']} does not support compaction")
 

@@ -1,6 +1,6 @@
 import { DEMO_GROUP, demosFirst } from '../demos';
 import { run } from '../engine-client/api';
-import type { Account, AppState, Conversation, View } from '../state/app-state';
+import { ENGINE_NAMES, engineOf, type Account, type AppState, type Conversation, type View } from '../state/app-state';
 import { deleteChat } from './confirm';
 import { el, esc, modKey, q, setAttr, setText } from './dom';
 import { ui, type UiIcon } from './icons-ft';
@@ -126,7 +126,7 @@ export class Sidebar {
 
   setKey(present: boolean): void {
     const via = this.state.route();
-    setText(this.keyLine, present && via === 'api' ? 'Anthropic key set' : via === 'claude-code' ? 'Through Claude Code' : present ? 'Anthropic key set' : 'No API key yet');
+    setText(this.keyLine, present && via === 'api' ? 'Anthropic key set' : via && via !== 'api' ? `Through ${ENGINE_NAMES[via]}` : engineOf(this.state.settings.model) ? `${this.state.assistant()} not found` : present ? 'Anthropic key set' : 'No API key yet');
   }
 
   setAccount(a: Account): void {
