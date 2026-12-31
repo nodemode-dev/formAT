@@ -28,7 +28,7 @@ Every layout keeps the full menu row (File, Edit, View, Go, Window, Help); it sc
 
 - The built-in browser.
 - Local dictation (the key-based transcription services still work).
-- Claude Code as the chat engine.
+- Claude Code, Codex or Antigravity as the chat engine.
 - Cursor and Antigravity.
 
 ## Saving files

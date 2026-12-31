@@ -14,7 +14,7 @@ Under the box:
 |---|---|
 | **+** | **Add files or photos**, **Skills**, **Connectors**, **Research**, and **Create** (Document, Spreadsheet or Slides) |
 | Microphone | Dictation |
-| Model menu | The newest Opus, Fable, Sonnet and Haiku first, **More models** with every model you can use right now and **Check for new models**, **Effort** (Low to Max where the model supports it), **Show thinking**, **Voice mode**, and your other providers as submenus |
+| Model menu | The newest Opus, Fable, Sonnet and Haiku first, **More models** with every model you can use right now and **Check for new models**, **Effort** (Low to Max where the model supports it), **Show thinking**, **Voice mode**, your other providers as submenus, and **Answer through** (Claude Code, Codex, Antigravity, Automatic or your API key). With Codex or Antigravity the menu lists that program's own models and effort levels |
 | Permission mode | **Ask**, **Allow all** or **Plan**, and **Allow for this chat** |
 | **/** in a message | The command menu: commands, your skills, and each plugin's commands. Up and Down move, Enter or Tab picks, Escape closes |
 | Context meter | How full the conversation is |

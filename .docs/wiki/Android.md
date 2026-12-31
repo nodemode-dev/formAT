@@ -24,7 +24,7 @@ FormAT for Android (since v0.44.0) is the desktop app's engine and window in a K
 |---|---|
 | Chats, providers, tools with approvals, artifacts, documents, projects, memory, skills, connectors | The built-in browser (Playwright and Chromium) |
 | Text, PDFs and images shared or opened with FormAT arrive in the composer | Local dictation (faster-whisper with FFmpeg); only the key-based transcription services work |
-| Terminal tabs, running Android's own shell (few tools) | Claude Code as the chat engine |
+| Terminal tabs, running Android's own shell (few tools) | Claude Code, Codex or Antigravity as the chat engine |
 | Agents through Termux: Claude Code, Codex, OpenCode, Grok Build | Cursor and Antigravity (no Android build) |
 
 Resizing a DeX or ChromeOS window, rotating or plugging in a keyboard never reloads the window.

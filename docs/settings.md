@@ -4,7 +4,7 @@ Open Settings with Mod+, or from File, Settings, the sidebar (More, Settings), t
 
 Settings is a window over the app: the list of sections floats on the left, the sections themselves are stacked in the panel on the right, and a line joins the section you are in to the panel. Click a section in the list to scroll to it, or scroll the panel and the list follows. Click a section's heading to fold it; the button under the list folds the list to icons, and FormAT remembers that. Drag the window by its title bar. Close it with Done, the close button, Escape or a click outside. Changes apply as you make them, except the Account and Voice fields, which are saved together by either Save button.
 
-The sections, in order: Account, Appearance, API keys, Tools, Long chats, Memory, Voice, Other devices, Outside agents, About.
+The sections, in order: Account, Appearance, Agent, API keys, Providers, FormCite, Tools, Long chats, Memory, Voice, Other devices, Outside agents, About.
 
 ## Account
 
@@ -28,6 +28,20 @@ The sections, in order: Account, Appearance, API keys, Tools, Long chats, Memory
 ### Local weather
 
 Local is off until you choose it and pick a town. The list of towns comes with FormAT, so looking one up sends nothing; you can also type coordinates such as 60.4, 5.3. After that, FormAT's engine sends the place's coordinates, rounded to about 11 km, to the Norwegian Meteorological Institute (`api.met.no`) about once an hour while a window shows local weather. Like any website, it also sees your internet address. Nothing about you or your chats is sent. Remove forgets the place. FormAT on Android does not offer Local. Weather data is from MET Norway, under CC BY 4.0.
+
+## Agent
+
+| Setting | Does |
+| --- | --- |
+| Who answers | Claude Code, Codex, Antigravity, Automatic (your Anthropic key when set, otherwise Claude Code) or Anthropic API key. Each program's row shows its version and how many models it offers, and a button: Open, Sign in or Install, all in the terminal dock |
+| Check again | asks the three programs again, after an install or a sign-in |
+| Model | the models of whoever answers; the same list as the model menu |
+| Effort | the levels that model has, with what each is for where the program says so |
+| Show thinking above the reply | thinking summaries |
+| Web search | the same switch as in Tools; it does not reach Antigravity, which decides by itself when to search |
+| Research mode in the composer | the same as Research in the composer's + menu |
+
+FormAT keeps the model and effort you last used with each program. See [Getting started](getting-started.md#codex-or-antigravity-instead) for how the programs' sandboxes and questions work.
 
 ## Voice
 

@@ -79,7 +79,7 @@
   <tr>
     <td width="33%" valign="top"><h4>Chat</h4>Edit any message and page between versions · Compaction of long chats · Search chats · Code colouring and math · Dictation · Command palette · Sixteen kinds of weather and scenery behind the chat, by choice, by season or from a real place, with snowmen to build and marshmallows to toast · A live model list · Three demo chats that open without a key</td>
     <td width="33%" valign="top"><h4>Workspace</h4>Menus for every command (File, Edit, View, Go, Window, Help) · Settings window · Projects · Artifacts page · Files pane · Memory · Skills · Plugins and marketplaces · Connectors · Scheduled tasks · Built-in browser · Other devices</td>
-    <td width="33%" valign="top"><h4>Providers and formats</h4>Chat on the Anthropic API or the Claude Code route · Dictation with ElevenLabs Scribe, OpenAI or local Whisper · Exports: <code>.docx</code> · <code>.xlsx</code> · <code>.pptx</code> · PDF</td>
+    <td width="33%" valign="top"><h4>Providers and formats</h4>Chat on the Anthropic API, or through Claude Code, Codex or Antigravity with their own models and effort levels · Dictation with ElevenLabs Scribe, OpenAI or local Whisper · Exports: <code>.docx</code> · <code>.xlsx</code> · <code>.pptx</code> · PDF</td>
   </tr>
 </table>
 
@@ -156,7 +156,7 @@ On Windows run `.\format.bat install` then `.\format.bat`, never a bare `format`
 | Window (dev) | http://localhost:5490 | Vite, proxies `/api` and `/api/events` |
 | MCP for agents | http://127.0.0.1:8490/mcp | Streamable HTTP with the `x-format-agent-key` header; `./format mcp` serves stdio and sends it |
 
-Add `ANTHROPIC_API_KEY` in `backend/.env` or in Settings. No key? If Claude Code is installed and signed in, FormAT answers through it on your Claude plan.
+Add `ANTHROPIC_API_KEY` in `backend/.env` or in Settings. No key? If Claude Code is installed and signed in, FormAT answers through it on your Claude plan; choose Codex or Antigravity instead in Settings, Agent.
 
 > [!IMPORTANT]
 > **Status:** live. FormAT is built and released for macOS, Windows and Linux. The native renderer is optional and off by default, and the window's terminal stays the browser one. See [`CHANGELOG.md`](CHANGELOG.md).

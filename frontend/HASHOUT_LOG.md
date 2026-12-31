@@ -67,6 +67,7 @@ frontend/
     │   ├── scheduled-view.ts      the Scheduled page: tasks, the form, one task with its runs
     │   ├── background-panel.ts    Background: the top-bar badge's popover of running and waiting work
     │   ├── views.ts               Artifacts gallery and Settings pages
+    │   ├── engine-pane.ts         Settings, Agent: who answers, and its model, effort, thinking and research (0.49.0)
     │   ├── weather-button.ts      the top bar's button, showing what falls
     │   ├── weather-picker.ts      the grid it opens: Off, Auto, Local, eight weathers, four levels
     │   ├── weather-settings.ts    Settings, Appearance, Weather in chats
@@ -1631,6 +1632,19 @@ About one greeting in six is the weather's while there is any; the rest are the 
 - logged: 0.48.0 · 2026-12-23
 
 The menu used to show only the current model, with the rest one level down, and the list was read once when the window opened. Now the newest of each line comes first, and the list is asked for again when the menu opens, when the window is looked at again and when the way of answering changes; the engine answers from its 10-minute memory, so this costs nothing. Check for new models passes `fresh` and opens the menu again when the answer is there. A saved model the list does not have is still named properly (`modelName`), not by its id.
+
+### src/ui/engine-pane.ts, composer.ts, terminal-dock.ts · choosing between Claude Code, Codex and Antigravity
+- refers-to: src/ui/engine-pane.ts :: EnginePane; src/ui/composer.ts :: modelMenu, renderSettings; src/ui/terminal-dock.ts :: QUICK, quick, paintQuick, ensure; src/ui/tool-cards.ts :: who; src/state/app-state.ts :: engineOf, nearestEffort, levels, effort, assistant, route
+- kind: rationale
+- logged: 0.49.0 · 2026-12-30
+
+The model's id says who answers (`codex/`, `antigravity/`, or none for Claude), so the menu, the settings section and the line under the composer read one value and cannot disagree. The effort shown is the one the model will get, the nearest level it has, while the saved level stays as chosen.
+
+`engine.status` starts all three programs, so it runs when Settings opens and on Check again, never at start. The rows are in the page from the first paint with "checking" in the status box, and only their text changes, so nothing moves when the answers arrive.
+
+An approval card names who asks. It takes the name from the message (`meta.via`), because a chat can change program between two replies. Why Codex or Antigravity asks (leaving the sandbox, for one) stands on the card for those two; on Claude's cards the text is as before.
+
+The dock's three buttons sit before Agents and keep their width whether or not the program is there; a missing one is dimmed. The dock's head is a size container: under 760 px the labels of the other buttons go, under 520 px the three go, since Agents has them too.
 
 ### src/ui/chat-view.ts · removed: greeting()
 - refers-to: src/ui/chat-view.ts :: top level

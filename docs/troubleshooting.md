@@ -5,7 +5,9 @@ Start with `./format doctor`: it checks Node, Python, the installs, your key and
 | Problem | What to do |
 | --- | --- |
 | "No API key yet" in the sidebar | add your Anthropic key in Settings, API keys (from source, `ANTHROPIC_API_KEY` in `backend/.env` also works) |
-| A new model is missing from the model menu | open the model menu, More models, Check for new models. When Claude Code answers your chats, the list is the one Claude Code offers, so update it with `claude update` |
+| A new model is missing from the model menu | open the model menu, More models, Check for new models. When Claude Code answers your chats, the list is the one Claude Code offers, so update it with `claude update`; with Codex or Antigravity, update that program the same way |
+| A reply says Codex or Antigravity is not signed in | open it from the terminal dock, or with Sign in under Settings, Agent, sign in there once, then send again |
+| "Codex not found" or "Antigravity not found" in the sidebar | install it under Settings, Agent, or set `FORMAT_CODEX_BIN` or `FORMAT_ANTIGRAVITY_BIN` to its full path |
 | More models says "Built-in list" or "The last list that came" | the Anthropic API or Claude Code did not answer; the message after it says why |
 | Port 8490 or 5490 in use | another FormAT, or another program, holds it; stop it, or set `FORMAT_PORT` for the engine |
 | The window says the engine is not answering | the engine stopped (within a few seconds the line under the message box says so, and on every other page a notice at the bottom of the window does); start it again with `./format` (the window reconnects by itself) |

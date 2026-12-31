@@ -19,6 +19,7 @@ Vanilla TypeScript and Vite in `frontend/src`. No framework: each view is a clas
 | `frontend/src/ui/prefs-window.ts` | the settings window's shell (rail, stacked sections, the wire); its controls are in `views.ts` and `memory-panel.ts` |
 | `frontend/src/ui/confirm.ts` | the confirm sheet: deleting a chat, a project, a scheduled task or an artifact goes through it |
 | `frontend/src/ui/engine-note.ts` | the notice at the bottom of every page but the chat while the engine is not answering |
+| `frontend/src/ui/engine-pane.ts` | Settings, Agent: who answers, and that program's models, effort, thinking and research; it asks the programs only when Settings opens |
 | `demos.ts` | the demo list the window takes from `demo.list` at load (title, blurb, order), and where the demo chats sit in the sidebar and the Help menu |
 | `frontend/src/ui/icons-ft.ts` | every icon, inline SVG paths drawn in `currentColor` |
 | `frontend/src/weather/` | weather in chats: the choice and its event (`choice.ts`), Auto (`season.ts`) and Local (`local.ts`, `keeper.ts`), the `Scene` interface, `Basic` and the four levels (`scene.ts`), one file per scene with its helpers beside it, wind and clearing from running work (`mood.ts`, `clearing.ts`), and the two canvases, the pointer and the frame loop (`layer.ts`). The reasons are in `frontend/src/weather/HASHOUT_LOG.md`. The top-bar button and its grid are `frontend/src/ui/weather-button.ts` and `weather-picker.ts`; the engine's half of Local is `backend/app/engine/weather.py` |

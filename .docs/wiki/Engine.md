@@ -30,7 +30,10 @@ Python 3.12, FastAPI, in `backend/app`.
 | `backend/app/engine/device_tokens.py` | per-device tokens (stored as hashes), unpairing, closing a revoked device's open connections |
 | `backend/app/engine/browser.py` | the built-in browser on its worker thread |
 | `backend/app/engine/voice.py` | transcription |
-| `backend/app/engine/live_models.py` | the models that can be used now: every page of the Models API, or the list Claude Code gives when it starts, whichever answers the chats; the last list is kept in `meta` for when neither does |
+| `backend/app/engine/live_models.py` | the models that can be used now: every page of the Models API, or the list Claude Code, Codex or Antigravity gives when it starts, whichever answers the chats; the last list is kept in `meta` for when none does |
+| `backend/app/engine/claude_code.py`, `codex_chat.py`, `antigravity_chat.py` | one reply through each agent program: Claude Code's stream-json, Codex's `app-server`, Antigravity's `acp`; each has its permissions, its model list and its sandbox note |
+| `backend/app/engine/agent_reply.py` | what the Codex and Antigravity routes share: the JSON-RPC pipe and the reply that turns their steps into FormAT's cards, approvals and questions |
+| `backend/app/engine/cmd_engine.py` | `engine.status`: which of the three is installed, signed in and answering |
 | `mcp_server.py`, `mcp_stdio.py`, `agent_guide.py` | Format as an MCP server |
 
 ## Tools for Claude

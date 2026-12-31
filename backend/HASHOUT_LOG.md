@@ -32,6 +32,10 @@ backend/
     │   ├── cmd_conversation.py    conversation.create, list, get, rename, pin, delete
     │   ├── cmd_message.py         message.add; messages_of for conversation.get
     │   ├── cmd_settings.py        models.list (fixture until v0.3.0), settings.get, settings.set
+    │   ├── cmd_engine.py          engine.status: the three programs that can answer chats (0.49.0)
+    │   ├── agent_reply.py         what the Codex and Antigravity routes share: the pipe, the reply, approvals (0.49.0)
+    │   ├── codex_chat.py          one reply through Codex's app-server, its models and permissions (0.49.0)
+    │   ├── antigravity_chat.py    one reply through Antigravity's acp, its models and modes (0.49.0)
     │   ├── artifacts.py           artifact rows and versions: publish, list, get, delete
     │   ├── cmd_artifact.py        artifact.list, artifact.get, artifact.delete
     │   ├── cmd_files.py           files.list, files.read: the chat folder for the files pane
@@ -270,6 +274,47 @@ A built-in list (ids claude-opus-5-5, claude-sonnet-5-5, claude-haiku-5-5, claud
 Until 0.47.0 the menu missed new models in three ways: without an API key it could only show the four built-in names, even though Claude Code was answering the chats and knows what it offers; with a key it read one page of 100; and the window asked once, at start. Now the list comes from whoever answers: the same choice as `claude_code.route`, made here without `find_model` to avoid a circle. Claude Code gives its models in the answer to the stream-json `initialize` request, before any message, so asking costs no tokens and about 0.2 s; it runs in the temp folder with `--strict-mcp-config` so no project's servers start. The row named `default` is an alias of another and is only used when nothing else names that model. Prices in its descriptions are dropped. The API route walks every page and leaves out retired models.
 
 The last list that came is kept in `meta` (`models.anthropic`, with the key's tag, and `models.claude-code`), so a day without a connection does not shrink the menu to the built-in four. A chat that starts takes a list of any age (`any_age`), so a reply never waits for this. `forget_models` instead of a `fresh` argument keeps `list_models()` the same for every provider.
+
+### app/engine/cmd_settings.py, cmd_engine.py · who answers, and what goes with it
+- refers-to: app/engine/cmd_settings.py :: ENGINES, ALL_EFFORTS, engine_of, nearest_effort, _engine_shape, _engine_model, _follow_engine, _follow_model; app/engine/cmd_engine.py :: engine.status; app/engine/live_models.py :: agent, kept_agent_models
+- kind: rationale
+- logged: 0.49.0 · 2026-12-30
+
+`chatEngine` gained `codex` and `antigravity`. A model id carries its program (`codex/[model]`), so one setting never contradicts the other: choosing a program puts its last model and effort in place (`engine.[name]` rows in `meta`), and choosing a model puts its program in place. `[program]/default` stands for a program that has not told its models yet.
+
+The effort levels are the program's own, per model, so `ALL_EFFORTS` is the union. The saved level is kept as chosen, and `nearest_effort` takes the closest one below that the model has when a reply starts. `engine.status` starts each program, so the window asks for it only when Settings opens.
+
+### app/engine/agent_reply.py · what the Codex and Antigravity routes share
+- refers-to: app/engine/agent_reply.py :: Rpc, Reply, servers_for, tool_named, blocked_in, images_of, CHAT_SERVER, CONNECTOR
+- kind: rationale
+- logged: 0.49.0 · 2026-12-30
+
+Both programs speak JSON-RPC over stdin and stdout and ask FormAT questions in the middle of a reply. `Rpc` is the pipe. `Reply` turns their steps into the message shape the window already draws (thinking, tool_use, tool_result, text), saves the message as it grows, and puts approvals through `tools`, so Always allow, the deny list, Allow for this chat and Allow all have one meaning on every route. FormAT's own chat tools reach them as `format_chat`: a person may already have an MCP server called `format` in their Codex settings, and the two would be merged. Connectors are `fc_[name]` for the same reason.
+
+### app/engine/codex_chat.py · answering through Codex
+- refers-to: app/engine/codex_chat.py :: run, Turn, permissions, hidden, mcp_config, free, models, sandbox_note, probe
+- kind: warning-context
+- logged: 0.49.0 · 2026-12-30
+
+Checked against Codex 0.180.0's `codex app-server` with a stand-in for the Responses API, not a signed-in account.
+
+- `approvalsReviewer: "user"` is always sent. Codex's own default is a reviewer that is a model, which would answer in the person's place.
+- A command that asks to leave the sandbox without a reason looks like any other command. So when commands run without asking (Allow all, or bash always allowed) the approval policy is `never`, and Codex itself refuses to leave the sandbox. Ask uses `untrusted` and shows every command as a card. Plan uses `untrusted` and FormAT refuses what changes anything.
+- The permission profile `format` extends Codex's workspace one and holds even when the person's settings say `danger-full-access`. Codex drops a read rule nested inside a denied folder, so `hidden` denies the siblings on the way down to the uploads and skills instead of the whole home folder. Symlinks are left out, because Codex stops on a deny rule that is one, and a name with `*?[]{}` becomes a pattern with `?`, so it is still covered.
+- Codex summarizes long chats itself, so `chat.compact` refuses for this route.
+
+### app/engine/antigravity_chat.py · answering through Antigravity
+- refers-to: app/engine/antigravity_chat.py :: run, Turn, ask_once, choose, view, models_from, sandbox_note, probe
+- kind: warning-context
+- logged: 0.49.0 · 2026-12-30
+
+Checked against Antigravity 1.6.6's `agy acp` with a stand-in for the Gemini API, not a signed-in account.
+
+- `authenticate` is never sent: it would start a sign-in nobody can see. Signed out arrives as error -32000 and becomes a sentence that says where to sign in.
+- The instructions go in `_meta.antigravity.systemPrompt.append`, the only form that took effect.
+- Antigravity ends its turn when a step is refused. `ask_once` sends the refusal back as the next message, at most 12 times, so Deny and Plan end in an answer as on the other routes.
+- `--sandbox` gives commands no network. On Linux it also keeps them from writing in the chat's folder, whatever its documentation says. A command with BypassSandbox always shows a card.
+- Two things never reach FormAT as a question: writes to the system's temporary folder, and web searches. `webTools` therefore has no effect here, which Settings says.
 
 ### app/providers/anthropic_provider.py · models that can be summarized
 - refers-to: app/providers/anthropic_provider.py `can_compact`, `COMPACTS_SINCE`, `LINE_ID`
