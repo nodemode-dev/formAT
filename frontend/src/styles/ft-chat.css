@@ -305,9 +305,21 @@
 
 :root:not([data-ft-term="open"]) .ft-dock { visibility: hidden; border-top-width: 0; }
 
-.ft-dock-head { display: flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-2); min-width: 0; }
+.ft-dock-head { container-type: inline-size; display: flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-2); min-width: 0; }
 .ft-dock-tabs { display: flex; gap: 2px; min-width: 0; overflow-x: auto; }
 .ft-dock-spacer { flex: 1; }
+.ft-dock-quick { display: flex; flex: none; gap: 2px; padding-right: var(--space-1); border-right: 1px solid var(--line-1); }
+.ft-dock-quick[hidden] { display: none; }
+.ft-dock-prog { padding: 0 var(--space-2); white-space: nowrap; }
+.ft-dock-prog.is-missing:not(:hover) { color: var(--text-muted); }
+
+@container (max-width: 759px) {
+  .ft-dock-restart span, .ft-dock-agents span, .ft-dock-close span { display: none; }
+}
+
+@container (max-width: 519px) {
+  .ft-dock-quick { display: none; }
+}
 
 .ft-dock-tab {
   display: inline-flex;

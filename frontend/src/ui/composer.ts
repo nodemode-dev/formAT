@@ -1,6 +1,6 @@
 import { run } from '../engine-client/api';
 import { keyHeaders } from '../engine-client/window-key';
-import { modelName, type AppState, type ConnectorInfo, type FileComment, type FileInfo, type Model, type Settings } from '../state/app-state';
+import { EFFORT_LABEL, ENGINE_NAMES, engineOf, modelName, type AppState, type ChatEngine, type ConnectorInfo, type Engine, type FileComment, type FileInfo, type Model, type Settings } from '../state/app-state';
 import { guessKind, kindLabel, openViewer, preview, type Shown } from './attach-view';
 import { signIn } from './customize-view';
 import { el, esc, modKey, q, setAttr, setText } from './dom';
@@ -17,6 +17,7 @@ export interface ComposerHooks {
   isRunning(): boolean;
   openCustomize(): void;
   openKeys(): void;
+  openAgent(): void;
   checkModels(fresh: boolean): Promise<void>;
 }
 
@@ -35,11 +36,11 @@ const LINES = ['opus', 'fable', 'sonnet', 'haiku'];
 const NEW_FOR = 30 * 86400000;
 const isNew = (m: Model): boolean => { const age = Date.now() - Date.parse(m.released ?? ''); return age >= 0 && age < NEW_FOR; };
 const modelsFrom = ({ modelSource, modelsAt }: AppState): string => {
-  const from = modelSource === 'anthropic' ? 'From the Anthropic API' : modelSource === 'claude-code' ? 'From Claude Code' : 'Nothing answered yet';
+  const from = modelSource === 'anthropic' ? 'From the Anthropic API' : modelSource in ENGINE_NAMES ? `From ${ENGINE_NAMES[modelSource as Engine]}` : 'Nothing answered yet';
   return modelsAt ? `${from}, ${new Date(modelsAt * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : from;
 };
 
-const EFFORT_LABEL: Record<string, string> ={ low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra', max: 'Max' };
+const HEAVY = new Set(['max', 'ultra', 'persistent']);
 const MODES: Array<[string, string, string]> = [
   ['ask', 'Ask', 'Asks before each tool runs'],
   ['auto', 'Allow all', 'Runs every tool without asking, and allows anything already waiting'],
@@ -116,11 +117,11 @@ export class Composer {
     run('conversation.setConnector', { id: chat, connector: c.id, on }).catch((err) => this.flash(err instanceof Error ? err.message : String(err)));
   }
 
-  setResearch(on: boolean): void {
+  setResearch(on: boolean, focus = true): void {
     this.research = on;
     const pill = q(this.root, '.ft-research-pill');
     if (pill.hidden === on) pill.hidden = !on;
-    this.input.focus();
+    if (focus) this.input.focus();
   }
 
   setContext(text: string, title: string, high: boolean): void {
@@ -144,7 +145,7 @@ export class Composer {
           <button type="button" class="ft-icon-btn ft-plus" data-menu-anchor aria-label="Add" title="Add files, skills, connectors">${ui('plus')}</button>
           <button type="button" class="ft-icon-btn ft-mic" aria-label="Dictation" aria-pressed="false" title="Dictation">${ui('mic')}</button>
           <button type="button" class="ft-pill ft-output-pill" title="The answer comes as this kind of artifact. Click to turn it off." hidden>${ui('file', 14)}<span></span>${ui('close', 12)}</button>
-          <button type="button" class="ft-pill ft-research-pill" title="Research mode is on: Claude searches and reads many sources and writes a cited report. Click to turn it off." hidden>${ui('research', 14)}<span>Research</span>${ui('close', 12)}</button>
+          <button type="button" class="ft-pill ft-research-pill" title="Research mode is on: the answer searches and reads many sources and comes as a cited report. Click to turn it off." hidden>${ui('research', 14)}<span>Research</span>${ui('close', 12)}</button>
           <span class="ft-skill-picks"></span>
         </div>
         <div class="ft-bar-notice"></div>
@@ -598,54 +599,66 @@ export class Composer {
     const s = this.state.settings;
     const model = this.state.model();
     const set = (key: keyof Settings, value: unknown) => void run('settings.set', { key, value });
-    const levels = model?.efforts?.length ? model.efforts : this.state.efforts;
+    const engine = engineOf(s.model), home = engine ?? 'anthropic', who = this.state.assistant();
+    const levels = this.state.levels(), effort = this.state.effort();
     const row = (m: Model, desc: string): MenuItem => ({
-      label: m.name, desc, checked: m.id === s.model, chip: m.deprecated ? 'Retiring' : isNew(m) ? 'New' : undefined, chipTone: m.deprecated ? 'warn' : 'plain', action: () => set('model', m.id),
+      label: m.name, desc, checked: m.id === (model?.id ?? s.model), chip: m.deprecated ? 'Retiring' : isNew(m) ? 'New' : undefined, chipTone: m.deprecated ? 'warn' : 'plain', action: () => set('model', m.id),
     });
-    const ours = this.state.models.filter((m) => m.provider === 'anthropic'), leads = LINES.flatMap((line) => ours.find((m) => m.line === line && !m.deprecated) ?? []);
+    const ours = this.state.models.filter((m) => m.provider === home);
+    const leads = engine ? ours.slice(0, 4) : LINES.flatMap((line) => ours.find((m) => m.line === line && !m.deprecated) ?? []);
     const items: MenuItem[] = [
-      ...(leads.some((m) => m.id === s.model) ? [] : [{ label: model?.name ?? modelName(s.model), desc: model?.description || s.model, checked: true }]),
+      ...(leads.some((m) => m.id === (model?.id ?? s.model)) ? [] : [{ label: model?.name ?? modelName(s.model), desc: model?.description || s.model, checked: true }]),
       ...leads.map((m) => row(m, m.description)), { divider: true },
     ];
     if (levels.length) {
       items.push({
-        label: 'Effort', value: EFFORT_LABEL[s.effort] ?? s.effort, submenu: () => [
+        label: 'Effort', value: EFFORT_LABEL[effort] ?? effort, submenu: () => [
           { note: 'Higher effort means more thorough answers, but takes longer and uses more tokens.' },
           ...levels.map((e) => ({
-            label: EFFORT_LABEL[e] ?? e, checked: e === s.effort,
-            chip: e === 'medium' ? 'Recommended' : e === 'max' ? 'Most usage' : undefined,
-            chipTone: e === 'max' ? 'warn' as const : 'plain' as const,
+            label: EFFORT_LABEL[e] ?? e, desc: model?.effortNotes?.[e], checked: e === effort,
+            chip: HEAVY.has(e) ? 'Most usage' : engine ? (e === model?.defaultEffort ? 'Default' : undefined) : e === 'medium' ? 'Recommended' : undefined,
+            chipTone: HEAVY.has(e) ? 'warn' as const : 'plain' as const,
             action: () => set('effort', e),
           })),
         ],
       });
     }
-    items.push({ label: 'Show thinking', desc: 'Summaries of Claude’s reasoning, above the reply', checked: s.thinking, action: () => set('thinking', !s.thinking) });
-    if (this.voice.available()) items.push({ label: 'Voice mode', desc: 'Claude reads each reply aloud, then listens for your answer', checked: this.voice.on, action: () => { this.voice.toggle(); } });
+    items.push({ label: 'Show thinking', desc: `Summaries of ${who}’s reasoning, above the reply`, checked: s.thinking, action: () => set('thinking', !s.thinking) });
+    if (this.voice.available()) items.push({ label: 'Voice mode', desc: `${who === 'Claude' ? 'Claude' : 'FormAT'} reads each reply aloud, then listens for your answer`, checked: this.voice.on, action: () => { this.voice.toggle(); } });
     void this.hooks.checkModels(false);
     items.push({
       label: 'More models', submenu: () => [
         ...(this.state.modelError ? [{ note: `${this.state.modelSource === 'fallback' ? 'Built-in list' : 'The last list that came'}: ${this.state.modelError}` }] : []),
-        ...this.state.models.filter((m) => m.provider === 'anthropic').map((m) => row(m, m.id)),
+        ...this.state.models.filter((m) => m.provider === home).map((m) => row(m, engine ? m.description || m.id : m.id)),
         { divider: true },
         { label: 'Check for new models', desc: modelsFrom(this.state), icon: 'retry' as const, action: () => void this.hooks.checkModels(true).then(() => this.modelMenu()) },
       ],
     });
-    const others = [...new Set(this.state.models.filter((m) => m.provider !== 'anthropic').map((m) => m.provider))];
+    const others = [...new Set(this.state.models.filter((m) => m.provider !== home).map((m) => m.provider))];
     for (const p of others) {
       const ms = this.state.models.filter((m) => m.provider === p);
       items.push({
         label: ms[0]?.providerName ?? p, submenu: () => ms.map((m) => ({ label: m.name, desc: m.id, checked: m.id === s.model, action: () => set('model', m.id) })),
       });
     }
-    if (this.state.keys['claude-code']?.set) {
-      const engine = s.chatEngine ?? 'auto';
-      items.push({ divider: true }, {
-        label: 'Answer through', submenu: () => ([['auto', 'Automatic', 'Your API key when set, otherwise Claude Code'], ['api', 'Anthropic API key', 'Billed to your API key'], ['claude-code', 'Claude Code', 'Your Claude plan, through the claude CLI']] as const)
-          .map(([id, label, desc]) => ({ label, desc, checked: engine === id, action: () => set('chatEngine', id) })),
-      });
-    }
-    if (!this.state.anthropicKey) items.push({ divider: true }, { label: 'Add an API key', icon: 'key', action: () => this.hooks.openKeys() });
+    const chosen = s.chatEngine ?? 'auto';
+    const ways: Array<[ChatEngine, string, string]> = [
+      ['claude-code', 'Claude Code', 'Your Claude plan, through the claude program'],
+      ['codex', 'Codex', 'Your ChatGPT plan or OpenAI key, through the codex program'],
+      ['antigravity', 'Antigravity', 'Your Google account, through the agy program'],
+      ['auto', 'Automatic', 'Your API key when set, otherwise Claude Code'],
+      ['api', 'Anthropic API key', 'Billed to your API key'],
+    ];
+    items.push({ divider: true }, {
+      label: 'Answer through', value: chosen in ENGINE_NAMES ? ENGINE_NAMES[chosen as Engine] : chosen === 'api' ? 'API key' : 'Automatic', submenu: () => [
+        ...ways.map(([id, label, desc]): MenuItem => {
+          const missing = id in ENGINE_NAMES && !this.state.keys[id]?.set;
+          return { label, desc: missing ? 'Not installed: set it up in Settings, Agent' : desc, checked: chosen === id, action: () => { if (missing) this.hooks.openAgent(); else set('chatEngine', id); } };
+        }),
+        { divider: true }, { label: 'Agent settings...', icon: 'settings' as const, action: () => this.hooks.openAgent() },
+      ],
+    });
+    if (!this.state.anthropicKey && !engine) items.push({ divider: true }, { label: 'Add an API key', icon: 'key', action: () => this.hooks.openKeys() });
     openMenu(this.modelBtn, items, 'up');
   }
 
@@ -666,7 +679,8 @@ export class Composer {
     const model = this.state.model();
     const name = model?.name ?? modelName(s.model);
     setText(q(this.modelBtn, '.ft-model-name'), name);
-    setText(q(this.modelBtn, '.ft-model-effort'), EFFORT_LABEL[s.effort] ?? s.effort);
+    const effort = this.state.effort();
+    setText(q(this.modelBtn, '.ft-model-effort'), EFFORT_LABEL[effort] ?? effort);
     const mode = MODES.find(([id]) => id === s.permissionMode);
     const chatOn = s.permissionMode === 'ask' && !!this.state.activeId && !!this.state.conversations.get(this.state.activeId)?.allow_all;
     setText(this.modeBtn, chatOn ? 'Chat allowed' : mode ? mode[1] : s.permissionMode);
@@ -674,7 +688,8 @@ export class Composer {
     if (this.modeBtn.dataset.mode !== tone) this.modeBtn.dataset.mode = tone;
     if (this.notice.classList.contains('is-alert')) return;
     const via = this.state.route();
-    const line = via === 'api' ? `${name} through the Anthropic API can make mistakes.` : via === 'claude-code' ? `${name} through Claude Code can make mistakes.` : 'Add an Anthropic API key in Settings, or install Claude Code.';
+    const line = via === 'api' ? `${name} through the Anthropic API can make mistakes.` : via ? `${name} through ${ENGINE_NAMES[via]} can make mistakes.`
+      : engineOf(s.model) ? `${this.state.assistant()} is not installed: set it up in Settings, Agent.` : 'Add an Anthropic API key in Settings, or install Claude Code, Codex or Antigravity.';
     setText(this.notice, line);
     setAttr(this.notice, 'title', line);
   }

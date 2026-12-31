@@ -80,6 +80,8 @@ export interface MessageMeta {
   stopReason?: string;
   files?: FileInfo[];
   usage?: Record<string, number>;
+  contextWindow?: number;
+  via?: string;
   compaction?: boolean;
   compactNext?: boolean;
   tools?: Record<string, { status: string }>;
@@ -114,9 +116,33 @@ export interface Model {
   released?: string | null;
   deprecated?: boolean;
   line?: string | null;
+  effortNotes?: Record<string, string>;
+  defaultEffort?: string | null;
+  isDefault?: boolean;
+}
+
+export type Engine = 'claude-code' | 'codex' | 'antigravity';
+export type ChatEngine = 'auto' | 'api' | Engine;
+export const ENGINE_NAMES: Record<Engine, string> = { 'claude-code': 'Claude Code', codex: 'Codex', antigravity: 'Antigravity' };
+export const EFFORT_LABEL: Record<string, string> = { none: 'None', minimal: 'Minimal', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra', max: 'Max', ultra: 'Ultra', persistent: 'Persistent' };
+const EFFORT_ORDER = Object.keys(EFFORT_LABEL);
+
+export function engineOf(modelId: string): 'codex' | 'antigravity' | null {
+  const head = modelId.split('/', 1)[0];
+  return modelId.includes('/') && (head === 'codex' || head === 'antigravity') ? head : null;
+}
+
+export const assistantName = (via?: string | null): string => via === 'codex' || via === 'antigravity' ? ENGINE_NAMES[via] : 'Claude';
+
+export function nearestEffort(levels: string[], wanted: string): string {
+  if (!levels.length) return '';
+  if (levels.includes(wanted)) return wanted;
+  const at = EFFORT_ORDER.indexOf(wanted);
+  return [...levels].reverse().find((e) => EFFORT_ORDER.indexOf(e) < at) ?? levels[0];
 }
 
 export function modelName(id: string): string {
+  if (engineOf(id)) return id.endsWith('/default') ? `${ENGINE_NAMES[engineOf(id) as Engine]} default` : id.slice(id.indexOf('/') + 1);
   const said = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?$/.exec(id);
   return said ? `${said[1][0].toUpperCase()}${said[1].slice(1)} ${said[2]}${said[3] ? `.${said[3]}` : ''}` : id;
 }
@@ -155,7 +181,7 @@ export interface Settings {
   memory?: boolean;
   outsideAgents?: 'ask' | 'allowed' | 'blocked';
   sealBroken?: boolean;
-  chatEngine?: 'auto' | 'api' | 'claude-code';
+  chatEngine?: ChatEngine;
 }
 
 export type View = 'chat' | 'projects' | 'artifacts' | 'scheduled' | 'customize';
@@ -274,10 +300,26 @@ export class AppState {
   }
 
   model(): Model | undefined {
-    return this.models.find((m) => m.id === this.settings.model);
+    const id = this.settings.model;
+    return this.models.find((m) => m.id === id) ?? (id.endsWith('/default') ? this.models.find((m) => m.provider === engineOf(id) && m.isDefault) : undefined);
   }
 
-  route(): 'api' | 'claude-code' | '' {
+  levels(): string[] {
+    const model = this.model();
+    return engineOf(this.settings.model) ? model?.efforts ?? [] : model?.efforts?.length ? model.efforts : this.efforts;
+  }
+
+  effort(): string {
+    return nearestEffort(this.levels(), this.settings.effort);
+  }
+
+  assistant(): string {
+    return assistantName(engineOf(this.settings.model));
+  }
+
+  route(): 'api' | Engine | '' {
+    const engine = engineOf(this.settings.model);
+    if (engine) return this.keys[engine]?.set ? engine : '';
     const cc = !!this.keys['claude-code']?.set, choice = this.settings.chatEngine ?? 'auto';
     if (choice === 'claude-code') return cc ? 'claude-code' : '';
     if (choice === 'api' || this.anthropicKey) return this.anthropicKey ? 'api' : '';

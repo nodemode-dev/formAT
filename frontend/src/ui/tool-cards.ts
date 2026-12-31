@@ -305,7 +305,7 @@ export class ToolCard {
       : `<button type="button" class="ft-tool-q-opt" data-o="${esc(o.label ?? '')}"><b>${esc(o.label ?? '')}</b>${o.description ? `<small>${esc(o.description)}</small>` : ''}</button>`).join('');
   }
 
-  constructor(b: ContentBlock, private approve: Approve, private changed: () => void, private answer: Answer = () => undefined) {
+  constructor(b: ContentBlock, private approve: Approve, private changed: () => void, private answer: Answer = () => undefined, private who = 'Claude') {
     this.id = b.id ?? '';
     this.name = b.type === 'mcp_tool_use' ? `mcp__${b.server ?? b.server_name ?? 'remote'}__${b.name ?? 'tool'}` : b.name ?? 'tool';
     this.remote = b.type === 'mcp_tool_use';
@@ -398,7 +398,7 @@ export class ToolCard {
     }
     if (waiting) {
       const c = connectorParts(this.name);
-      setText(q(this.ask, '.ft-tool-ask-text'), this.name === 'bash' ? 'Allow Claude to run this command?' : this.name === 'add_plugin' ? `Allow Claude to add the ${base(this.input.folder)} plugin to FormAT?` : this.name === 'save_skill' ? (this.input.overwrite === true ? `Allow Claude to replace your ${base(this.input.folder)} skill in FormAT with this one?` : `Allow Claude to save the ${base(this.input.folder)} skill to FormAT?`) : c ? `Allow Claude to use ${c.tool} from the ${c.connector} connector?` : `Allow Claude to ${this.name} ${base(this.input.path)}?`);
+      setText(q(this.ask, '.ft-tool-ask-text'), this.name === 'bash' ? `Allow ${this.who} to run this command?${this.who !== 'Claude' && this.input.description ? ` ${String(this.input.description)}` : ''}` : this.name === 'add_plugin' ? `Allow ${this.who} to add the ${base(this.input.folder)} plugin to FormAT?` : this.name === 'save_skill' ? (this.input.overwrite === true ? `Allow ${this.who} to replace your ${base(this.input.folder)} skill in FormAT with this one?` : `Allow ${this.who} to save the ${base(this.input.folder)} skill to FormAT?`) : c ? `Allow ${this.who} to use ${c.tool} from the ${c.connector} connector?` : `Allow ${this.who} to ${this.name} ${base(this.input.path)}?`);
       const always = q(this.ask, '[data-d="always"]');
       const word = ALWAYS_WORD[this.name] ?? (c ? c.tool : '');
       setText(always, word ? `Always allow ${word}` : 'Always allow');

@@ -1,4 +1,4 @@
-import type { AppState, ArtifactRef, Citation, ContentBlock, Message } from '../state/app-state';
+import { assistantName, type AppState, type ArtifactRef, type Citation, type ContentBlock, type Message } from '../state/app-state';
 import type { Composer } from './composer';
 import { el, esc, q, setAttr, setText } from './dom';
 import { kindLabel, openViewer, preview } from './attach-view';
@@ -64,6 +64,7 @@ interface AssistantView {
   cards: Map<string, { card: ToolCard; group: ToolGroup }>;
   files: Map<string, FileCard>;
   arts: Map<string, ArtifactCard>;
+  who: string;
   working?: WorkingLine;
 }
 
@@ -100,7 +101,7 @@ export class ChatView {
       <div class="ft-chat-scroll" tabindex="-1">
         <div class="ft-greeting"><span class="ft-greeting-project" aria-hidden="true">${ui('projects', 14)}<span>New chat in <b></b></span><button type="button" aria-label="Start outside the project" title="Start outside the project">${ui('close', 12)}</button></span><span class="ft-greeting-text"></span></div>
         <div class="ft-thread" role="log" aria-live="polite"></div>
-        <p class="ft-thread-note" hidden>No reply: add an Anthropic API key in Settings, or install Claude Code and sign in with claude, then choose Edit on your message and send it again.</p>
+        <p class="ft-thread-note" hidden>No reply: add an Anthropic API key in Settings, or choose Claude Code, Codex or Antigravity under Agent there and sign in, then choose Edit on your message and send it again.</p>
       </div>
       <div class="ft-chat-dock">
         <button type="button" class="ft-to-bottom" aria-label="Scroll to the latest message" hidden>${ui('arrowDown', 16)}</button>
@@ -239,7 +240,7 @@ export class ChatView {
           <button type="button" class="ft-icon-btn ft-act-retry" title="Retry" aria-label="Retry reply">${ui('retry', 16)}</button>
           <span class="ft-msg-model"></span>
         </div></article>`);
-      const view: AssistantView = { root: n, blocks: q(n, '.ft-msg-blocks'), parts: [], status: q(n, '.ft-msg-status'), actions: q(n, '.ft-msg-actions'), group: null, cards: new Map(), files: new Map(), arts: new Map() };
+      const view: AssistantView = { root: n, blocks: q(n, '.ft-msg-blocks'), parts: [], status: q(n, '.ft-msg-status'), actions: q(n, '.ft-msg-actions'), group: null, cards: new Map(), files: new Map(), arts: new Map(), who: assistantName(m.meta?.via) };
       this.assistants.set(m.id, view);
       q(n, '.ft-act-copy').addEventListener('click', () => void navigator.clipboard?.writeText(this.plainText(m.id)));
       q(n, '.ft-act-retry').addEventListener('click', () => this.hooks.retry());
@@ -315,7 +316,7 @@ export class ChatView {
         view.blocks.appendChild(view.group.root);
       }
       const group = view.group;
-      const card = new ToolCard(block, this.hooks.approve, () => group.refresh(), this.hooks.answer);
+      const card = new ToolCard(block, this.hooks.approve, () => group.refresh(), this.hooks.answer, view.who);
       group.add(card);
       view.cards.set(block.id, { card, group });
       view.parts[index] = { type, api: NOOP };
@@ -424,7 +425,7 @@ export class ChatView {
     const card = new ToolCard(block, this.hooks.approve, () => {
       group.refresh();
       if (made && (made.status === 'waiting' || made.status === 'asking') && !outer.root.open) outer.root.open = true;
-    }, this.hooks.answer);
+    }, this.hooks.answer, view.who);
     made = card;
     group.add(card);
     view.cards.set(block.id, { card, group });
@@ -471,7 +472,7 @@ export class ChatView {
   private paintCompaction(n: HTMLElement, m: Message): void {
     const status = m.meta?.status;
     const summary = m.content.find((b) => b.type === 'compaction') as { content?: string } | undefined;
-    const label = status === 'streaming' ? 'Summarizing earlier messages' : status === 'done' ? 'Earlier messages summarized; Claude continues from the summary'
+    const label = status === 'streaming' ? 'Summarizing earlier messages' : status === 'done' ? 'Earlier messages summarized; the chat continues from the summary'
       : status === 'stopped' ? 'Summary stopped' : (m.meta?.error ?? 'Earlier messages were not summarized');
     const dots = status === 'streaming' ? undefined : this.compacting.get(n), left = dots?.root.offsetLeft ?? 0;
     n.classList.toggle('is-streaming', status === 'streaming');
