@@ -8,12 +8,12 @@ from app.engine.commands import command
 
 
 @command("sandbox.status", "Code sandbox", mutates=False,
-         description="Whether Claude's bash commands run sandboxed on this computer (bubblewrap on Linux, sandbox-exec on macOS), whether the sandbox is on (setting sandbox) and whether it allows the network (setting sandboxNetwork). claudeCode says the same for chats answered through Claude Code, which use Claude Code's own sandbox (sandboxed, domains, note).")
+         description="Whether Claude's bash commands run sandboxed on this computer (bubblewrap on Linux, sandbox-exec on macOS), whether the sandbox is on (setting sandbox) and whether it allows the network (setting sandboxNetwork). claudeCode says the same for chats answered through Claude Code, which use Claude Code's own sandbox (sandboxed, domains, note); codex and antigravity say it for chats answered through those programs.")
 def status_command() -> dict:
-    from app.engine import claude_code_sandbox
+    from app.engine import antigravity_chat, claude_code_sandbox, codex_chat
     from app.engine.cmd_settings import current
     settings = current()
-    return status(settings) | {"claudeCode": claude_code_sandbox.status(settings)}
+    return status(settings) | {"claudeCode": claude_code_sandbox.status(settings), "codex": codex_chat.sandbox_note(settings), "antigravity": antigravity_chat.sandbox_note(settings)}
 
 
 def kind() -> str | None:

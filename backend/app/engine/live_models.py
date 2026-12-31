@@ -102,7 +102,43 @@ def _kept(source: str, tag: str | None) -> dict | None:
     return kept if isinstance(kept, dict) and kept.get("tag") == tag and kept.get("items") else None
 
 
+_agents: dict[str, dict] = {}
+_agent_locks = {"codex": threading.Lock(), "antigravity": threading.Lock()}
+
+
+def kept_agent_models(engine: str) -> list[dict]:
+    kept = _kept(engine, None)
+    return kept["items"] if kept else []
+
+
+def agent(engine: str, fresh: bool = False, any_age: bool = False) -> dict:
+    from app.engine import antigravity_chat, codex_chat
+    with _agent_locks[engine]:
+        told = _agents.get(engine)
+        if told and not fresh and (any_age or time.time() - told["at"] < (RETRY_AFTER if told["error"] else FRESH_FOR)):
+            return told
+        source = codex_chat if engine == "codex" else antigravity_chat
+        told = {"items": [], "signedIn": None, "error": None, "at": time.time()}
+        try:
+            got = source.probe()
+            told |= {"items": got["models"], "signedIn": got["signedIn"], "error": None if got["signedIn"] else source.SIGN_IN}
+        except (providers.ProviderError, OSError) as exc:
+            told["error"] = str(exc)
+        if told["items"]:
+            _keep(engine, None, told["items"])
+        _agents[engine] = told
+        return told
+
+
+def _agent_listed(engine: str, fresh: bool, any_age: bool) -> dict:
+    told = agent(engine, fresh, any_age)
+    kept = None if told["items"] else _kept(engine, None)
+    return {"items": told["items"] or (kept or {}).get("items") or [], "source": engine, "error": told["error"], "at": kept["at"] if kept else told["at"]}
+
+
 def listed(settings: dict, fresh: bool = False, any_age: bool = False) -> dict:
+    if settings.get("chatEngine") in _agent_locks:
+        return _agent_listed(settings["chatEngine"], fresh, any_age)
     api = providers.get("anthropic")
     if fresh:
         api.forget_models()
